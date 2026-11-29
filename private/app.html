@@ -14740,6 +14740,13 @@
         allUsers = [];
       let permRoles = {}; // { username: { projectSlug: role } } — loyiha-ichidagi rol (Ncoin taqsimoti uchun)
       let projects = [];
+      // Faqat vazifalar uchun yorliqlar (task_only, 2026-11-29). `projects`
+      // ga KIRMAYDI — aks holda Bugun, Loyihalar, Ruxsatlar va boshqa
+      // ekranlarda loyiha bo'lib chiqardi. Faqat vazifa tanlovida.
+      let taskLabels = [];
+      function taskProjectChoices() {
+        return [...projects, ...taskLabels];
+      }
       let activeTab = "today";
       let projFilter = "all";
       let trackerProjectId = null,
@@ -15420,7 +15427,9 @@
         const res = await apiFetch("/api/projects");
         if (!res.ok) return;
         const d = await res.json();
-        projects = d.projects || [];
+        const barchasi = d.projects || [];
+        projects = barchasi.filter((p) => !p.taskOnly);
+        taskLabels = barchasi.filter((p) => p.taskOnly);
         // Ro'yxat o'zgargan bo'lishi mumkin — ranglar qayta taqsimlanadi.
         resetPersonColors();
       }
@@ -19918,7 +19927,7 @@
         const muddat = ntf.dueDate
           ? `${parseISO(ntf.dueDate).getDate()}-${MONTHS[parseISO(ntf.dueDate).getMonth()].toLowerCase()}${ntf.dueTime ? ", " + ntf.dueTime : ""}`
           : "";
-        const loyiha = projects.find((x) => (x.slug || x.id) === ntf.projectSlug);
+        const loyiha = taskProjectChoices().find((x) => (x.slug || x.id) === ntf.projectSlug);
         const qator = (onclick, lead, val, lbl, bor) => `<button type="button" class="m5-row" onclick="${onclick}">
             ${lead}<span class="m5-row-txt"><b class="${bor ? "" : "ph"}">${escHtml(val)}</b><span>${lbl}</span></span>${chev}</button>`;
         const calIco = `<span class="m5-ntf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>`;
@@ -20116,7 +20125,7 @@
 
       // ── Karta 2: loyiha · teglar · boshlanishi · Telegram ─────────
       function ntfProjectLabel() {
-        const p = projects.find((x) => (x.slug || x.id) === ntf.projectSlug);
+        const p = taskProjectChoices().find((x) => (x.slug || x.id) === ntf.projectSlug);
         return p ? p.label : "Umumiy";
       }
       function ntfProjectColor() {
@@ -20580,7 +20589,7 @@
       }
       function ntfProjectsHtml() {
         const q = (ntfSheetState?.q || "").trim().toLowerCase();
-        const mos = projects.filter((p) => !q || String(p.label || "").toLowerCase().includes(q));
+        const mos = taskProjectChoices().filter((p) => !q || String(p.label || "").toLowerCase().includes(q));
         const umumiy = q
           ? ""
           : ntfPickRow({
@@ -20595,7 +20604,7 @@
         // bo'limida loyiha yaratib, keyin qaytib kelish kerak edi —
         // endi shu yerda, yozilgan nomdan to'g'ridan-to'g'ri
         // yaratiladi. Loyiha kontent rejasiz bo'ladi.
-        const aniqMos = projects.some(
+        const aniqMos = taskProjectChoices().some(
           (p) => String(p.label || "").trim().toLowerCase() === q,
         );
         const yarat =
@@ -20603,8 +20612,8 @@
             ? ntfPickRow({
                 on: false,
                 tile: `<span class="ntf-tile" style="background:var(--chip2);color:var(--v3-t2)">+</span>`,
-                name: `«${ntfSheetState.q.trim()}» loyihasini yaratish`,
-                sub: "Kontent rejasiz · keyin Ruxsatlardan jamoa belgilanadi",
+                name: `«${ntfSheetState.q.trim()}» — vazifalar uchun qo'shish`,
+                sub: "Faqat shu tanlovda turadi · Loyihalar ro'yxatiga qo'shilmaydi",
                 // Bu tanlov emas, amal — belgilash katakchasi
                 // "tanlanmagan" degan noto'g'ri taassurot berardi.
                 noCheck: true,
@@ -20621,7 +20630,7 @@
             .map((p) => {
               const v = p.slug || p.id;
               const n = ntfProjectTaskCount(v);
-              const mas = projOwnerLabel(p);
+              const mas = p.taskOnly ? "Faqat vazifalar uchun" : projOwnerLabel(p);
               return ntfPickRow({
                 on: ntf.projectSlug === v,
                 // Loyihaning O'Z rangi — Ruxsatlar va Vazifalar
@@ -20656,6 +20665,8 @@
             body: JSON.stringify({
               label: nom,
               hasPlan: false,
+              // Faqat vazifalar uchun yorliq — Loyihalar ro'yxatiga kirmaydi.
+              taskOnly: true,
               assigneeUsernames: [],
               notifyTelegram: false,
             }),
@@ -21068,7 +21079,7 @@
             apiFetch("/api/projects").then((r) => r.json()).catch(() => ({ projects: [] })),
           ]);
           kal.users = (u.users || []).filter((x) => x.isActive !== false);
-          kal.projects = (p.projects || []).map((x) => ({ id: x.id, label: x.label }));
+          kal.projects = (p.projects || []).filter((x) => !x.taskOnly).map((x) => ({ id: x.id, label: x.label }));
         } catch (e) {
           kal.users = [];
         }

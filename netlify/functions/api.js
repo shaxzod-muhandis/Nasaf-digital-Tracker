@@ -1930,8 +1930,9 @@ app.get("/api/permissions/board", auth, async (req, res) => {
   try {
     const [projR, userR, permR] = await Promise.all([
       db.query(
+        // Faqat vazifa uchun yorliqlarga ruxsat berilmaydi (0043).
         `select id, slug, label, color from projects
-          where is_active = true order by created_at, id`,
+          where is_active = true and not task_only order by created_at, id`,
       ),
       // Adminlar ham kiradi. Ularga ruxsat kerak emas (baribir hamma
       // loyihani ko'radi), lekin ROL kerak: loyihaning SMM'i — o'sha
@@ -3636,10 +3637,12 @@ app.get("/api/projects", auth, async (req, res) => {
     const isAdm = isAdminRole(req.user.role);
     const projectsR = isAdm
       ? await db.query(`select * from projects where is_active = true order by created_at`)
+      // Faqat vazifa uchun yorliq (task_only) — hammaga: vazifa ochgan
+      // har qanday xodim uni tanlay olishi kerak, ruxsat berilmaydi.
       : await db.query(
-          `select pr.* from projects pr
-           join permissions p on p.project_id = pr.id
-           where pr.is_active = true and p.user_id = $1
+          `select distinct pr.* from projects pr
+           left join permissions p on p.project_id = pr.id and p.user_id = $1
+           where pr.is_active = true and (p.user_id is not null or pr.task_only)
            order by pr.created_at`,
           [req.user.id],
         );
@@ -3692,6 +3695,7 @@ app.get("/api/projects", auth, async (req, res) => {
           label: project.label,
           color: project.color || null,
           hasPlan: false,
+          taskOnly: !!project.task_only,
           k: 0, s: 0, doneK: 0, doneS: 0,
           checks: {}, checkDetails: {},
           cycleId: null, cycleIndex: null,
@@ -6014,7 +6018,10 @@ app.post("/api/projects", auth, async (req, res) => {
     // faqat dizayn va h.k.). Unda post/stories maqsadlari ham, davr
     // ham bo'lmaydi; `anchor_date` ustuni NOT NULL bo'lgani uchun
     // bugungi sana yoziladi, lekin hech qayerda ishlatilmaydi.
-    const hasPlan = req.body.hasPlan !== false;
+    // `taskOnly` — faqat vazifalar uchun yorliq (0043): rejasiz, Loyihalar
+    // ro'yxatida ko'rinmaydi.
+    const taskOnly = req.body.taskOnly === true;
+    const hasPlan = !taskOnly && req.body.hasPlan !== false;
     if (!label) return res.status(400).json({ error: "label majburiy" });
     if (hasPlan && (!anchorDate || postsTarget == null || storiesTarget == null)) {
       return res.status(400).json({ error: "label, anchorDate, postsTarget, storiesTarget majburiy" });
@@ -6032,8 +6039,8 @@ app.post("/api/projects", auth, async (req, res) => {
     const color = await pickProjectColor(req.body.color);
 
     const r = await db.query(
-      `insert into projects (slug, label, anchor_date, posts_target, stories_target, color, has_plan)
-       values ($1,$2,$3,$4,$5,$6,$7) returning *`,
+      `insert into projects (slug, label, anchor_date, posts_target, stories_target, color, has_plan, task_only)
+       values ($1,$2,$3,$4,$5,$6,$7,$8) returning *`,
       [
         slug,
         String(label).trim(),
@@ -6042,6 +6049,7 @@ app.post("/api/projects", auth, async (req, res) => {
         hasPlan ? parseInt(storiesTarget) : 0,
         color,
         hasPlan,
+        taskOnly,
       ],
     );
     const project = r.rows[0];
