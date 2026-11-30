@@ -16756,14 +16756,14 @@
           return;
         }
 
-        // Mobil ro'yxat (dizayn 05): muammolilar birinchi, keyin foiz
-        // bo'yicha. Qatorda: belgi, nom, «mas'ul · N kun» (qarzda — «N kun
+        // Mobil ro'yxat (dizayn 05): rejalilar foiz bo'yicha kamayib, rejasizlar oxirida.
+        // Qatorda: belgi, nom, «mas'ul · N kun» (qarzda — «N kun
         // qarz»), foiz, holat tegi. Rejasizda foiz va muddat yo'q.
         const tartib = [...list].sort(
           (a, b) =>
             (a.hasPlan === false) - (b.hasPlan === false) ||
-            (D4_STATUS_ORDER[projStatus(a)] ?? 9) - (D4_STATUS_ORDER[projStatus(b)] ?? 9) ||
-            projPct(a) - projPct(b) ||
+            // Desktop jadval bilan bir xil: foiz bo'yicha kamayib (2026-11-30).
+            projPct(b) - projPct(a) ||
             a.label.localeCompare(b.label),
         );
         let html = `<div class="mobile-only m5-page m5-page-tight"><div class="m5-card">`;
@@ -17080,10 +17080,10 @@
         const rejali = tanlangan.filter((p) => pd4Status(p) !== "noplan").sort(
           solish
             ? (a, b) => solish(a, b) * pdeskSort.dir || a.label.localeCompare(b.label)
-            : (a, b) =>
-                (D4_STATUS_ORDER[pd4Status(a)] ?? 9) - (D4_STATUS_ORDER[pd4Status(b)] ?? 9) ||
-                projPct(b) - projPct(a) ||
-                a.label.localeCompare(b.label),
+            : // 2026-11-30, egasi: standart — FAQAT foiz bo'yicha kamayib
+              // (100% tepada). Avval holat birinchi edi va bajarilgan
+              // loyiha ro'yxat oxiriga tushib qolardi.
+              (a, b) => projPct(b) - projPct(a) || a.label.localeCompare(b.label),
         );
         const rejasiz = tanlangan.filter((p) => pd4Status(p) === "noplan").sort((a, b) => a.label.localeCompare(b.label));
         const list = [...rejali, ...rejasiz];
