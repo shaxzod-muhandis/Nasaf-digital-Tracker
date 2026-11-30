@@ -820,6 +820,20 @@
         align-items: center;
         white-space: nowrap;
       }
+      /* TUGAGAN mahsulot (2026-11-30): kulrang rasm, ustida katta yozuv,
+         karta oxirda (nshopTartib). Kompyuter kartasi va telefon qatori. */
+      .nshop-out-wrap { position: relative; flex: none; }
+      .nshop-out-wrap .nshop-img-placeholder { filter: grayscale(1) opacity(.45); }
+      .nshop-out-lbl {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        background: rgba(15, 23, 42, 0.78); color: #fff; border-radius: 10px;
+        padding: 9px 20px; font: 700 17px Sora, system-ui, sans-serif;
+        letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; pointer-events: none;
+      }
+      .nshop-out-wrap.sm .nshop-out-lbl { padding: 3px 6px; font-size: 9px; letter-spacing: .04em; border-radius: 6px; }
+      .nshop-card.out { background: var(--surf2); }
+      .nshop-card.out .nshop-card-name, .nshop-card.out .nshop-coin-price { color: var(--t3); }
+      .nshop-card.out .n-badge { filter: grayscale(1); opacity: .6; }
       .nshop-stock-badge.low {
         background: rgba(217, 119, 6, 0.14);
         color: #a45f08;
@@ -12354,6 +12368,7 @@
         #screen-nshop .nshop-coin-price { font: 600 14px Onest, system-ui, sans-serif; }
         #screen-nshop .nshop-stock-badge { background: var(--st-ahead-bg); color: var(--st-ahead); border-radius: 8px; height: 24px; display: inline-flex; align-items: center; padding: 0 8px; font-size: 12px; }
         #screen-nshop .nshop-stock-badge.low { background: var(--st-behind-bg); color: var(--st-behind); }
+        #screen-nshop .nshop-stock-badge.out { background: var(--chip); color: var(--t3); }
         #screen-nshop .nshop-buy-btn { height: 40px; border-radius: 10px; font-size: 14px; }
         .nshop-buy-foot { justify-content: flex-end; }
         .nshop-buy-foot .btn-soft, .nshop-buy-foot .btn-blue { width: auto; flex: none; padding: 0 20px; height: 44px; border-radius: 12px; }
@@ -13608,6 +13623,7 @@
         .nshop5-row + .nshop5-row { box-shadow: inset 0 1px 0 var(--bd1); }
         .nshop5-row:disabled { cursor: default; }
         .nshop5-row:disabled .nshop5-nm { color: var(--t3); }
+        .nshop5-row.out .m5-coin { color: var(--t3); opacity: .7; }
         .nshop5-nm { flex: 1; min-width: 0; font: 500 15px Onest, system-ui, sans-serif; color: var(--ink); line-height: 1.3; }
         .nshop5-r { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
         .nshop5-none { padding: 22px 14px; text-align: center; font-size: 13.5px; color: var(--t3); }
@@ -31712,14 +31728,14 @@
       function nshopM5Html() {
         const toifalar = [...new Set(nshopProducts.map((p) => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "uz"));
         if (nshopCat !== "all" && !toifalar.includes(nshopCat)) nshopCat = "all";
-        const list = nshopCat === "all" ? nshopProducts : nshopProducts.filter((p) => p.category === nshopCat);
+        const list = nshopTartib(nshopCat === "all" ? nshopProducts : nshopProducts.filter((p) => p.category === nshopCat));
         const chip = (k, label) => `<button type="button" class="m5-chip${nshopCat === k ? " on" : ""}" onclick="nshopCat='${escArg(k)}';renderNShopBody()">${escHtml(label)}</button>`;
         const chips = toifalar.length ? `<div class="m5-chips">${chip("all", "Hammasi")}${toifalar.map((t) => chip(t, t)).join("")}</div>` : "";
         const rows = list
           .map((p) => {
             const bor = p.stock > 0;
-            return `<button type="button" class="nshop5-row"${bor ? ` onclick="openNcoinPurchaseSheet('${escArg(p.id)}')"` : " disabled"}>
-                ${nshopThumbHtml(p.image_url, "width:64px;height:64px;border-radius:12px;flex:none")}
+            return `<button type="button" class="nshop5-row${bor ? "" : " out"}"${bor ? ` onclick="openNcoinPurchaseSheet('${escArg(p.id)}')"` : " disabled"}>
+                ${bor ? nshopThumbHtml(p.image_url, "width:64px;height:64px;border-radius:12px;flex:none") : nshopThumbTugagan(p, "width:64px;height:64px;border-radius:12px;flex:none", true)}
                 <span class="nshop5-nm">${escHtml(p.name)}</span>
                 <span class="nshop5-r">
                   <span class="m5-coin">${m5CoinHtml(p.price)}</span>
@@ -31752,7 +31768,7 @@
         c.innerHTML = `
           ${
             nshopProducts.length
-              ? `<div class="nshop-grid">${nshopProducts.map(nshopCardHtml).join("")}</div>
+              ? `<div class="nshop-grid">${nshopTartib(nshopProducts).map(nshopCardHtml).join("")}</div>
                  <div class="f-hint" style="margin-top:14px;padding:0 2px">Ncoin post/stories va vazifalarni bajarganingiz uchun avtomatik beriladi. Mahsulotni ofis oshxonasidan olib ketasiz.</div>`
               : `<div class="empty"><div class="empty-s">Hozircha mahsulot yo'q</div></div>`
           }
@@ -31818,20 +31834,32 @@
         </div>`;
       }
 
+      // Tugagan mahsulotlar ro'yxat OXIRIDA (2026-11-30, egasi: boshqa
+      // do'konlardagidek). Bor mahsulotlar o'z tartibida qoladi — sort
+      // barqaror, shuning uchun faqat «bor/yo'q» bo'yicha ajratiladi.
+      function nshopTartib(list) {
+        return [...list].sort((a, b) => (a.stock > 0 ? 0 : 1) - (b.stock > 0 ? 0 : 1));
+      }
+      // Tugagan mahsulot rasmi: kulrang + ustida katta «Tugagan» yozuvi.
+      function nshopThumbTugagan(p, sizeStyle, kichik) {
+        return `<div class="nshop-out-wrap${kichik ? " sm" : ""}">${nshopThumbHtml(p.image_url, sizeStyle)}<span class="nshop-out-lbl">Tugagan</span></div>`;
+      }
+
       function nshopCardHtml(p) {
         const canAfford = nshopBalance >= p.price && p.stock > 0;
         const low = p.stock > 0 && p.stock <= 5;
         const btnLabel = p.stock <= 0 ? "Tugagan" : canAfford ? "Sotib olish" : "Yetarli emas";
+        const tugagan = p.stock <= 0;
         return `
-          <div class="nshop-card">
-            ${nshopThumbHtml(p.image_url, "")}
+          <div class="nshop-card${tugagan ? " out" : ""}">
+            ${tugagan ? nshopThumbTugagan(p, "") : nshopThumbHtml(p.image_url, "")}
             <div class="nshop-card-body">
               <div class="nshop-card-name">${escHtml(p.name)}</div>
               <div class="nshop-card-row">
                 <span class="n-badge" style="width:20px;height:20px;font-size:13px">N</span>
                 <span class="nshop-coin-price">${fmtNcoin(p.price)}</span>
                 <span style="flex:1"></span>
-                <span class="nshop-stock-badge ${low ? "low" : ""}">${p.stock > 0 ? p.stock + " ta qoldi" : "Tugagan"}</span>
+                <span class="nshop-stock-badge ${tugagan ? "out" : low ? "low" : ""}">${p.stock > 0 ? p.stock + " ta qoldi" : "Tugagan"}</span>
               </div>
               <button type="button" class="btn ${canAfford ? "btn-blue" : "btn-soft"} nshop-buy-btn" ${canAfford ? `onclick="openNcoinPurchaseSheet('${escArg(p.id)}')"` : "disabled"}>
                 ${btnLabel}
