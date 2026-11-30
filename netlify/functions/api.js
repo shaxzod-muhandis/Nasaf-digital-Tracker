@@ -4893,6 +4893,67 @@ async function tgXodimlarSoni() {
 
 const TG_ORQAGA = (kod) => ({ text: "« Orqaga", callback_data: kod });
 
+// ── TV EKRAN: MEHMON REJIMI (2026-11-30, egasi) ───────────────────────
+// Ofisga begona odam kelsa, televizordagi loyihalar kartalari (qaysi
+// mijoz rejadan qancha ortda) ko'rinmasligi kerak. Xodim botdagi
+// tugmani bosadi — TV (nasaf-wall-screen) loyihalar o'rniga vazifalar
+// doskasini ko'rsatadi; mehmon ketgach ikkinchi tugma bilan qaytadi.
+// Holat `app_settings` da; TV uni har ~6 soniyada o'qiydi.
+// Kalit nomi TV'dagi server/lib/vazifalar.js bilan BIR XIL bo'lishi shart.
+const TV_REJIM_KALIT = "tv_ekran_rejimi";
+const TV_TUGMA_VAZIFALAR = "🙈 TV: vazifalar";
+const TV_TUGMA_LOYIHALAR = "📊 TV: loyihalar";
+// Chat pastida doim turadigan tugmalar — bir bosishda almashtiriladi.
+const TV_KLAVIATURA = {
+  keyboard: [[{ text: TV_TUGMA_VAZIFALAR }, { text: TV_TUGMA_LOYIHALAR }]],
+  resize_keyboard: true,
+  is_persistent: true,
+};
+
+async function tvRejimOl() {
+  const r = await db.query(`select value, updated_at from app_settings where key = $1`, [TV_REJIM_KALIT]);
+  const v = (r.rows[0] && r.rows[0].value) || {};
+  return {
+    rejim: v.rejim === "vazifalar" ? "vazifalar" : "loyihalar",
+    kim: v.kim || null,
+    vaqt: r.rows[0] ? r.rows[0].updated_at : null,
+  };
+}
+
+async function tvRejimQoy(rejim, user) {
+  const kim = (user.first_name || user.full_name || user.username || "").trim() || null;
+  await db.query(
+    `insert into app_settings (key, value, updated_at) values ($1, $2::jsonb, now())
+     on conflict (key) do update set value = excluded.value, updated_at = now()`,
+    [TV_REJIM_KALIT, JSON.stringify({ rejim, kim })],
+  );
+}
+
+function tvSoat(ts) {
+  const d = new Date(new Date(ts).getTime() + 5 * 60 * 60 * 1000);
+  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
+
+// `buyruq`: "vazifalar" | "loyihalar" — o'rnatish, null — faqat holat.
+async function tvJavob(user, buyruq) {
+  const oldin = await tvRejimOl();
+  if (buyruq && buyruq !== oldin.rejim) {
+    await tvRejimQoy(buyruq, user);
+    return buyruq === "vazifalar"
+      ? "🙈 <b>TV: mehmon rejimi yoqildi</b>\n\n" +
+          "Loyihalar o'rniga vazifalar doskasi chiqadi (10 soniya ichida).\n" +
+          `Mehmon ketgach «${TV_TUGMA_LOYIHALAR}» ni bosing.`
+      : "📊 <b>TV: loyihalar qaytdi</b>\n\nEkran odatiy holatiga qaytadi (10 soniya ichida).";
+  }
+  const hozir = oldin.rejim === "vazifalar" ? "🙈 vazifalar (mehmon rejimi)" : "📊 loyihalar";
+  const qachon = oldin.kim && oldin.vaqt ? `\n<i>${escHtmlTg(oldin.kim)} · ${tvSoat(oldin.vaqt)}</i>` : "";
+  return (
+    (buyruq ? "Ekran allaqachon shu holatda.\n\n" : "📺 <b>TV ekran</b>\n\n") +
+    `Hozir: <b>${hozir}</b>${qachon}\n\n` +
+    `Mehmon kelsa — «${TV_TUGMA_VAZIFALAR}», ketgach — «${TV_TUGMA_LOYIHALAR}». Tugmalar pastda.`
+  );
+}
+
 async function tgEkran(kod, user) {
   const admin = isAdminRole(user.role);
   const bugun = todayTashkent();
@@ -4951,6 +5012,7 @@ async function tgEkran(kod, user) {
   const k = [[{ text: "📋 Mening vazifalarim", callback_data: "v" }]];
   if (admin) k.push([{ text: "👥 Xodimlar vazifalari", callback_data: "x" }]);
   k.push([{ text: "📊 Loyihalar holati", callback_data: "p" }]);
+  k.push([{ text: "📺 TV ekran", callback_data: "tv" }]);
   k.push([appOpenButton().inline_keyboard[0][0]]);
   const ism = (user.first_name || user.full_name || user.username || "").trim();
   return {
@@ -5293,6 +5355,14 @@ async function tgHandleCallback(cq) {
       null);
     return;
   }
+  // TV ekran — javob YANGI xabar bo'lib keladi: inline menyuni
+  // tahrirlab, chat pastiga doimiy tugmalarni qo'yib bo'lmaydi.
+  // Guruhda bu tugma yo'q; soxta callback ham e'tiborsiz qoladi.
+  if (cq.data === "tv") {
+    if (guruhda) return;
+    await sendMsg(db, chat.id, await tvJavob(user, null), { replyMarkup: TV_KLAVIATURA });
+    return;
+  }
   // Huquq har bosishda qayta tekshiriladi: callback_data foydalanuvchi
   // tomonidan o'zgartirilishi mumkin, eski xabardagi tugma esa rol
   // olib qo'yilgandan keyin ham bosilishi mumkin.
@@ -5348,6 +5418,12 @@ async function tgHandleShaxsiy(m) {
     .catch((e) => console.error("telegram_chat_id yozilmadi:", e.message));
 
   const matn = (m.text || "").trim();
+  // TV ekran tugmalari (chat pastidagi) va /tv buyrug'i.
+  const tvBuyruq = matn === TV_TUGMA_VAZIFALAR ? "vazifalar" : matn === TV_TUGMA_LOYIHALAR ? "loyihalar" : null;
+  if (tvBuyruq || /^\/tv(@\S+)?$/i.test(matn)) {
+    await sendMsg(db, m.chat.id, await tvJavob(user, tvBuyruq), { replyMarkup: TV_KLAVIATURA });
+    return;
+  }
   const kod = /^\/(vazifalar|tasks)(@\S+)?(\s|$)/i.test(matn) ? "v" : "m";
   const ekran = await tgEkran(kod, user);
   // Buyruq bo'lmagan oddiy gap ("bugun kechroq kelaman") botga yozilsa,
