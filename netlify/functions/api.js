@@ -4941,9 +4941,9 @@ async function tvJavob(user, buyruq) {
     await tvRejimQoy(buyruq, user);
     return buyruq === "vazifalar"
       ? "🙈 <b>TV: mehmon rejimi yoqildi</b>\n\n" +
-          "Loyihalar o'rniga vazifalar doskasi chiqadi (10 soniya ichida).\n" +
+          "Loyihalar o'rniga vazifalar doskasi chiqadi (2–3 soniyada).\n" +
           `Mehmon ketgach «${TV_TUGMA_LOYIHALAR}» ni bosing.`
-      : "📊 <b>TV: loyihalar qaytdi</b>\n\nEkran odatiy holatiga qaytadi (10 soniya ichida).";
+      : "📊 <b>TV: loyihalar qaytdi</b>\n\nEkran odatiy holatiga qaytadi (2–3 soniyada).";
   }
   const hozir = oldin.rejim === "vazifalar" ? "🙈 vazifalar (mehmon rejimi)" : "📊 loyihalar";
   const qachon = oldin.kim && oldin.vaqt ? `\n<i>${escHtmlTg(oldin.kim)} · ${tvSoat(oldin.vaqt)}</i>` : "";
