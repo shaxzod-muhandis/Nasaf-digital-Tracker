@@ -16492,12 +16492,8 @@
           Math.abs(farq) <= PROJ_REJA_TOLERANCE ? "rejada" : farq > 0 ? `+${farq}% rejadan oldinda` : `${Math.abs(farq)}% rejadan ortda`;
         const kpi = (l, v, sub, cls = "") =>
           `<div class="m5-kpi"><div class="m5-kpi-l">${l}</div><div class="m5-kpi-v${cls}">${v}</div><div class="m5-kpi-s">${sub}</div></div>`;
-        const sorted = [...list].sort(
-          (a, b) =>
-            D4_STATUS_ORDER[projStatus(a)] - D4_STATUS_ORDER[projStatus(b)] ||
-            projPct(a) - projPct(b) ||
-            a.label.localeCompare(b.label),
-        );
+        // 2026-11-30, egasi: Loyihalar sahifasi kabi — foiz bo'yicha kamayib.
+        const sorted = [...list].sort((a, b) => projPct(b) - projPct(a) || a.label.localeCompare(b.label));
         const rows = sorted
           .map((p) => {
             const st = projStatus(p);
@@ -16566,15 +16562,11 @@
           ${stat("Qarz", debtList.length, "loyiha", debtList.length ? " bad" : "")}
         </div>`;
 
-        // Jadval — muammolilar birinchi, holat ichida foiz bo'yicha
-        // kamayib (2026-11-14, egasi so'radi; avval o'sib edi). Loyihalar
-        // sahifasi va telefondagi Bugun ro'yxati bilan bir xil.
-        const sorted = [...list].sort(
-          (a, b) =>
-            D4_STATUS_ORDER[projStatus(a)] - D4_STATUS_ORDER[projStatus(b)] ||
-            projPct(b) - projPct(a) ||
-            a.label.localeCompare(b.label),
-        );
+        // Jadval — foiz bo'yicha kamayib, 100% tepada (2026-11-30, egasi;
+        // avval muammolilar birinchi edi va bajarilgan loyiha 6 qatorlik
+        // chegaradan tushib qolardi). Loyihalar sahifasi va telefondagi
+        // Bugun ro'yxati bilan bir xil.
+        const sorted = [...list].sort((a, b) => projPct(b) - projPct(a) || a.label.localeCompare(b.label));
         const rows = sorted
           .slice(0, D4_TABLE_LIMIT)
           .map((p) => {
@@ -16597,7 +16589,7 @@
             ? `<button class="d4-tfoot" onclick="showTab('projects')">Barcha ${sorted.length} loyiha <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>`
             : "";
         const table = `<div class="d4-col">
-          <div class="d4-sec"><span>Loyihalar holati</span><span class="d4-sec-side">Muammolilar birinchi</span></div>
+          <div class="d4-sec"><span>Loyihalar holati</span><span class="d4-sec-side">Foiz bo'yicha</span></div>
           <div class="d4-card d4-table">
             <div class="d4-thead"><span>Loyiha</span><span class="r">Post</span><span class="r">Stories</span><span>Bajarilish</span><span class="r">Holat</span></div>
             ${rows}
