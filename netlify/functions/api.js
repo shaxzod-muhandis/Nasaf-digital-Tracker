@@ -8700,7 +8700,43 @@ const TEAM_DIGEST_THREAD = Number(process.env.TEAM_DIGEST_THREAD || 4);
 // Sinov hisobi — real xodim emas, jamoa ro'yxatida chiqmasin.
 const TEAM_DIGEST_SKIP = new Set(["nasafdigital_manager"]);
 
+// Bugungi umumiy majlislar (2026-11-30, egasi): kalendarda «Hammasi»
+// (is_team) deb belgilangan rejalar. Shaxsiy va bir necha kishilik
+// rejalar guruhga CHIQMAYDI — ular shaxsiy bo'lishi mumkin.
+async function teamDigestMajlislar(today) {
+  const from = new Date(`${today}T00:00:00+05:00`);
+  const to = new Date(from.getTime() + 86400000);
+  const r = await db.query(
+    `${EV_SELECT}
+      where e.deleted_at is null and e.is_team = true
+        and (
+          (e.rrule is null and e.start_at < $2 and e.end_at > $1)
+          or (e.rrule is not null and e.start_at < $2
+              and (e.rrule_until is null or e.rrule_until > $1))
+        )`,
+    [from.toISOString(), to.toISOString()],
+  );
+  const excs = await evExceptions(r.rows.map((x) => x.id));
+  const out = [];
+  r.rows.forEach((row) => {
+    expandOccurrences(row, from, to).forEach((occ) => {
+      const exc = excs[`${row.id}|${occ.toISOString()}`];
+      if (exc && exc.is_cancelled) return;
+      out.push(shapeOccurrence(row, occ, { participants: [], owner: null, project: null, canEdit: false, exception: exc }));
+    });
+  });
+  // Bitta nusxa boshqa kunga ko'chirilgan bo'lsa — bugungisi emas.
+  const bugungi = out.filter((x) => new Date(x.start) < to && new Date(x.end) > from);
+  bugungi.sort((a, b) => (a.all_day === b.all_day ? (a.start < b.start ? -1 : 1) : a.all_day ? -1 : 1));
+  return bugungi;
+}
+function tgSoatTashkent(iso) {
+  const d = new Date(new Date(iso).getTime() + 5 * 60 * 60 * 1000);
+  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
+
 async function teamDigestMatn(today) {
+  const majlislar = await teamDigestMajlislar(today);
   const r = await db.query(
     `select t.id, t.title, t.due_time, p.label as project,
             u.username, u.first_name, u.last_name, ast.full_name as staff_name
@@ -8731,7 +8767,7 @@ async function teamDigestMatn(today) {
     odamlar.get(kalit).vazifalar.push(x);
     korildi.add(x.id);
   }
-  if (!korildi.size) return null;
+  if (!korildi.size && !majlislar.length) return null;
 
   // Mas'ulsizlar oxirida, qolganlar ism bo'yicha.
   const tartib = [...odamlar.entries()].sort(([a, x], [b, y]) =>
@@ -8746,10 +8782,23 @@ async function teamDigestMatn(today) {
       qatorlar.push(` • ${escHtmlTg(v.title.slice(0, 120))}${qism ? ` <i>(${qism})</i>` : ""}`);
     }
   }
+  // Majlislar tepada — vaqtga bog'liq, hammaga tegishli.
+  const majlisQator = majlislar.map((m) => {
+    const vaqt = m.all_day ? "Kun bo'yi" : `${tgSoatTashkent(m.start)}–${tgSoatTashkent(m.end)}`;
+    const joy = m.place ? ` · 📍 ${escHtmlTg(m.place)}` : "";
+    return ` • <b>${vaqt}</b> — ${escHtmlTg(String(m.title).slice(0, 120))}${joy}`;
+  });
+  const bloklar = [];
+  if (majlisQator.length) bloklar.push(`\n📅 <b>Majlislar</b>\n` + majlisQator.join("\n"));
+  if (qatorlar.length) bloklar.push(qatorlar.join("\n"));
+  const jami = [
+    majlislar.length ? `${majlislar.length} ta majlis` : "",
+    korildi.size ? `${korildi.size} ta vazifa` : "",
+  ].filter(Boolean).join(" · ");
   let matn =
     `📋 <b>Bugungi ishlar — ${tgSanaKorinish(today)}</b>\n` +
-    qatorlar.join("\n") +
-    `\n\nJami: ${korildi.size} ta vazifa · Ilovada: Vazifalar`;
+    bloklar.join("\n") +
+    `\n\nJami: ${jami} · Ilovada: Kalendar, Vazifalar`;
   // Telegram chegarasi 4096 — juda uzun kunda ro'yxat qisqartiriladi.
   if (matn.length > 3900) matn = matn.slice(0, 3850).replace(/\n[^\n]*$/, "") + "\n…\n\nTo'liq ro'yxat — ilovada.";
   return matn;
@@ -8770,7 +8819,7 @@ app.post("/api/team-digest/run", async (req, res) => {
       if (s.rows[0] && s.rows[0].d === today) return res.json({ ok: true, skipped: "bugun yuborilgan" });
     }
     const matn = await teamDigestMatn(today);
-    if (!matn) return res.json({ ok: true, skipped: "bugun vazifa yo'q" });
+    if (!matn) return res.json({ ok: true, skipped: "bugun vazifa ham, majlis ham yo'q" });
     const yuborildi = await tgReply(TEAM_DIGEST_CHAT, matn, { threadId: TEAM_DIGEST_THREAD });
     if (!yuborildi) return res.status(502).json({ ok: false, error: "Telegram xabarni qabul qilmadi" });
     await db.query(
