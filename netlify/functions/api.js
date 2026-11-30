@@ -4902,13 +4902,27 @@ const TG_ORQAGA = (kod) => ({ text: "« Orqaga", callback_data: kod });
 // Kalit nomi TV'dagi server/lib/vazifalar.js bilan BIR XIL bo'lishi shart.
 const TV_REJIM_KALIT = "tv_ekran_rejimi";
 const TV_TUGMA_VAZIFALAR = "🙈 TV: vazifalar";
-const TV_TUGMA_LOYIHALAR = "📊 TV: loyihalar";
-// Chat pastida doim turadigan tugmalar — bir bosishda almashtiriladi.
-const TV_KLAVIATURA = {
-  keyboard: [[{ text: TV_TUGMA_VAZIFALAR }, { text: TV_TUGMA_LOYIHALAR }]],
-  resize_keyboard: true,
-  is_persistent: true,
+const TV_TUGMA_LOYIHALAR = "📺 TV: loyihalar";
+// 2026-11-30 ning birinchi versiyasidagi yozuv — o'sha klaviatura
+// xodimlarda hali turgan bo'lishi mumkin.
+const TV_TUGMA_LOYIHALAR_ESKI = "📊 TV: loyihalar";
+
+// ── PASTKI MENYU (reply keyboard, 2026-11-30, egasi) ──────────────────
+// Yozish maydoni tagida doim turadigan tugmalar; yonidagi ⌨️ belgisi
+// bilan yig'iladi/ochiladi. Har bir tugma oddiy matn yuboradi —
+// tgHandleShaxsiy uni tanib, tegishli ekranni YANGI xabar qilib
+// yuboradi (ichidagi inline tugmalar avvalgidek ishlaydi).
+const PASTKI = {
+  vazifalarim: "📋 Vazifalarim",
+  loyihalar: "📊 Loyihalar holati",
+  xodimlar: "👥 Xodimlar vazifalari",
 };
+function tgPastkiMenyu(user) {
+  const qatorlar = [[{ text: PASTKI.vazifalarim }, { text: PASTKI.loyihalar }]];
+  if (isAdminRole(user.role)) qatorlar.push([{ text: PASTKI.xodimlar }]);
+  qatorlar.push([{ text: TV_TUGMA_VAZIFALAR }, { text: TV_TUGMA_LOYIHALAR }]);
+  return { keyboard: qatorlar, resize_keyboard: true, is_persistent: true };
+}
 
 async function tvRejimOl() {
   const r = await db.query(`select value, updated_at from app_settings where key = $1`, [TV_REJIM_KALIT]);
@@ -4950,7 +4964,7 @@ async function tvJavob(user, buyruq) {
   return (
     (buyruq ? "Ekran allaqachon shu holatda.\n\n" : "📺 <b>TV ekran</b>\n\n") +
     `Hozir: <b>${hozir}</b>${qachon}\n\n` +
-    `Mehmon kelsa — «${TV_TUGMA_VAZIFALAR}», ketgach — «${TV_TUGMA_LOYIHALAR}». Tugmalar pastda.`
+    `Mehmon kelsa — «${TV_TUGMA_VAZIFALAR}», ketgach — «${TV_TUGMA_LOYIHALAR}». Tugmalar pastki menyuda.`
   );
 }
 
@@ -5360,7 +5374,7 @@ async function tgHandleCallback(cq) {
   // Guruhda bu tugma yo'q; soxta callback ham e'tiborsiz qoladi.
   if (cq.data === "tv") {
     if (guruhda) return;
-    await sendMsg(db, chat.id, await tvJavob(user, null), { replyMarkup: TV_KLAVIATURA });
+    await sendMsg(db, chat.id, await tvJavob(user, null), { replyMarkup: tgPastkiMenyu(user) });
     return;
   }
   // Huquq har bosishda qayta tekshiriladi: callback_data foydalanuvchi
@@ -5419,9 +5433,32 @@ async function tgHandleShaxsiy(m) {
 
   const matn = (m.text || "").trim();
   // TV ekran tugmalari (chat pastidagi) va /tv buyrug'i.
-  const tvBuyruq = matn === TV_TUGMA_VAZIFALAR ? "vazifalar" : matn === TV_TUGMA_LOYIHALAR ? "loyihalar" : null;
+  const tvBuyruq = matn === TV_TUGMA_VAZIFALAR ? "vazifalar"
+    : matn === TV_TUGMA_LOYIHALAR || matn === TV_TUGMA_LOYIHALAR_ESKI ? "loyihalar" : null;
   if (tvBuyruq || /^\/tv(@\S+)?$/i.test(matn)) {
-    await sendMsg(db, m.chat.id, await tvJavob(user, tvBuyruq), { replyMarkup: TV_KLAVIATURA });
+    await sendMsg(db, m.chat.id, await tvJavob(user, tvBuyruq), { replyMarkup: tgPastkiMenyu(user) });
+    return;
+  }
+  // Pastki menyu tugmalari.
+  const pastkiKod = matn === PASTKI.vazifalarim ? "v"
+    : matn === PASTKI.loyihalar ? "p"
+    : matn === PASTKI.xodimlar && isAdminRole(user.role) ? "x" : null;
+  if (pastkiKod) {
+    const e = await tgEkran(pastkiKod, user);
+    await sendMsg(db, m.chat.id, e.text, { replyMarkup: e.markup });
+    return;
+  }
+  // /start — salom va pastki menyu. Klaviatura shu xabar bilan
+  // o'rnatiladi; keyin u chatda doim turadi.
+  if (/^\/start(\s|$)/i.test(matn)) {
+    const ism = (user.first_name || user.full_name || user.username || "").trim();
+    await sendMsg(
+      db,
+      m.chat.id,
+      `<b>Nasaf Digital</b>\n\n${ism ? escHtmlTg(ism) + ", s" : "S"}alom! Kerakli bo'lim — pastdagi menyuda.\n` +
+        "<i>Menyu yig'ilib qolsa, yozish maydoni yonidagi ⌨️ belgisini bosing.</i>",
+      { replyMarkup: tgPastkiMenyu(user) },
+    );
     return;
   }
   const kod = /^\/(vazifalar|tasks)(@\S+)?(\s|$)/i.test(matn) ? "v" : "m";
