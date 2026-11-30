@@ -4921,7 +4921,10 @@ function tgPastkiMenyu(user) {
   const qatorlar = [[{ text: PASTKI.vazifalarim }, { text: PASTKI.loyihalar }]];
   if (isAdminRole(user.role)) qatorlar.push([{ text: PASTKI.xodimlar }]);
   qatorlar.push([{ text: TV_TUGMA_VAZIFALAR }, { text: TV_TUGMA_LOYIHALAR }]);
-  return { keyboard: qatorlar, resize_keyboard: true, is_persistent: true };
+  // `is_persistent: true` EMAS: u menyuni doim ochiq ushlab turadi va
+  // yozish maydoni yonidagi ⌨️ (yig'ish/ochish) belgisi umuman
+  // chiqmaydi. Egasi aynan shu belgini xohladi (2026-11-30).
+  return { keyboard: qatorlar, resize_keyboard: true, is_persistent: false };
 }
 
 async function tvRejimOl() {
