@@ -1622,8 +1622,10 @@ async function buildTabelRaw(month) {
         });
       };
 
-      for (let i = 1; i <= (cyc.posts_target || 0); i++) push("k", i);
-      for (let i = 1; i <= (cyc.stories_target || 0); i++) {
+      // Qo'shimcha ish (rejadan ortiq seq) ham tabelga tushadi.
+      const engKatta = (t) => marked.reduce((m, ch) => (ch.type === t ? Math.max(m, ch.seq_number) : m), 0);
+      for (let i = 1; i <= Math.max(cyc.posts_target || 0, engKatta("k")); i++) push("k", i);
+      for (let i = 1; i <= Math.max(cyc.stories_target || 0, engKatta("s")); i++) {
         // Belgilanmagan stories qaysi turda bo'lishi noma'lum,
         // shuning uchun u faqat SMM rejasiga kiradi.
         if (role !== "smm" && !markedBy.has(`s-${i}`)) continue;
@@ -6250,10 +6252,11 @@ app.put("/api/projects/:slug", auth, async (req, res) => {
         newS,
         cycle.id,
       ]);
-      // Eski xulq-atvor bilan bir xil: raqam kamaytirilsa, chegaradan
-      // tashqaridagi belgilar o'chiriladi
-      await db.query(`delete from checks where cycle_id = $1 and type = 'k' and seq_number > $2`, [cycle.id, newK]);
-      await db.query(`delete from checks where cycle_id = $1 and type = 's' and seq_number > $2`, [cycle.id, newS]);
+      // Reja kamaytirilsa, chegaradan tashqaridagi belgilar ENDI
+      // O'CHIRILMAYDI (2026-11-30): ular haqiqatda bajarilgan ish —
+      // «qo'shimcha» bo'lib qoladi (Tabel/Ncoin ham saqlanadi). Avval
+      // o'chirilardi va loyiha nomini tahrirlash ham qo'shimcha ishni
+      // yo'qotib yuborardi.
 
       // Ba'zi loyihalar oyning o'rtasidan boshlangan — joriy davr sanasi
       // noto'g'ri kiritilgan bo'lishi mumkin. Tuzatilsa: bugungi davr
@@ -6452,6 +6455,8 @@ app.post("/api/projects/:slug/restore", auth, async (req, res) => {
 });
 
 // ── CHECKS — post/stories belgisini yoqish/o'chirish ────────────────
+// Bitta davrda bir tur bo'yicha nechta qo'shimcha ish qo'shish mumkin.
+const QOSHIMCHA_CHEGARA = 50;
 app.patch("/api/checks", auth, async (req, res) => {
   try {
     const { projectSlug, type, seqNumber, checked, cycleId } = req.body;
@@ -6551,8 +6556,27 @@ app.patch("/api/checks", auth, async (req, res) => {
 
     const seq = parseInt(seqNumber);
     const targetCount = type === "k" ? cycle.posts_target : cycle.stories_target;
-    if (!(seq >= 1 && seq <= targetCount)) {
+    // QO'SHIMCHA ISH (2026-11-30, egasi): rejadan ortiq post/stories ham
+    // belgilanadi — Tabel va Ncoin oddiy ish kabi, foiz 100% dan oshadi,
+    // keyingi oy rejasi o'zgarmaydi. Shart: shu turning rejasi to'liq
+    // bajarilgan bo'lsin va qo'shimchalar ketma-ket bo'lsin (oraliq yo'q).
+    if (!(seq >= 1 && seq <= targetCount + QOSHIMCHA_CHEGARA)) {
       return res.status(400).json({ error: "seqNumber chegaradan tashqarida" });
+    }
+    if (seq > targetCount && checked) {
+      const holat = await db.query(
+        `select count(*) filter (where seq_number <= $3)::int as reja_bajarilgan,
+                coalesce(max(seq_number), 0)::int as eng_katta
+           from checks where cycle_id = $1 and type = $2`,
+        [cycle.id, type, targetCount],
+      );
+      const { reja_bajarilgan, eng_katta } = holat.rows[0];
+      if (reja_bajarilgan < targetCount) {
+        return res.status(400).json({ error: "Qo'shimcha ish faqat reja to'liq bajarilgach qo'shiladi", code: "PLAN_NOT_DONE" });
+      }
+      if (seq > Math.max(targetCount, eng_katta) + 1) {
+        return res.status(400).json({ error: "Qo'shimchalar ketma-ket qo'shiladi", code: "EXTRA_GAP" });
+      }
     }
 
     // 2026-11-11 (desktop biznes mantiq, D10/D12): yopilgan davrga

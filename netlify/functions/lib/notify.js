@@ -367,10 +367,20 @@ const pct = (d, t) => (t === 0 ? 0 : Math.round((d / t) * 100));
 // chiqadi, bitta postning qiymati hamma loyihada bir xil. Ncoin'ga
 // aloqasi yo'q. Panel (projPct, PROJ_POST_VAZNI) va TV (stats.js) bilan
 // AYNAN bir xil.
+//
+// 2026-11-30: QO'SHIMCHA ISH (rejadan ortiq post/stories). Reja to'liq
+// bajarilgan bo'lsa (ikkala tur ham) foiz 100% dan oshadi — ortiqcha
+// ish ham hisobga kiradi. Reja to'liq bo'lmasa, har tur o'z rejasi
+// bilan chegaralanadi: 12/10 post ortiqchasi 10/20 stories kamini
+// "yopib" yubormasin.
 const POST_VAZNI = 4;
 function projectPct(doneK, k, doneS, s) {
   const jami = POST_VAZNI * k + s;
-  return jami > 0 ? Math.round(((POST_VAZNI * doneK + doneS) / jami) * 100) : 0;
+  if (!(jami > 0)) return 0;
+  const toliq = doneK >= k && doneS >= s;
+  const dK = toliq ? doneK : Math.min(doneK, k);
+  const dS = toliq ? doneS : Math.min(doneS, s);
+  return Math.round(((POST_VAZNI * dK + dS) / jami) * 100);
 }
 
 // Xodimga shaxsiy pacing-eslatma matnini quradi (bir nechta loyiha bo'yicha)

@@ -11728,6 +11728,25 @@
       .mkg-cell:hover { border-color: var(--bd4); }
       .mkg-num { font-size: 14px; font-weight: 700; line-height: 1.1; }
       .mkg-date { font-size: 9.5px; font-weight: 500; line-height: 1.1; opacity: 0.85; }
+      /* QO'SHIMCHA ISH (2026-11-30): rejadan ortiq katak — burchagida «+»,
+         qo'shish tugmasi — punktir ramka. Uch xil katak (mkg, m5, trk-d4)
+         uchun bir xil. */
+      .mkg-cell.qosh, .m5-cell.qosh, .trk-d4-cell.qosh { position: relative; }
+      .mkg-cell.qosh::after, .m5-cell.qosh::after, .trk-d4-cell.qosh::after {
+        content: "+"; position: absolute; top: 3px; right: 7px;
+        font: 700 13px Onest, system-ui, sans-serif; opacity: 0.85;
+      }
+      .m5-cell.qosh.done::after, .mkg-cell.qosh.done::after { color: #fff; }
+      .m5-cell.qosh.done.info::after, .mkg-cell.qosh.done.info::after { color: #4c1d95; }
+      .mkg-cell.qosh-add, .m5-cell.qosh-add, .trk-d4-cell.qosh-add {
+        background: transparent !important; border: 1.5px dashed var(--bd4) !important;
+        box-shadow: none !important; color: var(--t3) !important;
+      }
+      .m5-cell.qosh-add .n, .m5-cell.qosh-add .d { color: var(--t3) !important; }
+      .mkg-cell.qosh-add:hover, .m5-cell.qosh-add:hover, .trk-d4-cell.qosh-add:hover {
+        border-color: var(--brand) !important; color: var(--brand) !important;
+      }
+      .qosh-n { color: var(--green); font-weight: 700; margin-left: 6px; }
       /* Bajarilgan — to'ldirilgan katak. Stories ikki tusda: qaysi
          turda chiqqani bir qarashda ko'rinsin. */
       .mkg-cell.done { border-color: transparent; color: #fff; background: var(--brand); }
@@ -15263,10 +15282,18 @@
       // esa hamma loyihada bir xil. Ncoin'ga aloqasi yo'q. Bot
       // (lib/notify.js → projectPct) va TV (stats.js) bilan AYNAN bir xil.
       const PROJ_POST_VAZNI = 4;
+      // Bajarilgan ball. QO'SHIMCHA ISH (2026-11-30): reja to'liq
+      // bajarilgan bo'lsa ortiqcha post/stories ham qo'shiladi (foiz
+      // 100% dan oshadi); to'liq bo'lmasa har tur o'z rejasi bilan
+      // chegaralanadi. Bot (lib/notify.js → projectPct) va TV bilan bir xil.
+      function projBall(p) {
+        const k = p.k || 0, s = p.s || 0, dK = p.doneK || 0, dS = p.doneS || 0;
+        const toliq = dK >= k && dS >= s;
+        return PROJ_POST_VAZNI * (toliq ? dK : Math.min(dK, k)) + (toliq ? dS : Math.min(dS, s));
+      }
       function projPct(p) {
         const jami = PROJ_POST_VAZNI * (p.k || 0) + (p.s || 0);
-        const bajarildi = PROJ_POST_VAZNI * (p.doneK || 0) + (p.doneS || 0);
-        return jami > 0 ? Math.round((bajarildi / jami) * 100) : 0;
+        return jami > 0 ? Math.round((projBall(p) / jami) * 100) : 0;
       }
       // Kutilgan bajarilish (reja chizig'i) KUNLIK: davrning necha kuni
       // o'tganiga teng — har kuni oldinga suriladi. Bot va devor ekrani
@@ -15362,7 +15389,7 @@
         if (!myProjects.length) return null;
         // Ball bo'yicha (1 post = PROJ_POST_VAZNI stories) — loyiha
         // foizi bilan bir xil qoida (2026-11-10).
-        const doneSum = myProjects.reduce((s, p) => s + PROJ_POST_VAZNI * p.doneK + p.doneS, 0);
+        const doneSum = myProjects.reduce((s, p) => s + projBall(p), 0);
         const totalSum = myProjects.reduce((s, p) => s + PROJ_POST_VAZNI * p.k + p.s, 0);
         return { avgPct: pct(doneSum, totalSum), count: myProjects.length };
       }
@@ -15847,7 +15874,7 @@
           totalTasks += p.k + p.s;
           doneAll += p.doneK + p.doneS;
           jamiBall += ball;
-          bajarildiBall += PROJ_POST_VAZNI * p.doneK + p.doneS;
+          bajarildiBall += projBall(p);
           weightedElapsed += ball * projElapsedFrac(p);
         });
         const expectedFrac = jamiBall ? weightedElapsed / jamiBall : 0;
@@ -16951,7 +16978,7 @@
         const pc = projPct(p);
         const done = p.doneK + p.doneS;
         const total = p.k + p.s;
-        const left = Math.max(0, total - done);
+        const left = Math.max(0, p.k - p.doneK) + Math.max(0, p.s - p.doneS);
         const delta = projPlanDelta(p);
         const deltaCls = delta > 0 ? " good" : delta < 0 ? " bad" : "";
         const deltaText = delta > 0 ? `+${delta}%` : `${delta}%`;
@@ -24300,6 +24327,39 @@
         for (let i = 1; i <= jami; i++) if (!checks[`${type}-${i}`]) return i;
         return null;
       }
+      // ── QO'SHIMCHA ISH (2026-11-30, egasi) ──────────────────────────
+      // Rejadan ortiq bajarilgan post/stories ham belgilanadi: kataklar
+      // rejadan keyin davom etadi, reja to'liq bo'lgach «+ qo'shimcha»
+      // tugmasi chiqadi. Tabel va Ncoin oddiy ish kabi; foiz 100% dan
+      // oshadi (projBall); keyingi oy rejasi o'zgarmaydi.
+      function trkEngKatta(p, type) {
+        let m = 0;
+        for (const key in p.checks || {}) {
+          const [t, n] = key.split("-");
+          if (t === type) m = Math.max(m, Number(n) || 0);
+        }
+        return m;
+      }
+      function trkKataklarSoni(p, type) {
+        return Math.max(type === "k" ? p.k : p.s, trkEngKatta(p, type));
+      }
+      function trkRejaToliq(p, type) {
+        const jami = type === "k" ? p.k : p.s;
+        const c = p.checks || {};
+        for (let i = 1; i <= jami; i++) if (!c[`${type}-${i}`]) return false;
+        return jami > 0;
+      }
+      function trkQoshimchaKeyingi(p, type) {
+        const jami = type === "k" ? p.k : p.s;
+        const soni = trkKataklarSoni(p, type);
+        const c = p.checks || {};
+        for (let i = jami + 1; i <= soni; i++) if (!c[`${type}-${i}`]) return i;
+        return soni + 1;
+      }
+      // «10 / 10 +2» — reja va ustiga qo'shimcha.
+      function trkSonMatn(done, jami) {
+        return done > jami ? `${jami} / ${jami}<span class="qosh-n">+${done - jami}</span>` : `${done} / ${jami}`;
+      }
       function mkgGridHtml(p, type, qarzli) {
         const jami = type === "k" ? p.k : p.s;
         if (!jami) return "";
@@ -24308,11 +24368,11 @@
         const done = type === "k" ? p.doneK : p.doneS;
         const keyingi = mkgNextFree(p, type);
         let kataklar = "";
-        for (let i = 1; i <= jami; i++) {
+        for (let i = 1; i <= trkKataklarSoni(p, type); i++) {
           const key = `${type}-${i}`;
           const on = !!checks[key];
           const info = det[key] || {};
-          const kind = type === "s" ? (info.storyKind === "atmospheric" ? "atm" : "info") : "";
+          const kind = (type === "s" ? (info.storyKind === "atmospheric" ? "atm" : "info") : "") + (i > jami ? " qosh" : "");
           const sana = on && info.workDate ? ntfDayShort(String(info.workDate).slice(0, 10)) : "";
           const cls = on
             ? `done ${kind}`
@@ -24323,8 +24383,13 @@
                 : "";
           const past = on ? (sana ? `<span class="mkg-date">${escHtml(sana)}</span>` : "")
             : i === keyingi ? `<span class="mkg-date">keyingi</span>` : "";
-          kataklar += `<button type="button" class="mkg-cell ${cls}" onclick="openCheckModal('${escArg(p.id)}','${type}',${i})">
+          kataklar += `<button type="button" class="mkg-cell ${cls}${i > jami && !on ? " qosh" : ""}" onclick="openCheckModal('${escArg(p.id)}','${type}',${i})">
               <span class="mkg-num">${i}</span>${past}
+            </button>`;
+        }
+        if (trkRejaToliq(p, type)) {
+          kataklar += `<button type="button" class="mkg-cell qosh-add" onclick="openCheckModal('${escArg(p.id)}','${type}',${trkQoshimchaKeyingi(p, type)})" title="Rejadan ortiq bajarilgan ishni qo'shish">
+              <span class="mkg-num">+</span><span class="mkg-date">qo'shimcha</span>
             </button>`;
         }
         const leg =
@@ -24334,7 +24399,7 @@
         return `<div class="mkg-card">
             <div class="mkg-hdr">
               <span class="mkg-t">${type === "k" ? "Post" : "Stories"}</span>
-              <span class="mkg-n">${done} / ${jami}</span>
+              <span class="mkg-n">${trkSonMatn(done, jami)}</span>
               <span class="mkg-grow"></span>
               ${leg}
             </div>
@@ -24708,15 +24773,18 @@
         const det = p.checkDetails || {};
         const keyingi = mkgNextFree(p, tur);
         let kataklar = "";
-        for (let i = 1; i <= jami; i++) {
+        for (let i = 1; i <= trkKataklarSoni(p, tur); i++) {
           const key = `${tur}-${i}`;
           const on = !!checks[key];
           const info = det[key] || {};
-          const kind = tur === "s" ? (info.storyKind === "atmospheric" ? " atm" : " info") : "";
+          const kind = (tur === "s" ? (info.storyKind === "atmospheric" ? " atm" : " info") : "") + (i > jami ? " qosh" : "");
           const sana = on && info.workDate ? ntfDayShort(String(info.workDate).slice(0, 10)) : "";
           const cls = on ? `done${kind}` : i === keyingi ? "next" : qarzli ? "debt" : "";
           const ost = on ? sana : i === keyingi && tur === "k" ? "keyingi" : "";
-          kataklar += `<button type="button" class="m5-cell ${cls}" onclick="openCheckModal('${escArg(p.id)}','${tur}',${i})"><span class="n">${i}</span>${ost ? `<span class="d">${escHtml(ost)}</span>` : ""}</button>`;
+          kataklar += `<button type="button" class="m5-cell ${cls}${i > jami && !on ? " qosh" : ""}" onclick="openCheckModal('${escArg(p.id)}','${tur}',${i})"><span class="n">${i}</span>${ost ? `<span class="d">${escHtml(ost)}</span>` : ""}</button>`;
+        }
+        if (trkRejaToliq(p, tur)) {
+          kataklar += `<button type="button" class="m5-cell qosh-add" onclick="openCheckModal('${escArg(p.id)}','${tur}',${trkQoshimchaKeyingi(p, tur)})"><span class="n">+</span><span class="d">qo'shimcha</span></button>`;
         }
         const legend = tur === "s"
           ? `<div class="m5-legend"><span><i style="background:#7c3aed"></i>Atmosferali</span><span><i style="background:#c4b5fd"></i>Informatsion</span></div>`
@@ -24795,22 +24863,27 @@
         const done = type === "k" ? p.doneK : p.doneS;
         const keyingi = mkgNextFree(p, type);
         let kataklar = "";
-        for (let i = 1; i <= jami; i++) {
+        for (let i = 1; i <= trkKataklarSoni(p, type); i++) {
           const key = `${type}-${i}`;
           const on = !!checks[key];
           const info = det[key] || {};
-          const kind = type === "s" ? (info.storyKind === "atmospheric" ? " atm" : " info") : "";
+          const kind = (type === "s" ? (info.storyKind === "atmospheric" ? " atm" : " info") : "") + (i > jami ? " qosh" : "");
           const sana = on && info.workDate ? ntfDayShort(String(info.workDate).slice(0, 10)) : "";
           const cls = on ? `done${kind}` : i === keyingi ? "next" : qarzli ? "debt" : "";
           // Stories ham sanasini ko'rsatadi (2026-11-25) — avval faqat
           // sichqoncha olib borilganda (title) ko'rinardi.
           const ost = on ? sana : i === keyingi && type === "k" ? "keyingi" : "";
-          kataklar += `<button type="button" class="trk-d4-cell ${cls}" onclick="openCheckModal('${escArg(p.id)}','${type}',${i})">
+          kataklar += `<button type="button" class="trk-d4-cell ${cls}${i > jami && !on ? " qosh" : ""}" onclick="openCheckModal('${escArg(p.id)}','${type}',${i})">
               <span class="n">${i}</span>${ost ? `<span class="d">${escHtml(ost)}</span>` : ""}
             </button>`;
         }
+        if (trkRejaToliq(p, type)) {
+          kataklar += `<button type="button" class="trk-d4-cell qosh-add" onclick="openCheckModal('${escArg(p.id)}','${type}',${trkQoshimchaKeyingi(p, type)})" title="Rejadan ortiq bajarilgan ishni qo'shish">
+              <span class="n">+</span><span class="d">qo'shimcha</span>
+            </button>`;
+        }
         return `<div class="d4-card trk-d4-card">
-            <div class="kal-d4-ch"><span>${type === "k" ? "Postlar" : "Stories"}</span><span class="trk-d4-cnt">${done} / ${jami}</span></div>
+            <div class="kal-d4-ch"><span>${type === "k" ? "Postlar" : "Stories"}</span><span class="trk-d4-cnt">${trkSonMatn(done, jami)}</span></div>
             <div class="trk-d4-grid ${type === "k" ? "k" : "s"}">${kataklar}</div>
             ${type === "s" ? `<div class="trk-d4-leg"><span><i style="background:#7c3aed"></i>Atmosferali</span><span><i style="background:#c4b5fd"></i>Informatsion</span></div>` : ""}
           </div>`;
@@ -25118,7 +25191,7 @@
         // Maslahat matni ustunlar bilan bir xil hisobdan olinadi —
         // aks holda pastdagi son tepadagi rejaga to'g'ri kelmay qolardi.
         const { rows: hafta, current: joriy } = computeWeeklyProgress(p);
-        const remaining = Math.max(0, p.k + p.s - (p.doneK + p.doneS));
+        const remaining = Math.max(0, p.k - p.doneK) + Math.max(0, p.s - p.doneS); // qo'shimcha ish boshqa tur kamini yopmaydi
         const qoldiHafta = hafta.length - joriy;
         const buHafta = hafta[joriy] ? hafta[joriy].plannedK + hafta[joriy].plannedS : 0;
         const keyingi = hafta[joriy + 1] ? hafta[joriy + 1].plannedK + hafta[joriy + 1].plannedS : 0;
@@ -25270,7 +25343,11 @@
         const key = `${type}-${num}`;
         const info = davr ? {} : (p.checkDetails || {})[key] || {};
         const already = davr ? false : !!(p.checks || {})[key];
-        const label = type === "k" ? "Post" : "Stories";
+        // Rejadan ortiq katak — «Qo'shimcha post 11».
+        const qoshimcha = !davr && num > (type === "k" ? p.k : p.s);
+        const label = qoshimcha
+          ? (type === "k" ? "Qo'shimcha post" : "Qo'shimcha stories")
+          : (type === "k" ? "Post" : "Stories");
         // Ish sanasi chegarasi (D10): davr boshidan bugungacha; yopilgan
         // davrda — o'sha davr oralig'ida. Server ham shuni tekshiradi.
         const bugunIso = isoOf(todayDate());

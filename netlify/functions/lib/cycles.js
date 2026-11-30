@@ -279,8 +279,9 @@ async function getProjectCycleSummary(db, project) {
       cycleIndex: cycle.cycle_index,
       periodStart: cycle.period_start,
       periodEnd: cycle.period_end,
-      remainingPosts: cycle.posts_target - doneK,
-      remainingStories: cycle.stories_target - doneS,
+      // Bir turda qo'shimcha ish bo'lsa ham qarz manfiy bo'lmasin.
+      remainingPosts: Math.max(0, cycle.posts_target - doneK),
+      remainingStories: Math.max(0, cycle.stories_target - doneS),
     };
   } else {
     const debtR = await db.query(
@@ -293,8 +294,8 @@ async function getProjectCycleSummary(db, project) {
     if (debtR.rows[0]) {
       const debtCycle = debtR.rows[0];
       const { doneK: dK, doneS: dS } = await countDoneChecks(db, debtCycle.id);
-      const remK = debtCycle.posts_target - dK;
-      const remS = debtCycle.stories_target - dS;
+      const remK = Math.max(0, debtCycle.posts_target - dK);
+      const remS = Math.max(0, debtCycle.stories_target - dS);
       if (remK > 0 || remS > 0) {
         outstandingDebt = {
           cycleId: debtCycle.id,

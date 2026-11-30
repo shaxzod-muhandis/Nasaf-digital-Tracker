@@ -122,6 +122,12 @@ Hozirgi qoida:
   u ballga mos kelmaydi; post va stories alohida ko'rsatiladi.
 - **Bajarildi** — har tur o'z rejasiga yetganda (`doneK >= k` va `doneS >= s`),
   yaxlitlangan 100% emas.
+- **Qo'shimcha ish** (2026-11-30) — rejadan ortiq post/stories ham
+  belgilanadi (`seq > target`, reja to'liq bajarilgach, ketma-ket,
+  `QOSHIMCHA_CHEGARA`). Reja to'liq bo'lsa foiz 100% dan oshadi; aks holda
+  har tur o'z rejasi bilan chegaralanadi (panel `projBall`, bot/TV
+  `projectPct`). Tabel va Ncoin oddiy ish kabi; keyingi oy rejasi
+  o'zgarmaydi; reja kamaytirilsa ortiqcha belgilar o'chirilmaydi.
 - **Reja (kutilgan foiz)** — kunlik: `o'tgan kunlar / davr kunlari`,
   bu yerda o'tgan = `davr boshidan bugungacha + 1`, `[0, jami]` oralig'ida.
 - **Holat**, `farq = foiz − reja`:
