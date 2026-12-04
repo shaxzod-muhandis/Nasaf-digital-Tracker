@@ -6148,6 +6148,23 @@ app.post("/api/projects", auth, async (req, res) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(anchor)) {
       return res.status(400).json({ error: "anchorDate format: YYYY-MM-DD" });
     }
+    // Jamoa yaratishdan OLDIN tekshiriladi: xato bo'lsa loyiha yarim
+    // holda (jamoasiz) qolib ketmasin. Izoh pastda, saqlash joyida.
+    const jamoa = new Map(); // username → role
+    for (const it of Array.isArray(req.body.team) ? req.body.team : []) {
+      const username = String(it?.username || "").toLowerCase().replace("@", "");
+      if (!username) continue;
+      if (!PERM_ROLES.includes(it.role)) return res.status(400).json({ error: "Noto'g'ri rol" });
+      jamoa.set(username, it.role);
+    }
+    for (const u of assigneeUsernames || []) {
+      const username = String(u).toLowerCase().replace("@", "");
+      if (username && !jamoa.has(username)) jamoa.set(username, null); // null — lavozimidan
+    }
+    if ([...jamoa.values()].filter((r) => r === "smm").length > 1) {
+      return res.status(400).json({ error: "Loyihada bitta SMM bo'ladi" });
+    }
+
     let slug = slugify(label);
     if (!slug) return res.status(400).json({ error: "Noto'g'ri loyiha nomi" });
     const exists = await db.query(`select 1 from projects where slug = $1`, [slug]);
@@ -6175,21 +6192,33 @@ app.post("/api/projects", auth, async (req, res) => {
     // chaqirilsa u birinchi davrni O'ZI yaratib qo'yardi.
     const summary = hasPlan ? await getProjectCycleSummary(db, project) : null;
 
-    // "Mas'ul" — tanlangan xodim(lar)ga shu loyihaga darhol ruxsat
+    // Jamoa — tanlangan xodimlarga shu loyihaga darhol ROL bilan ruxsat
     // beriladi (alohida "responsible person" ustuni yo'q — mavjud
     // Ruxsatlar/permissions tizimidan foydalanamiz, chunki loyihani
-    // amalda ko'rish/belgilash huquqi ham aynan shu orqali beriladi).
+    // amalda ko'rish/belgilash huquqi, Tabel va Ncoin ham aynan shu
+    // orqali). Ixtiyoriy: jamoa keyin Ruxsatlar'da tuzilishi mumkin.
+    //
+    // 2026-12-04: `team: [{ username, role }]` qo'shildi — forma endi
+    // SMM / mobilograf / montajor / dizaynerni rol bilan tanlaydi. Avval
+    // faqat `assigneeUsernames` bor edi va rol xodimning lavozimidan
+    // olinardi, ya'ni loyihaning SMM'ini keyin Ruxsatlar'da qo'lda
+    // to'g'rilash kerak bo'lardi. Eski maydon ham qabul qilinadi (eski
+    // ochiq oyna yoki boshqa mijoz buzilmasin).
     const assignedUsernames = [];
-    const uniqueUsernames = [...new Set((assigneeUsernames || []).map((u) => String(u).toLowerCase().replace("@", "")).filter(Boolean))];
-    if (uniqueUsernames.length) {
-      const ur = await db.query(`select id, username from users where lower(username) = any($1::text[])`, [uniqueUsernames]);
+    if (jamoa.size) {
+      // Ruxsatlar ekrani bilan bir xil: adminlar ham biriktiriladi,
+      // faqat faol va o'chirilmagan xodimlar.
+      const ur = await db.query(
+        `select id, username, position from users
+          where lower(username) = any($1::text[]) and is_active and access_status <> 'removed'`,
+        [[...jamoa.keys()]],
+      );
       for (const u of ur.rows) {
-        // `role` endi majburiy — xodimning lavozimi olinadi.
+        const role = jamoa.get(String(u.username).toLowerCase()) || (PERM_ROLES.includes(u.position) ? u.position : "boshqa");
         await db.query(
-          `insert into permissions (user_id, project_id, role)
-             values ($1, $2, coalesce((select position from users where id = $1), 'boshqa'))
+          `insert into permissions (user_id, project_id, role) values ($1, $2, $3)
            on conflict do nothing`,
-          [u.id, project.id],
+          [u.id, project.id, role],
         );
         assignedUsernames.push(u.username);
       }

@@ -3390,6 +3390,42 @@
         color: var(--t3);
         cursor: pointer;
       }
+      /* Jamoa bo'limi (2026-12-04): har rol bitta qator — chapda rol,
+         o'ngda tanlangan odamlar va qo'shish tugmasi. */
+      .np2-jm {
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid var(--bd1);
+      }
+      .np2-jm-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 7px 0;
+      }
+      .np2-jm-role {
+        width: 104px;
+        flex-shrink: 0;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--t2);
+        line-height: 34px;
+      }
+      .np2-jm-people {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .np2-jm-sep {
+        padding: 14px 4px 6px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--t3);
+      }
       .np2-err-inline {
         width: 100%;
         font-size: 11.5px;
@@ -26527,7 +26563,15 @@
           anchor: isoOf(t),
           k: 10,
           s: 15,
-          assignees: [],
+          // Jamoa (2026-12-04, ega: «loyiha yaratilayotgan joyning o'zida
+          // mas'ul xodimlarni ham biriktirib ketaylik, majburiy emas —
+          // ba'zi loyihalarning jamoasi keyin tuziladi»). Avval bu yerda
+          // rolsiz «Mas'ul» ro'yxati bor edi: xodim lavozimi bo'yicha
+          // qo'shilardi va loyihaning SMM'i, mobilografi kimligini keyin
+          // Ruxsatlar'da alohida qo'yish kerak edi. Endi rol shu yerda
+          // tanlanadi. Har rolda bir nechta odam bo'lishi mumkin, faqat
+          // SMM bitta (Ruxsatlar'dagi qoida bilan bir xil).
+          team: npBoshJamoa(),
           notify: true,
           color: null, // null — avtomatik (D13)
           calMonth: t.getMonth(),
@@ -26540,7 +26584,7 @@
       }
       function npIsDirty() {
         const d = npState;
-        return !!d.label.trim() || d.assignees.length > 0 || d.k !== 10 || d.s !== 15 || d.startMode !== "today";
+        return !!d.label.trim() || npJamoaRoyxat().length > 0 || d.k !== 10 || d.s !== 15 || d.startMode !== "today";
       }
       function onNpEscKey(e) {
         if (e.key === "Escape") requestCloseNewProject();
@@ -26572,6 +26616,7 @@
         ensureNpUsersLoaded().then(() => {
           if (document.getElementById("np-overlay")) renderNewProjectForm();
         });
+        loadNpStaff();
         loadNpTemplates();
       }
       function requestCloseNewProject() {
@@ -26810,59 +26855,128 @@
         }
       }
 
-      // ── Mas'ul — mavjud Ruxsatlar (permissions) tizimidan foydalanadi:
-      // loyihaga "mas'ul" belgilash = shu loyihaga ruxsat berish, chunki
-      // amalda ham xodim faqat ruxsat berilgan loyihani ko'rib/belgilay
-      // oladi. Alohida "responsible person" ustuni qo'shilmadi. ────────
-      function npRemoveAssignee(username) {
-        npState.assignees = npState.assignees.filter((u) => u !== username);
-        renderNewProjectForm();
+      // ── Jamoa — mavjud Ruxsatlar (permissions) tizimidan foydalanadi:
+      // loyihaga xodim biriktirish = shu loyihaga ROL bilan ruxsat berish,
+      // chunki amalda ham xodim faqat ruxsat berilgan loyihani ko'rib /
+      // belgilay oladi, Tabel va Ncoin ham shu roldan hisoblanadi.
+      // Ixtiyoriy: hech kim tanlanmasa loyiha jamoasiz yaratiladi, jamoa
+      // keyin Boshqaruv → Ruxsatlar'da qo'shiladi. ─────────────────────
+      const NP_JAMOA_ROLLAR = ["smm", "mobilograf", "montajchi", "dizayner"];
+      function npBoshJamoa() {
+        return Object.fromEntries(NP_JAMOA_ROLLAR.map((r) => [r, []]));
+      }
+      function npJamoaRoyxat() {
+        const t = npState?.team || {};
+        return NP_JAMOA_ROLLAR.flatMap((role) => (t[role] || []).map((username) => ({ username, role })));
+      }
+      // Tanlov ro'yxati Ruxsatlar ekranidagi bilan bir xil manbadan:
+      // adminlar ham kiradi (masalan COO ba'zi loyihalarda SMM), lavozim
+      // (`position`) ham keladi — rol oynasida mos xodimlar tepada turadi.
+      // /api/users faqat oddiy xodimlarni beradi, shuning uchun alohida.
+      let npStaff = null;
+      async function loadNpStaff() {
+        try {
+          const res = await apiFetch("/api/permissions/board");
+          if (!res.ok) return;
+          npStaff = (await res.json()).users || [];
+          if (document.getElementById("np-overlay")) renderNewProjectForm();
+        } catch (e) {}
+      }
+      function npStaffList() {
+        if (npStaff) return npStaff;
+        return allUsers.map((u) => ({ username: u.username, name: npUserDisplayName(u), position: u.position || "boshqa" }));
+      }
+      function npStaffName(username) {
+        const u = npStaffList().find((x) => x.username === username);
+        return u ? u.name : `@${username}`;
       }
       function npUserDisplayName(u) {
         return u.first_name ? `${u.first_name} ${u.last_name || ""}`.trim() : `@${u.username}`;
       }
-      function npBuildAssigneesHtml() {
-        const chips = npState.assignees
-          .map((username) => {
-            const u = allUsers.find((x) => x.username === username);
-            const name = u ? npUserDisplayName(u) : `@${username}`;
-            return `<div class="np2-mas-chip">
-              <div class="av">${initials(name.replace(/^@/, ""))}</div>
-              <div class="nm">${escHtml(name)}</div>
-              <button type="button" class="rm" onclick="npRemoveAssignee('${escArg(username)}')">×</button>
-            </div>`;
-          })
-          .join("");
-        return `<div class="np2-mas-row">
-          <div class="np2-label" style="width:100%">Mas'ul <span class="np2-sub-hint">loyihaga ruxsat va Telegram xabari shu tanlovga bog'liq</span></div>
-          ${chips}
-          <button type="button" class="np2-mas-add" onclick="npOpenAssigneePicker()">+ Yana</button>
+      function npJamoaRemove(role, username) {
+        npState.team[role] = npState.team[role].filter((u) => u !== username);
+        renderNewProjectForm();
+      }
+      function npBuildJamoaHtml() {
+        const rows = NP_JAMOA_ROLLAR.map((role) => {
+          const list = npState.team[role] || [];
+          const chips = list
+            .map((username) => {
+              const name = npStaffName(username);
+              return `<div class="np2-mas-chip">
+                <div class="av">${initials(name.replace(/^@/, ""))}</div>
+                <div class="nm">${escHtml(name)}</div>
+                <button type="button" class="rm" aria-label="Olib tashlash" onclick="npJamoaRemove('${role}','${escArg(username)}')">×</button>
+              </div>`;
+            })
+            .join("");
+          // SMM bitta: tanlangan bo'lsa tugma «almashtirish» bo'ladi.
+          const addLbl = list.length ? (role === "smm" ? "Almashtirish" : "+ Yana") : "+ Tanlash";
+          return `<div class="np2-jm-row">
+            <div class="np2-jm-role">${POSITION_LABELS[role] || role}</div>
+            <div class="np2-jm-people">
+              ${chips}
+              <button type="button" class="np2-mas-add" onclick="npOpenJamoaPicker('${role}')">${addLbl}</button>
+            </div>
+          </div>`;
+        }).join("");
+        return `<div class="np2-jm">
+          <div class="np2-label">Jamoa <span class="np2-sub-hint">ixtiyoriy · keyin Ruxsatlar'da ham qo'shsa bo'ladi</span></div>
+          ${rows}
         </div>`;
       }
-      function npOpenAssigneePicker() {
-        const { body } = makeSheet("Mas'ul tanlash");
-        if (!allUsers.length) {
+      function npOpenJamoaPicker(role) {
+        const label = POSITION_LABELS[role] || role;
+        const { body } = makeSheet(`${label} tanlash`);
+        const xodimlar = npStaffList();
+        if (!xodimlar.length) {
           body.innerHTML = `<div class="empty"><div class="empty-t">Xodimlar yo'q</div></div>`;
           return;
         }
-        body.innerHTML = allUsers
-          .map((u) => {
-            const on = npState.assignees.includes(u.username);
-            return `<div class="list-row">
-              <div class="avatar mute">${initials(npUserDisplayName(u))}</div>
-              <div style="flex:1;min-width:0">
-                <div class="r-name">${escHtml(npUserDisplayName(u))}</div>
-                <div class="r-sub">@${escHtml(u.username)}</div>
-              </div>
-              <button class="tglsw brand ${on ? "on" : ""}" onclick="npToggleAssigneeInPicker('${escArg(u.username)}', this)"><div class="knob"></div></button>
-            </div>`;
-          })
-          .join("");
+        // Lavozimi shu rolga mos xodimlar tepada, qolganlari pastda —
+        // zamena yoki ikki ishni qiladigan odam uchun ham tanlash mumkin.
+        const mos = xodimlar.filter((u) => u.position === role);
+        const boshqa = xodimlar.filter((u) => u.position !== role);
+        const qator = (u) => {
+          const on = (npState.team[role] || []).includes(u.username);
+          const boshqaRol = NP_JAMOA_ROLLAR.find((r) => r !== role && (npState.team[r] || []).includes(u.username));
+          const sub = boshqaRol
+            ? `Hozir: ${POSITION_LABELS[boshqaRol]} · tanlansa o'tadi`
+            : `${POSITION_LABELS[u.position] || u.jobTitle || ""}${u.isAdmin ? " · admin" : ""}`;
+          return `<div class="list-row">
+            <div class="avatar mute">${initials(u.name)}</div>
+            <div style="flex:1;min-width:0">
+              <div class="r-name">${escHtml(u.name)}</div>
+              <div class="r-sub">${escHtml(sub)}</div>
+            </div>
+            <button class="tglsw brand ${on ? "on" : ""}" onclick="npJamoaToggle('${role}','${escArg(u.username)}', this)"><div class="knob"></div></button>
+          </div>`;
+        };
+        body.innerHTML =
+          mos.map(qator).join("") +
+          (mos.length && boshqa.length ? `<div class="np2-jm-sep">Boshqa xodimlar</div>` : "") +
+          boshqa.map(qator).join("");
       }
-      function npToggleAssigneeInPicker(username, btn) {
-        const idx = npState.assignees.indexOf(username);
-        if (idx >= 0) npState.assignees.splice(idx, 1);
-        else npState.assignees.push(username);
+      function npJamoaToggle(role, username, btn) {
+        const list = npState.team[role];
+        const idx = list.indexOf(username);
+        if (idx >= 0) {
+          list.splice(idx, 1);
+        } else {
+          // Bitta xodim loyihada bitta rolda bo'ladi (permissions jadvali:
+          // xodim + loyiha juftligi yagona) — boshqa roldan olinadi.
+          NP_JAMOA_ROLLAR.forEach((r) => {
+            if (r !== role) npState.team[r] = npState.team[r].filter((u) => u !== username);
+          });
+          if (role === "smm") {
+            // SMM bitta — yangisi tanlanganda oyna yopiladi.
+            npState.team.smm = [username];
+            document.querySelectorAll(".overlay:not(#np-overlay)").forEach((o) => o.remove());
+            renderNewProjectForm();
+            return;
+          }
+          list.push(username);
+        }
         btn.classList.toggle("on");
         renderNewProjectForm();
       }
@@ -26909,12 +27023,11 @@
           ? `<div class="np2-check-list">
               <div class="np2-check-row"><div class="np2-check-ico">✓</div><div class="np2-check-txt">${npState.k} ta post vazifasi</div></div>
               <div class="np2-check-row"><div class="np2-check-ico">✓</div><div class="np2-check-txt">${npState.s} ta stories vazifasi</div></div>
-              ${npState.assignees
-                .map((username) => {
-                  const u = allUsers.find((x) => x.username === username);
-                  const name = u ? npUserDisplayName(u) : `@${username}`;
-                  return `<div class="np2-check-row"><div class="np2-check-ico">✓</div><div class="np2-check-txt">${escHtml(name)}ga biriktiriladi</div></div>`;
-                })
+              ${npJamoaRoyxat()
+                .map(
+                  (m) =>
+                    `<div class="np2-check-row"><div class="np2-check-ico">✓</div><div class="np2-check-txt">${escHtml(npStaffName(m.username))} — ${escHtml(POSITION_LABELS[m.role] || m.role)}</div></div>`,
+                )
                 .join("")}
             </div>`
           : "";
@@ -26937,7 +27050,7 @@
           <div style="flex:1"></div>
           <div class="np2-notify-toggle">
             <button type="button" class="tglsw brand ${npState.notify ? "on" : ""}" onclick="npToggleNotify()"><div class="knob"></div></button>
-            <div class="lbl">Mas'ulga Telegramda xabar</div>
+            <div class="lbl">Jamoaga Telegramda xabar</div>
           </div>
           <button type="button" class="np2-btn-outline" onclick="requestCloseNewProject()">Bekor</button>
           <button type="button" class="np2-btn-primary" id="np-create-btn" ${npState.saving ? "disabled" : ""} onclick="submitNewProject()">${npState.saving ? "Yaratilmoqda…" : npState.hasPlan ? `Yaratish · ${total} vazifa` : "Yaratish"}</button>`;
@@ -27101,7 +27214,7 @@
               </div>`
               }
 
-              ${npBuildAssigneesHtml()}
+              ${npBuildJamoaHtml()}
             </div>
             <div class="np2-preview-col">${npBuildPreviewHtml()}</div>
           </div>`;
@@ -27128,7 +27241,7 @@
               anchorDate: npState.anchor,
               postsTarget: npState.hasPlan ? npState.k : 0,
               storiesTarget: npState.hasPlan ? npState.s : 0,
-              assigneeUsernames: npState.assignees,
+              team: npJamoaRoyxat(),
               notifyTelegram: npState.notify,
               color: npState.color || npAvtoRang(),
             }),
