@@ -121,7 +121,7 @@ async function tg(method, body) {
       //   2) bot o'sha guruhda ADMIN bo'lishi.
       // Admin bo'lmasa Telegram reaksiyalarni umuman yubormaydi —
       // server tomonda tuzatib bo'lmaydigan yagona joy shu.
-      allowed_updates: ["message", "my_chat_member", "callback_query", "message_reaction"],
+      allowed_updates: ["message", "edited_message", "my_chat_member", "callback_query", "message_reaction"],
       // Navbatdagi xabarlarni TASHLAMAYMIZ: ular orasida "bot guruhga
       // qo'shildi" hodisalari bor va aynan o'shalar guruhlarni
       // ro'yxatdan o'tkazadi. Tashlab yuborsak, har guruhga qo'lda

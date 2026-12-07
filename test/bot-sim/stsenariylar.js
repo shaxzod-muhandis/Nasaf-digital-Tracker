@@ -15,7 +15,7 @@
 // ═══════════════════════════════════════════════════════════════════════
 const path = require("path");
 const S = require("./telegram");
-const { U, G, db, api, say, press, react, lastBot, step, started } = S;
+const { U, G, db, api, say, edit, press, react, lastBot, step, started } = S;
 const OUT = process.argv[2] || path.join(__dirname, "natija", "transkript");
 require("fs").mkdirSync(path.dirname(OUT), { recursive: true });
 
@@ -208,6 +208,32 @@ async function main() {
   const mm = lastBot(U.egasi.tg);
   await press(U.egasi, U.egasi.tg, mm.id, "x");
   await press(U.egasi, U.egasi.tg, mm.id, "x:0");
+
+  // ── /task xabarini TAHRIRLASH ──────────────────────────────────────
+  step("16c. /task xabari tahrirlandi: loyiha, mas'ul, sana keyin qo'shildi");
+  const e1 = await say(U.menejer, G.team, "TZ (Anhor)\nV blokdagi planirovkalar\n\n/task @siroj_design 09.12 !o'rta #Banner");
+  await edit(U.menejer, G.team, e1, "TZ (Anhor)\nV blokdagi planirovkalar\n\n/task @siroj_design 09.12 !o'rta #Banner +anhor");
+  // Faqat imlo tuzatildi — mas'ul, muddat, loyiha va teg o'zgarmaydi
+  await edit(U.menejer, G.team, e1, "TZ (Anhor) — V blok\nV blokdagi planirovkalar\n\n/task 09.12 +anhor");
+  // Mas'ul almashtirildi — yangi mas'ulga xabar boradi
+  await edit(U.menejer, G.team, e1, "TZ (Anhor) — V blok\nV blokdagi planirovkalar\n\n/task @aziz_smm 10.12 +anhor");
+  // Xato sana — vazifa yangilanmaydi
+  await edit(U.menejer, G.team, e1, "TZ (Anhor) — V blok\n\n/task @aziz_smm 31.02 +anhor");
+  const e1db = await db.query(`select t.title, t.due_date::text, p.label from tasks t left join projects p on p.id = t.project_id where t.tg_message_id = $1`, [e1]);
+  console.log("   16c tahrirdan keyin:", JSON.stringify(e1db.rows[0]));
+
+  step("16d. Oddiy xabar keyin /task bilan tahrirlandi; yopilgan vazifa tahriri");
+  const e2 = await say(U.menejer, G.team, "Stories uchun 3 ta g'oya");
+  await edit(U.menejer, G.team, e2, "Stories uchun 3 ta g'oya\n/task @aziz_smm 12.12 +anhor");
+  await edit(U.menejer, G.team, e2, "Stories uchun 3 ta g'oya kerak\n/task @aziz_smm 12.12 +anhor");
+  const e2t = await db.query(`select id from tasks where tg_message_id = $1`, [e2]);
+  if (e2t.rows[0]) await db.query(`update tasks set status = 'done' where id = $1`, [e2t.rows[0].id]);
+  await edit(U.menejer, G.team, e2, "Stories uchun 5 ta g'oya\n/task @aziz_smm 12.12 +anhor");
+  // /task'siz oddiy xabar tahriri — bot jim
+  const e3 = await say(U.smm, G.team, "Ertaga syomka 10 da");
+  await edit(U.smm, G.team, e3, "Ertaga syomka 11 da");
+  const e2c = await db.query(`select count(*)::int as n from tasks where tg_message_id = $1`, [e2]);
+  console.log("   16d vazifalar soni (1 bo'lishi kerak):", e2c.rows[0].n);
 
   step("17. Kunlik cron (eslatmalar, aqlli bot)");
   // cron ichki endpointlarni APP_URL orqali chaqiradi — lokal serverga yo'naltiramiz

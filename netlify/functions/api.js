@@ -4299,14 +4299,22 @@ async function tgLoyihaTop(xom, { royxat = true } = {}) {
 const TG_ICHKI_TURLAR = new Set(["montaj", "dizayn", "video", "jamoa"]);
 const tgIchkiGuruhmi = (group) => !!group && TG_ICHKI_TURLAR.has(group.kind);
 
-async function tgHandleTask(m, group, user) {
+// `oldin` — xabar TAHRIRLANGANDA shu xabardan avval ochilgan vazifa
+// (tasks qatori). Unda vazifa qayta ochilmaydi, yangilanadi: xodim
+// `+voha` yoki muddatni yozishni unutib, keyin xabarni tahrirlasa,
+// bot buni ko'rmasdi va "Loyiha: belgilanmadi" bo'lib qolardi
+// (2026-12-07). Xabarda YOZILMAGAN belgi (mas'ul, loyiha, muddat,
+// daraja, teg) eski qiymatida qoladi — ilovada qilingan o'zgarish
+// imlo tuzatish tahriri bilan bekor bo'lib ketmasin.
+async function tgHandleTask(m, group, user, oldin = null) {
   const ichki = tgIchkiGuruhmi(group);
   const mijozGuruhi = group && group.kind === "mijoz";
   // Mijoz guruhida xato va izohlar guruhga EMAS, yozgan xodimga shaxsiy
   // boradi. Avval "+xyz — bunday loyiha topilmadi. Loyihalar: …" degan
   // javob agentlikning BARCHA mijozlari ro'yxatini boshqa mijozning
   // ko'z oldida chiqarardi (2026-11-20, simulyator).
-  const javob = async (t) => {
+  const javob = async (xom) => {
+    const t = oldin ? String(xom).replace(/Vazifa ochilmadi/g, "Vazifa yangilanmadi") : xom;
     if (mijozGuruhi) {
       const r = user && user.telegram_chat_id
         ? await sendMsg(db, user.telegram_chat_id, `<i>«${escHtmlTg(group.title || "Mijoz guruhi")}» dagi /task:</i>\n\n${t}`)
@@ -4519,6 +4527,7 @@ async function tgHandleTask(m, group, user) {
     projectId = topildi.id;
     if (topildi.taxmin) loyihaTaxmin = xomLoyiha;
   }
+  if (oldin && !xomLoyiha) projectId = oldin.project_id;
 
   // MAS'UL: birinchi mos kelgan qoida yutadi.
   let masul = null;
@@ -4532,6 +4541,9 @@ async function tgHandleTask(m, group, user) {
     if (!u.rows[0]) return javob(`@${escHtmlTg(korsatilgan)} — bunday faol xodim topilmadi.`);
     masul = u.rows[0].id;
   }
+  // Tahrirda @ yozilmagan bo'lsa — hozirgi mas'ul(lar) qoladi.
+  const masulSaqlanadi = !!(oldin && !korsatilgan && oldin.assignee_user_id);
+  if (masulSaqlanadi) masul = oldin.assignee_user_id;
   // 2. XODIMNING xabariga javob bo'lsa — o'shanga. Mijoz `users` da
   //    yo'q, shuning uchun uning xabari avvalgidek faqat izoh bo'lib
   //    qoladi va zanjir pastga tushadi.
@@ -4570,7 +4582,44 @@ async function tgHandleTask(m, group, user) {
   //    yo'qotgandan ko'ra, uni backlog'ga olib qo'yib, ilovada
   //    biriktirgan yaxshi.
 
+  if (oldin) {
+    if (!sana && oldin.due_date) { sana = oldin.due_date; soat = oldin.due_time ? String(oldin.due_time).slice(0, 5) : soat; }
+    if (!daraja && oldin.priority && oldin.priority !== "no_priority") daraja = oldin.priority;
+  }
+
   try {
+    let taskId;
+    let oldinNom = null;
+    if (oldin) {
+      taskId = oldin.id;
+      const eski = await db.query(`${TASK_ROW_SQL} where t.id = $1`, [taskId]);
+      const [eskiTask] = await attachTags([shapeTaskRow(eski.rows[0])]);
+      oldinNom = eskiTask.assigneeName || null;
+      const yangiHolat = oldin.status === "backlog" && sana && masul ? "todo" : oldin.status;
+      await db.query(
+        `update tasks set project_id = $2, title = $3, description = $4, due_date = $5, due_time = $6,
+                priority = $7, status = $8, updated_at = now()
+          where id = $1`,
+        [taskId, projectId, yakuniySarlavha.slice(0, 200), tavsif, sana, sana ? soat : null,
+         daraja || "no_priority", yangiHolat],
+      );
+      if (!masulSaqlanadi) await setTaskAssignees(db, taskId, masul ? [masul] : []);
+      if (xomTeglar.length) {
+        await db.query(`delete from task_tags where task_id = $1`, [taskId]);
+        for (const tagId of tegIdlari) {
+          await db.query(`insert into task_tags (task_id, tag_id) values ($1,$2) on conflict do nothing`, [taskId, tagId]);
+        }
+      } else {
+        const et = await db.query(
+          `select g.name from task_tags tt join tags g on g.id = tt.tag_id where tt.task_id = $1 order by g.name`, [taskId]);
+        tegNomlari = et.rows.map((r) => r.name);
+      }
+      const eD = oldin.due_date || "", yD = sana || "";
+      if (eD !== yD) await logTaskActivity(taskId, user.id, "deadline_change", { detail: `${eD}:${yD}` });
+      if ((oldin.priority || "no_priority") !== (daraja || "no_priority")) {
+        await logTaskActivity(taskId, user.id, "priority_change", { detail: `${oldin.priority}:${daraja || "no_priority"}` });
+      }
+    } else {
     const ins = await db.query(
       `insert into tasks (project_id, title, description, due_date, due_time, created_by, status, priority, tg_chat_id, tg_message_id)
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
@@ -4588,19 +4637,26 @@ async function tgHandleTask(m, group, user) {
        m.chat.id, m.message_id],
     );
     if (!ins.rows[0]) return javob("Bu xabardan vazifa allaqachon ochilgan.");
-    const taskId = ins.rows[0].id;
+    taskId = ins.rows[0].id;
     await setTaskAssignees(db, taskId, masul ? [masul] : []);
     for (const tagId of tegIdlari) {
       await db.query(`insert into task_tags (task_id, tag_id) values ($1,$2) on conflict do nothing`, [taskId, tagId]);
     }
     await logTaskActivity(taskId, user.id, "created");
+    }
 
     const r = await db.query(`${TASK_ROW_SQL} where t.id = $1`, [taskId]);
     const [task] = await attachTags([shapeTaskRow(r.rows[0])]);
     // Mas'ulga shaxsiy xabar — ilovadagi oddiy vazifa bilan bir xil.
     // O'ziga o'zi ochgan bo'lsa — yo'q: tasdiqni hozirgina ko'rdi,
     // "Sizga @o'zingiz tomonidan vazifa biriktirildi" ortiqcha takror.
-    if (masul && masul !== user.id) {
+    const masulYangi = !oldin || (!masulSaqlanadi && String(masul || "") !== String(oldin.assignee_user_id || ""));
+    if (oldin && masulYangi) {
+      await logTaskActivity(taskId, user.id, "assignment_change", {
+        detail: `${oldinNom || "Biriktirilmagan"}:${task.assigneeName || "Biriktirilmagan"}`,
+      });
+    }
+    if (masul && masul !== user.id && masulYangi) {
       notifyTaskAssigned(db, { assigneeUserId: masul, task, actorUsername: user.username })
         .catch((e) => console.error("tgHandleTask notify:", e.message));
     }
@@ -4609,7 +4665,7 @@ async function tgHandleTask(m, group, user) {
     // noto'g'ri biriktirish darhol ko'rinib tursin.
     const kim = task.assignees && task.assignees[0] ? task.assignees[0].name : null;
     const batafsil =
-      `✅ Vazifa ochildi — <b>${escHtmlTg(yakuniySarlavha.slice(0, 120))}</b>\n` +
+      `✅ ${oldin ? "Vazifa yangilandi" : "Vazifa ochildi"} — <b>${escHtmlTg(yakuniySarlavha.slice(0, 120))}</b>\n` +
         (kim
           ? `Mas'ul: ${escHtmlTg(kim)}\n`
           : "Mas'ul: <b>belgilanmadi</b> — ilovada biriktiring\n") +
@@ -4621,7 +4677,7 @@ async function tgHandleTask(m, group, user) {
           : "Loyiha: <b>belgilanmadi</b> — keyingi safar <code>+Anhor</code> kabi yozing\n") +
         (sana ? `Muddat: ${tgSanaKorinish(sana)}${soat ? ", " + soat : ""}` +
             (sana < todayTashkent() ? ` — <b>⚠️ o'tib ketgan</b>, vazifa kechikkan bo'lib ochildi` : "") + "\n"
-          : "Muddat qo'yilmagan (backlog)\n") +
+          : oldin ? "Muddat qo'yilmagan\n" : "Muddat qo'yilmagan (backlog)\n") +
         (soat && !sana ? "Soat sanasiz saqlanmadi — sanani ham yozing\n" : "") +
         (daraja ? `Daraja: ${TG_DARAJA_NOMI[daraja]}\n` : "") +
         // Nomi bilan: "2 ta" deyilsa, to'g'ri teg tushganini bilib bo'lmasdi.
@@ -4633,6 +4689,14 @@ async function tgHandleTask(m, group, user) {
     // Mijoz guruhida — faqat qisqa tasdiq. Kim mas'ul, qaysi muddat,
     // "belgilanmadi — ilovada biriktiring" kabi ichki ish mijozga
     // ko'rinmasligi kerak; batafsil tasdiq yozgan xodimga shaxsiy keladi.
+    // Tahrirda yangi xabar yuborilmaydi: botning o'sha tasdig'i joyida
+    // yangilanadi, guruh takror xabarlar bilan to'lmasin.
+    if (oldin) {
+      const yangi = batafsil + "\n<i>✏️ Xabar tahriri bo'yicha yangilandi</i>";
+      if (!mijozGuruhi && oldin.tg_reply_message_id) await tgEditMessage(m.chat.id, Number(oldin.tg_reply_message_id), yangi);
+      else await javob(yangi);
+      return;
+    }
     let tasdiq;
     if (mijozGuruhi) {
       tasdiq = await tgReply(m.chat.id, "✅ Qabul qilindi — jamoa ishga oldi.", {
@@ -5740,6 +5804,14 @@ async function tgWebhookIshla(u) {
     return;
   }
 
+  // Xabar TAHRIRLANDI. Faqat guruhdagi `/task` xabarlari: shu xabardan
+  // ochilgan vazifa yangilanadi; vazifa hali yo'q bo'lsa (`/task`
+  // keyin qo'shilgan) — endi ochiladi. Boshqa tahrirlar e'tiborsiz.
+  if (u.edited_message) {
+    await tgHandleTahrir(u.edited_message);
+    return;
+  }
+
   const m = u.message || u.channel_post;
   if (!m || !m.chat) return;
 
@@ -5771,6 +5843,31 @@ async function tgWebhookIshla(u) {
   else if (await tgHandleIzoh(m, user, group)) {
     // izoh qo'shildi (yoki ruxsat yo'qligi aytildi)
   } else if (matn && (await tgEslatmaBormi(matn))) await tgHandleEslatma(m, group, user);
+}
+
+async function tgHandleTahrir(m) {
+  if (!m || !m.chat || (m.chat.type !== "group" && m.chat.type !== "supergroup")) return;
+  const matn = m.text || m.caption || "";
+  if (!TASK_BUYRUQ.test(matn)) return;
+  const group = await tgUpsertGroup(m.chat);
+  const user = await tgFindUser(m.from);
+  const r = await db.query(
+    `select id, status, project_id, to_char(due_date, 'YYYY-MM-DD') as due_date, due_time, priority,
+            assignee_user_id, tg_reply_message_id
+       from tasks where tg_chat_id = $1 and tg_message_id = $2`,
+    [m.chat.id, m.message_id],
+  );
+  const oldin = r.rows[0] || null;
+  if (!oldin) return tgHandleTask(m, group, user);
+  // Yopilgan vazifaga tegilmaydi: bajarilgan ishning sarlavhasi yoki
+  // mas'uli orqaga qarab o'zgarib, Ncoin va hisobotlar chalkashardi.
+  if (["done", "cancelled", "failed"].includes(oldin.status)) {
+    if (!user) return;
+    return tgReply(m.chat.id, "Vazifa allaqachon yopilgan — tahrir qo'llanmadi. Kerak bo'lsa ilovada o'zgartiring.", {
+      replyTo: m.message_id, threadId: m.message_thread_id,
+    });
+  }
+  return tgHandleTask(m, group, user, oldin);
 }
 
 // Xabarda bot belgilanganmi. Buyruqlar yuqorida ushlangani uchun bu

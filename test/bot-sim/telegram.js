@@ -260,6 +260,23 @@ async function say(user, where, text, extra = {}) {
   await webhook({ update_id: msg.id, message: tgMsg });
   return msg.id;
 }
+// Foydalanuvchi o'z xabarini TAHRIRLAYDI — Telegram `edited_message`
+// yuboradi (xabar raqami o'sha, matn yangi).
+async function edit(user, where, msgId, text) {
+  const c = chat(where.id);
+  const old = c.msgs.get(msgId);
+  const { tgMsg } = userMsg(user, where, text, { thread: old && old.thread, replyTo: old && old.replyTo });
+  // userMsg yangi xabar yaratdi — uni olib tashlab, eskisini yangilaymiz.
+  c.msgs.delete(tgMsg.message_id); c.order.pop(); c.tl.pop();
+  tgMsg.message_id = msgId;
+  tgMsg.edit_date = msgDate++;
+  if (old) {
+    old.history = [...(old.history || []), old.text];
+    old.text = text; old.edited = true;
+    c.tl.push({ t: "edit", m: old, snap: text, step: currentStep });
+  }
+  await webhook({ update_id: nextMsgId++, edited_message: tgMsg });
+}
 async function press(user, chatId, messageId, data) {
   const c = chat(chatId);
   const m = c.msgs.get(messageId);
@@ -287,7 +304,7 @@ function btnText(m, data) {
 }
 function step(name) { currentStep = name; console.log("▶ " + name); for (const c of chats.values()) c.events.push({ kind: "step", name }); }
 
-module.exports = { webhook, U, G, db, api, say, press, react, lastBot, step, chat, chats, problems, started, plain, BOT, start, finish };
+module.exports = { webhook, U, G, db, api, say, edit, press, react, lastBot, step, chat, chats, problems, started, plain, BOT, start, finish };
 
 async function start() {
   const server = app.listen(0);
