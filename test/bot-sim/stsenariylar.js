@@ -235,6 +235,14 @@ async function main() {
   const e2c = await db.query(`select count(*)::int as n from tasks where tg_message_id = $1`, [e2]);
   console.log("   16d vazifalar soni (1 bo'lishi kerak):", e2c.rows[0].n);
 
+  step("16e. /task qatorida xato bo'lak (011.12) — qolgan belgilar yo'qolmaydi");
+  const e4 = await say(U.menejer, G.team, "COVER (Anhor)\n\nMatn: Orzular ushaladi\n\n/task @siroj_design 011.12 !o’rta #Banner +anhor");
+  const e5 = await say(U.menejer, G.team, "Banner (East)\n/task @aziz_smm 12.12 qandaydir +east");
+  const e45 = await db.query(`select t.tg_message_id, t.title, t.description, t.due_date::text, t.priority, p.label,
+      (select string_agg(u.username, ',') from task_assignees a join users u on u.id = a.user_id where a.task_id = t.id) as masul
+    from tasks t left join projects p on p.id = t.project_id where t.tg_message_id = any($1::bigint[]) order by t.tg_message_id`, [[e4, e5]]);
+  for (const r of e45.rows) console.log("   16e:", JSON.stringify(r));
+
   step("17. Kunlik cron (eslatmalar, aqlli bot)");
   // cron ichki endpointlarni APP_URL orqali chaqiradi — lokal serverga yo'naltiramiz
   process.env.APP_URL = server._base;

@@ -4142,7 +4142,8 @@ async function tgLogMessage(m, user) {
 // yozilgan TZ'ni ochmay qo'yardi). Uzoqroq o'tmish: yil yozilgan
 // bo'lsa — xato, yozilmagan bo'lsa — keyingi yil (dekabrda "05.01").
 function tgParseDate(token) {
-  const m = /^(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?$/.exec(token || "");
+  // Oldidagi ortiqcha nol kechiriladi: "011.12" — 11-dekabr.
+  const m = /^0*(\d{1,2})\.0*(\d{1,2})(?:\.(\d{4}))?$/.exec(token || "");
   if (!m) return null;
   const bugun = todayTashkent();
   let yil = m[3] ? Number(m[3]) : Number(bugun.slice(0, 4));
@@ -4436,10 +4437,27 @@ async function tgHandleTask(m, group, user, oldin = null) {
   const olinganQatorlar = new Set();
   const qolgan = [];
   let sarlavhaQatori = -1;
+  // `/task` yozilgan qator. U BUYRUQ qatori: sarlavha undan oldin
+  // yozilgan bo'lsa, undagi belgilar bittalab o'qiladi. Avval qatorda
+  // bitta tanilmagan bo'lak (mas. `011.12` xatosi) bo'lsa, butun qator
+  // tavsifga tushib ketardi — `@mas'ul`, `!daraja`, `#teg`, `+loyiha`
+  // ham jimgina yo'qolardi (2026-12-11, "COVER (Granix)").
+  const buyruqQatori = (m.text || m.caption || "")
+    .split("\n")
+    .findIndex((q) => /^[ \t]*\/task(@\S+)?(\s|$)/i.test(q));
   qatorlar.forEach((q, i) => {
     const b = bolak(q);
     if (!b.length) return;
     const yakka = b.length === 1;
+    if (i === buyruqQatori && sarlavhaQatori >= 0) {
+      // Buyruq qatorida sana erkin shaklda ham qabul qilinadi — u
+      // yerda boshqa matn kutilmaydi. Tanilmagan bo'laklar tavsifda
+      // qoladi, yo'qolmaydi.
+      const qoldi = b.filter((x) => !qolla(x, true));
+      if (qoldi.length) qatorlar[i] = qoldi.join(" ");
+      else olinganQatorlar.add(i);
+      return;
+    }
     if (b.every((x) => belgimi(x, yakka))) {
       // Ikkinchi @mas'ul kabi yutilmagan bo'lak bo'lsa, qator tavsifda
       // qoladi — Instagram manzili kabi ma'lumot jim yo'qolmasin.
