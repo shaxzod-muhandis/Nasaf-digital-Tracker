@@ -25,7 +25,7 @@
       /* Ilovani o'rnatish — yo'riqnoma sheet'idagi qadamlar */
       .orn-qadamlar{display:flex;flex-direction:column;gap:14px;padding:4px 2px 2px}
       .orn-qadam{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--ink)}
-      .orn-qadam i{flex:none;width:26px;height:26px;border-radius:99px;background:var(--nav-act-bg,#ebf3fa);color:var(--brand);font:600 13px/26px Onest,system-ui,sans-serif;font-style:normal;text-align:center}
+      .orn-qadam>i{flex:none;width:26px;height:26px;border-radius:99px;background:var(--nav-act-bg,#ebf3fa);color:var(--brand);font:600 13px/26px Onest,system-ui,sans-serif;font-style:normal;text-align:center}
       .orn-qadam svg{display:inline-block;vertical-align:-4px;width:18px;height:18px;color:var(--brand);margin:0 2px}
       .orn-izoh{margin-top:16px;padding:10px 12px;border-radius:10px;background:var(--surf2);font-size:12.5px;line-height:1.5;color:var(--t2)}
       .orn-joy:empty{display:none}
@@ -14974,7 +14974,16 @@
         const ichki = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|Telegram|TikTok|musical_ly|Snapchat|Twitter/i.test(ua) || (android && /; wv\)/.test(ua));
         if (window.__ornatish) return { tur: "tugma", mobil };
         if (ichki && (ios || android)) return { tur: "tashqi", mobil, ios };
-        if (ios) return { tur: "ios", mobil: true };
+        if (ios) {
+          // iPhone'da har brauzerda "Ulashish" boshqa joyda turadi; iOS 16.4
+          // dan eskisida Safari'dan boshqa brauzer bosh ekranga qo'sha olmaydi.
+          const brauzer = /CriOS/.test(ua) ? "chrome" : /FxiOS/.test(ua) ? "firefox" : /EdgiOS/.test(ua) ? "edge"
+            : /YaBrowser|OPiOS|OPT\/|GSA\/|DuckDuckGo|Brave/.test(ua) ? "boshqa" : "safari";
+          const v = /OS (\d+)_(\d+)/.exec(ua);
+          const eski = v ? +v[1] < 16 || (+v[1] === 16 && +v[2] < 4) : false;
+          if (brauzer !== "safari" && (eski || brauzer === "boshqa")) return { tur: "tashqi", mobil: true, ios: true, brauzerda: true };
+          return { tur: "ios", mobil: true, brauzer };
+        }
         if (android && /Firefox/.test(ua)) return { tur: "firefox", mobil: true };
         if (/Macintosh/.test(ua) && /Version\/(1[7-9]|[2-9]\d)/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox|OPR/.test(ua)) return { tur: "mac", mobil: false };
         return null;
@@ -14990,7 +14999,7 @@
         if (h.tur === "tugma")
           return { sar, izoh: h.mobil ? "Bosh ekranda alohida ilova bo'ladi" : "Brauzersiz, alohida oynada ochiladi", tugma: "O'rnatish" };
         if (h.tur === "tashqi")
-          return { sar, izoh: `${h.ios ? "Safari" : "Chrome"}'da ochib o'rnating`, tugma: "Qanday qilinadi" };
+          return { sar, izoh: h.brauzerda ? "Safari'da ochib o'rnating" : `${h.ios ? "Safari" : "Chrome"}'da ochib o'rnating`, tugma: "Qanday qilinadi" };
         return { sar, izoh: h.mobil ? "Bosh ekranga qo'shish — 3 qadam" : "Dock'ga qo'shish — 3 qadam", tugma: "Qanday qilinadi" };
       }
       function ornatishBos() {
@@ -15014,17 +15023,35 @@
         const q = (n, html) => `<div class="orn-qadam"><i>${n}</i><span>${html}</span></div>`;
         let qadamlar = "", izoh = "", tugma = "";
         if (h.tur === "ios") {
-          qadamlar =
-            q(1, `Brauzerdagi <b>Ulashish</b> tugmasini bosing ${ORN_ULASH}`) +
-            q(2, `Ro'yxatdan <b>«Bosh ekranga qo'shish»</b> ni tanlang ${ORN_PLYUS}<br><span style="color:var(--t3);font-size:12.5px">Ko'rinmasa, ro'yxatni pastga suring</span>`) +
-            q(3, `Yuqori o'ngdagi <b>«Qo'shish»</b> ni bosing`);
-          izoh = "Ilovani birinchi marta ochganda telefon raqamingiz va bot yuborgan kod bilan bir marta kirasiz.";
+          const qoshish = q(2, `Ro'yxatni pastga suring va <b>«Bosh ekranga qo'shish»</b> ni tanlang ${ORN_PLYUS}<br><span style="color:var(--t3);font-size:12.5px">Inglizchada <i>Add to Home Screen</i>, ruschada <i>На экран «Домой»</i></span>`);
+          const yakun = q(3, `<b>«Qo'shish»</b> ni bosing — bosh ekranda Nasaf ikonkasi paydo bo'ladi`);
+          if (h.brauzer === "chrome") {
+            qadamlar =
+              q(1, `Manzil satrining <b>o'ng tomonidagi</b> Ulashish tugmasini bosing ${ORN_ULASH}<br><span style="color:var(--t3);font-size:12.5px">Manzil satri ko'rinmasa, sahifani biroz pastga torting</span>`) +
+              qoshish + yakun;
+            izoh = "Ro'yxatda bu band bo'lmasa (Chrome eski bo'lsa shunday bo'ladi) — saytni Safari'da oching, u yerda har doim bor.";
+            tugma = `<button type="button" class="btn btn-soft" style="width:100%;margin-top:14px" id="orn-nusxa">Havolani nusxalash (Safari uchun)</button>`;
+          } else if (h.brauzer === "firefox" || h.brauzer === "edge") {
+            qadamlar =
+              q(1, `Pastdagi <b>menyu</b> tugmasini bosing, keyin <b>Ulashish</b> ${ORN_ULASH}`) +
+              qoshish + yakun;
+            izoh = "Topilmasa — saytni Safari'da oching, u yerda har doim bor.";
+            tugma = `<button type="button" class="btn btn-soft" style="width:100%;margin-top:14px" id="orn-nusxa">Havolani nusxalash (Safari uchun)</button>`;
+          } else {
+            qadamlar =
+              q(1, `Pastdagi <b>Ulashish</b> tugmasini bosing ${ORN_ULASH}<br><span style="color:var(--t3);font-size:12.5px">Ko'rinmasa — avval pastdagi <b>⋯</b> tugmasini bosing</span>`) +
+              qoshish + yakun;
+          }
+          izoh = (izoh ? izoh + " " : "") + "Ilovani birinchi ochganda telefon raqamingiz va bot yuborgan kod bilan bir marta kirasiz.";
         } else if (h.tur === "tashqi") {
           qadamlar =
-            q(1, `Yuqoridagi menyuni oching ${ORN_NUQTA}`) +
-            q(2, `<b>«${h.ios ? "Safari'da ochish" : "Brauzerda ochish"}»</b> ni tanlang`) +
+            (h.brauzerda
+              ? q(1, `Pastdagi tugma bilan havolani nusxalang`) + q(2, `<b>Safari</b> ni ochib, manzil satriga qo'ying`)
+              : q(1, `Yuqoridagi menyuni oching ${ORN_NUQTA}`) + q(2, `<b>«${h.ios ? "Safari'da ochish" : "Brauzerda ochish"}»</b> ni tanlang`)) +
             q(3, `Ochilgan sahifada <b>«Ilovani o'rnatish»</b> ni bosing`);
-          izoh = "Menyuda bunday band bo'lmasa — havolani nusxalab, " + (h.ios ? "Safari" : "Chrome") + "'ga qo'ying.";
+          izoh = h.brauzerda
+            ? "Bu brauzer (yoki iOS versiyasi) saytni bosh ekranga qo'sha olmaydi — Safari'da hammasi ishlaydi."
+            : "Menyuda bunday band bo'lmasa — havolani nusxalab, " + (h.ios ? "Safari" : "Chrome") + "'ga qo'ying.";
           tugma = `<button type="button" class="btn btn-soft" style="width:100%;margin-top:14px" id="orn-nusxa">Havolani nusxalash</button>`;
         } else if (h.tur === "firefox") {
           qadamlar =
