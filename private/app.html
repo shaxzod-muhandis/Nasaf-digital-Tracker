@@ -1174,6 +1174,12 @@
       .pf-card-body {
         padding: 20px;
       }
+      .pf-chiqish {
+        display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px;
+        border: none; border-radius: 14px; background: var(--surf); box-shadow: inset 0 0 0 1px var(--bd2);
+        color: var(--red); font: 600 14.5px Onest, system-ui, sans-serif; cursor: pointer;
+      }
+      .pf-chiqish:hover { background: var(--surf2); }
       /* ── Telefon kalendariga ulash kartasi ──────────────────────── */
       .pf-cal-link {
         display: flex;
@@ -12698,6 +12704,17 @@
           border-radius: 14px; padding: 18px 20px;
         }
         #screen-profile .pf-ncoin-blob { display: none; }
+        /* Ustunlar orasidagi joy: o'ng ustun torayadi, chap ustun 0 gacha
+           siqilmaydi; avatar qatori tor bo'lsa tugma pastga tushadi. */
+        #screen-profile .pf-grid { grid-template-columns: minmax(0, 1fr) clamp(300px, 30vw, 372px); }
+        #screen-profile .pf-avatar-row { flex-wrap: wrap; }
+        #screen-profile .pf-avatar-row > div:not(.pf-avatar) { min-width: 0; flex: 1 1 0; }
+        #screen-profile .pf-col-left { container-type: inline-size; min-width: 0; }
+        @container (max-width: 480px) {
+          #screen-profile .pf-avatar-row > .btn { order: 3; margin-left: 92px; }
+          #screen-profile .pf-avatar-row > div:not(.pf-avatar) { flex-basis: calc(100% - 92px) !important; } /* ichki style="flex:1" ni bosadi */
+        }
+        #screen-profile .pf-col-right .act-card { margin-top: 0; }
         #screen-profile .pf-ncoin-icon { width: 44px; height: 44px; font-size: 18px; }
         #screen-profile .pf-ncoin-label { color: var(--nav-coin-ink); text-transform: none; letter-spacing: 0; font: 500 13px Onest, system-ui, sans-serif; }
         #screen-profile .pf-ncoin-value { color: var(--ink); font: 700 28px Sora, system-ui, sans-serif; }
@@ -13788,6 +13805,9 @@
         .pf5-chev { color: var(--t4); display: flex; flex: none; }
         .pf5-chev svg { width: 18px; height: 18px; }
         .pf5 .pf-card { border-radius: 14px; border: none; box-shadow: inset 0 0 0 1px var(--bd2); }
+        /* Kartalar ichidagi yozuvlar (Ncoin sovg'asi va b.) ham boshqa
+           maydonlar kabi — katta harfsiz. */
+        .pf5 .f-label { text-transform: none; letter-spacing: 0; font: 500 13px Onest, system-ui, sans-serif; color: var(--t2); }
         /* Saqlash paneli (19) — matn chapda, tugmalar o'ngda, menyu ustida. */
         #screen-profile .pf-savebar { padding: 12px 16px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 0px))); border-top: 1px solid var(--bd1); box-shadow: none; z-index: 700; }
         #screen-profile .pf-savebar-inner { display: flex; align-items: center; gap: 10px; }
@@ -15444,6 +15464,13 @@
       // Xom (faqat raqamlardan iborat) qiymatni ham qabul qiladi —
       // "998991234567" yopishtirilsa "998" prefiksi avtomatik olib
       // tashlanadi.
+      // Saqlangan raqam (998901112233, +998901112233 …) ko'rinishda
+      // "+998 90 111 22 33" bo'lib chiqadi; o'zbek raqami bo'lmasa — o'zicha.
+      function pfTelKorinish(v) {
+        const d = String(v || "").replace(/\D/g, "");
+        const t = d.length === 12 && d.startsWith("998") ? d.slice(3) : d.length === 9 ? d : null;
+        return t ? `+998 ${t.slice(0, 2)} ${t.slice(2, 5)} ${t.slice(5, 7)} ${t.slice(7, 9)}` : String(v || "");
+      }
       function formatPhoneInput(el) {
         let digits = el.value.replace(/\D/g, "");
         if (digits.startsWith("998")) digits = digits.slice(3);
@@ -31233,7 +31260,7 @@
                   </div>
                   <div class="f-group">
                     <label class="f-label">Telefon raqami</label>
-                    <input class="f-input" id="pf-phone" value="${escHtml(p.phone || "")}" placeholder="+998 90 123 45 67" oninput="formatPhoneInput(this);pfCheckDirty()"/>
+                    <input class="f-input" id="pf-phone" value="${escHtml(pfTelKorinish(p.phone))}" placeholder="+998 90 123 45 67" inputmode="tel" oninput="formatPhoneInput(this);pfCheckDirty()"/>
                   </div>
                   <div class="f-group">
                     <label class="f-label">Lavozimi</label>
@@ -31286,14 +31313,18 @@
         if (isAdmin) pfLoadGiftUserOptions();
         // Brauzerda (telefon + kod bilan) kirgan bo'lsa — chiqish tugmasi.
         // Telegram ichida kerak emas: u yerda kirish Telegram'ning o'zidan.
+        // Tugma sahifaning o'z ichiga (telefonda — ro'yxat oxiriga, kompyuterda
+        // — chap ustun oxiriga) qo'yiladi: tashqarida pastki bo'shliqdan
+        // keyin ekran chetidan chetigacha cho'zilib qolardi.
         if (!getInitData() && getSessiya()) {
+          const joy = c.querySelector(".pf5") || c.querySelector(".pf-col-left") || c;
           const chiq = document.createElement("button");
           chiq.type = "button";
-          chiq.className = "btn btn-soft";
-          chiq.style.cssText = "width:100%;margin:18px 0 8px;color:var(--red)";
-          chiq.textContent = "Chiqish";
-          chiq.onclick = sessiyadanChiq;
-          c.appendChild(chiq);
+          chiq.className = "pf-chiqish";
+          chiq.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Hisobdan chiqish';
+          chiq.onclick = () =>
+            showConfirmModal("Hisobdan chiqasizmi?", "Qayta kirish uchun telefon raqam va bot yuborgan kod kerak bo'ladi.", sessiyadanChiq, "Chiqish");
+          joy.appendChild(chiq);
         }
       }
       // ── PROFIL · MOBIL DIZAYN (19, 2026-11-14) ──────────────────────
@@ -31326,7 +31357,7 @@
               ${maydon("pf-first", "Ism", p.firstName, 'onblur="formatNameInputOnBlur(this)" oninput="pfCheckDirty()"')}
               ${maydon("pf-last", "Familiya", p.lastName, 'onblur="formatNameInputOnBlur(this)" oninput="pfCheckDirty()"')}
             </div>
-            ${maydon("pf-phone", "Telefon", p.phone, 'placeholder="+998 90 123 45 67" inputmode="tel" oninput="formatPhoneInput(this);pfCheckDirty()"')}
+            ${maydon("pf-phone", "Telefon", pfTelKorinish(p.phone), 'placeholder="+998 90 123 45 67" inputmode="tel" oninput="formatPhoneInput(this);pfCheckDirty()"')}
             <div class="m5-card pf5-coin">
               <span class="m5-coin">${m5CoinHtml(pfNcoinData?.balance || 0)}</span>
               <span class="pf5-coin-l">Ncoin balansi${pfNcoinData?.hasUnseen ? `<i class="pf5-dot" id="pf-ncoin-badge"></i>` : ""}</span>
@@ -31883,7 +31914,7 @@
       function pfActivityCardHtml() {
         return `<div class="pf-card">
           <div class="pf-card-hdr" style="display:flex;align-items:center;gap:10px">
-            <span style="flex:1">Mening faolligim</span>
+            <span style="flex:1">Oylik natijalarim</span>
             <button type="button" class="act-card-link" style="height:28px;padding:0 10px;font-size:11.5px" onclick="pfGoToActivity()">Ochish</button>
           </div>
           <div style="padding:14px 20px">
