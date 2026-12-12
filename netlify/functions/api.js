@@ -306,9 +306,12 @@ app.post("/api/kirish/kod", async (req, res) => {
     );
     const id = yozuv.rows[0].id;
     await db.query(`update wall_otp_codes set code_hash = $1 where id = $2`, [kirishHash(id, kod), id]);
+    // Kod <code> ichida (Telegram'da bosilsa nusxalanadi) va ostida
+    // "Kodni nusxalash" tugmasi (Bot API copy_text) — bir bosishda buferga.
     const yetdi = await tgReply(
       u.telegram_chat_id,
-      `🔐 Nasaf Digital saytiga kirish kodi: <b>${kod}</b>\n${KIRISH_KOD_DAQIQA} daqiqa amal qiladi. Kodni hech kimga bermang.`,
+      `🔐 Nasaf Digital saytiga kirish kodi: <code>${kod}</code>\n${KIRISH_KOD_DAQIQA} daqiqa amal qiladi. Kodni hech kimga bermang.`,
+      { replyMarkup: { inline_keyboard: [[{ text: "📋 Kodni nusxalash", copy_text: { text: kod } }]] } },
     );
     if (!yetdi) {
       await db.query(`delete from wall_otp_codes where id = $1`, [id]);
