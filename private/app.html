@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"
+      content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover"
     />
     <meta name="format-detection" content="telephone=no" />
     <!-- Server sahifani uzatishda bu joyga haqiqiy versiyani qo'yadi
@@ -33857,7 +33857,22 @@
       // sarlavhasi Telegram'ning o'z tugmalari ostida yashiringan bo'lardi).
       function applyTelegramSafeArea() {
         const t = tg();
-        if (!t) return;
+        // Telegram'dan tashqarida (brauzer yoki telefonga o'rnatilgan ilova)
+        // telegram-web-app.js baribir yuklanadi va 0 qaytaradi — shunda
+        // iPhone'da o'rnatilgan ilova tepadagi soat/batareya ostiga kirib,
+        // sarlavhadagi tugmalar bosilmay qolardi. Bu holatda zonalarni
+        // telefonning o'zi beradi (env(safe-area-inset-*), viewport-fit=cover).
+        if (!t || !getInitData()) {
+          const st = document.documentElement.style;
+          if (window.matchMedia("(min-width: 860px)").matches) {
+            st.setProperty("--tg-safe-top", "0px");
+            st.setProperty("--tg-safe-bottom", "0px");
+          } else {
+            st.setProperty("--tg-safe-top", "env(safe-area-inset-top, 0px)");
+            st.setProperty("--tg-safe-bottom", "max(env(safe-area-inset-bottom, 0px), 12px)");
+          }
+          return;
+        }
         // Kompyuterda bo'shliq hech qachon qo'shilmaydi. To'liq ekran
         // so'ralmagani uchun Telegram o'z tugmalarini kontent ustiga
         // chizmaydi, ya'ni joy ajratish shart emas. Bu — exitFullscreen()
@@ -33877,6 +33892,10 @@
         document.documentElement.style.setProperty("--tg-safe-bottom", bottom + "px");
       }
       async function initApp() {
+        if (!getInitData()) {
+          applyTelegramSafeArea();
+          addEventListener("resize", applyTelegramSafeArea);
+        }
         // Telegram'dan tashqarida va hali kirilmagan — telefon + kod ekrani
         if (!getInitData() && !getSessiya()) {
           showKirish();
