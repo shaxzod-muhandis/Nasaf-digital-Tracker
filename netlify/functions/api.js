@@ -271,6 +271,23 @@ app.get("/manifest.webmanifest", (req, res) => {
   res.setHeader("Cache-Control", "public, max-age=3600");
   res.send(ILOVA_MANIFEST);
 });
+// Service worker: faqat sahifa ochilmay qolganda (internet yo'q)
+// "Internet yo'q" sahifasini ko'rsatadi. Hech narsani keshlamaydi —
+// ilova har doim serverdan yangi keladi (versiya tekshiruvi buzilmaydi).
+const ILOVA_SW = `const OFFLINE = ${JSON.stringify(`<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Internet yo'q</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f7f8fa;font:15px/1.5 system-ui,-apple-system,sans-serif;color:#0f172a;padding:24px;box-sizing:border-box}@media(prefers-color-scheme:dark){body{background:#0e1116;color:#e5e7eb}.k{background:#171b22!important;border-color:#262c36!important}}.k{background:#fff;border:1px solid #e5e7eb;border-radius:20px;padding:32px 28px;max-width:360px;text-align:center}h1{font-size:19px;margin:14px 0 6px}p{margin:0 0 20px;color:#64748b;font-size:14px}button{width:100%;height:48px;border:0;border-radius:12px;background:#2f7ab9;color:#fff;font:600 15px system-ui,sans-serif;cursor:pointer}</style></head><body><div class="k"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#2f7ab9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 4.2-2.5M10.7 5.1A15 15 0 0 1 22 8.8M5 12.5a10 10 0 0 1 5.2-2.7M16.9 10.9A10 10 0 0 1 19 12.5M8.5 16.1a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg><h1>Internet yo'q</h1><p>Aloqa tiklanganda Tracker o'zi ochiladi.</p><button onclick="location.reload()">Qayta urinish</button></div><script>addEventListener("online",()=>location.reload())</script></body></html>`)};
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", (e) => {
+  if (e.request.mode !== "navigate") return;
+  e.respondWith(fetch(e.request).catch(() => new Response(OFFLINE, { headers: { "Content-Type": "text/html; charset=utf-8" } })));
+});
+`;
+app.get("/sw.js", (req, res) => {
+  res.setHeader("Content-Type", "text/javascript; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Service-Worker-Allowed", "/");
+  res.send(ILOVA_SW);
+});
 app.get(/^\/(ilova-192|ilova-512|apple-touch-icon)\.png$/, (req, res) => {
   res.setHeader("Cache-Control", "public, max-age=86400");
   res.sendFile(path.join(process.cwd(), "private", "ilova", req.path.slice(1)));

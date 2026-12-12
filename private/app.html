@@ -17,17 +17,17 @@
     <link rel="icon" type="image/png" href="/ilova-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Nasaf" />
     <style>
-      .orn-btn{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid var(--bd2,#e5e7eb);border-radius:12px;background:var(--surf,#fff);color:var(--ink,#111);font:inherit;text-align:left;cursor:pointer}
-      .orn-btn svg{flex:none;color:var(--brand,#2563eb)}
-      .orn-btn span{display:flex;flex-direction:column;gap:2px;min-width:0}
-      .orn-btn b{font-size:14px;font-weight:600}
-      .orn-btn small{font-size:12.5px;color:var(--t2,#6b7280);line-height:1.45}
-      .orn-btn small b{font-size:inherit;font-weight:600;color:var(--ink,#111)}
-      .orn-ios{cursor:default}
+      /* Ilovani o'rnatish — yo'riqnoma sheet'idagi qadamlar */
+      .orn-qadamlar{display:flex;flex-direction:column;gap:14px;padding:4px 2px 2px}
+      .orn-qadam{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--ink)}
+      .orn-qadam i{flex:none;width:26px;height:26px;border-radius:99px;background:var(--nav-act-bg,#ebf3fa);color:var(--brand);font:600 13px/26px Onest,system-ui,sans-serif;font-style:normal;text-align:center}
+      .orn-qadam svg{display:inline-block;vertical-align:-4px;width:18px;height:18px;color:var(--brand);margin:0 2px}
+      .orn-izoh{margin-top:16px;padding:10px 12px;border-radius:10px;background:var(--surf2);font-size:12.5px;line-height:1.5;color:var(--t2)}
       .orn-joy:empty{display:none}
     </style>
     <script>
@@ -40,8 +40,14 @@
       });
       addEventListener("appinstalled", function () {
         window.__ornatish = null;
+        window.__ornatildi = true;
         (window.__ornatishYangila || function () {})();
       });
+      // Qorong'i mavzuda telefonning yuqori paneli ham qorong'i bo'lsin.
+      try {
+        if (localStorage.getItem("nasaf_theme") === "dark")
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#171b22");
+      } catch (e) {}
     </script>
     <script>
       // Saqlangan tema (agar bo'lsa) CSS chizishdan OLDIN qo'llanadi —
@@ -14904,6 +14910,7 @@
       function setTheme(theme) {
         if (theme === "dark") document.documentElement.setAttribute("data-theme", "dark");
         else document.documentElement.removeAttribute("data-theme");
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#171b22" : "#ffffff");
         try {
           localStorage.setItem("nasaf_theme", theme);
         } catch (e) {}
@@ -14921,43 +14928,149 @@
           return "";
         }
       };
-      // ── Ilovani o'rnatish tugmasi ──────────────────────────────────
-      // Chrome/Edge'da — brauzerning o'rnatish oynasini ochadi; iPhone
-      // Safari'da — qanday qo'shish yo'lini aytadi. Telegram ichida yoki
-      // ilova allaqachon o'rnatilib ochilgan bo'lsa — hech narsa chiqmaydi.
+      // ── ILOVANI O'RNATISH (PWA) ────────────────────────────────────
+      // Sayt telefonga/kompyuterga ilova bo'lib o'rnatiladi (do'kondan
+      // emas — brauzerning o'zi). Qaysi holatda nima chiqadi:
+      //  • Telegram Mini App ichida — hech narsa (u yerda kerak emas);
+      //  • o'rnatilgan ilovaning o'zida ochilgan — hech narsa;
+      //  • Chrome/Edge/Samsung (Android, kompyuter) — "O'rnatish" tugmasi,
+      //    brauzerning o'z oynasini ochadi. Allaqachon o'rnatilgan yoki
+      //    yaqinda rad etilgan bo'lsa, brauzer taklif bermaydi — yashirin;
+      //  • iPhone/iPad (Safari, iOS Chrome) — tugma yo'q (Apple bermaydi),
+      //    shuning uchun 3 qadamli yo'riqnoma;
+      //  • Instagram/Facebook/Telegram ichidagi brauzer — o'rnatib
+      //    bo'lmaydi: "Safari/Chrome'da oching" + havolani nusxalash;
+      //  • Android Firefox — menyu orqali yo'riqnoma; Mac Safari 17+ —
+      //    "Fayl → Dock'ga qo'shish"; boshqa brauzerlar — hech narsa.
+      function ornatishHolati() {
+        if (getInitData() || window.__ornatildi) return null;
+        const rejim = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"];
+        if (rejim.some((m) => window.matchMedia?.(`(display-mode: ${m})`).matches) || navigator.standalone === true) return null;
+        const ua = navigator.userAgent || "";
+        const android = /Android/.test(ua);
+        // iPad o'zini "Macintosh" deb ko'rsatadi — sensorli ekranidan taniladi.
+        const ios = /iPhone|iPad|iPod/.test(ua) || (!android && /Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        const mobil = ios || android || /Mobi/.test(ua);
+        const ichki = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|Telegram|TikTok|musical_ly|Snapchat|Twitter/i.test(ua) || (android && /; wv\)/.test(ua));
+        if (window.__ornatish) return { tur: "tugma", mobil };
+        if (ichki && (ios || android)) return { tur: "tashqi", mobil, ios };
+        if (ios) return { tur: "ios", mobil: true };
+        if (android && /Firefox/.test(ua)) return { tur: "firefox", mobil: true };
+        if (/Macintosh/.test(ua) && /Version\/(1[7-9]|[2-9]\d)/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox|OPR/.test(ua)) return { tur: "mac", mobil: false };
+        return null;
+      }
+      const ORN_IKON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7m-3-3 3 3 3-3"/><path d="M10.5 18h3"/></svg>';
+      const ORN_KOMP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M12 7v6m-3-3 3 3 3-3"/></svg>';
+      const ORN_ULASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+      const ORN_PLYUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+      const ORN_NUQTA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
+      // Har holat uchun matn: sarlavha, izoh va tugma yozuvi.
+      function ornatishMatn(h) {
+        const sar = h.mobil ? "Ilovani o'rnatish" : "Kompyuterga o'rnatish";
+        if (h.tur === "tugma")
+          return { sar, izoh: h.mobil ? "Bosh ekranda alohida ilova bo'ladi" : "Brauzersiz, alohida oynada ochiladi", tugma: "O'rnatish" };
+        if (h.tur === "tashqi")
+          return { sar, izoh: `${h.ios ? "Safari" : "Chrome"}'da ochib o'rnating`, tugma: "Qanday qilinadi" };
+        return { sar, izoh: h.mobil ? "Bosh ekranga qo'shish — 3 qadam" : "Dock'ga qo'shish — 3 qadam", tugma: "Qanday qilinadi" };
+      }
+      function ornatishBos() {
+        const h = ornatishHolati();
+        if (!h) return;
+        if (h.tur === "tugma") {
+          const t = window.__ornatish;
+          t.prompt();
+          t.userChoice
+            .then((r) => {
+              window.__ornatish = null;
+              if (r?.outcome === "accepted") window.__ornatildi = true;
+            })
+            .catch(() => {})
+            .finally(() => ornatishJoylari.forEach(ornatishChiz));
+          return;
+        }
+        ornatishYoriqnoma(h);
+      }
+      function ornatishYoriqnoma(h) {
+        const q = (n, html) => `<div class="orn-qadam"><i>${n}</i><span>${html}</span></div>`;
+        let qadamlar = "", izoh = "", tugma = "";
+        if (h.tur === "ios") {
+          qadamlar =
+            q(1, `Brauzerdagi <b>Ulashish</b> tugmasini bosing ${ORN_ULASH}`) +
+            q(2, `Ro'yxatdan <b>«Bosh ekranga qo'shish»</b> ni tanlang ${ORN_PLYUS}<br><span style="color:var(--t3);font-size:12.5px">Ko'rinmasa, ro'yxatni pastga suring</span>`) +
+            q(3, `Yuqori o'ngdagi <b>«Qo'shish»</b> ni bosing`);
+          izoh = "Ilovani birinchi marta ochganda telefon raqamingiz va bot yuborgan kod bilan bir marta kirasiz.";
+        } else if (h.tur === "tashqi") {
+          qadamlar =
+            q(1, `Yuqoridagi menyuni oching ${ORN_NUQTA}`) +
+            q(2, `<b>«${h.ios ? "Safari'da ochish" : "Brauzerda ochish"}»</b> ni tanlang`) +
+            q(3, `Ochilgan sahifada <b>«Ilovani o'rnatish»</b> ni bosing`);
+          izoh = "Menyuda bunday band bo'lmasa — havolani nusxalab, " + (h.ios ? "Safari" : "Chrome") + "'ga qo'ying.";
+          tugma = `<button type="button" class="btn btn-soft" style="width:100%;margin-top:14px" id="orn-nusxa">Havolani nusxalash</button>`;
+        } else if (h.tur === "firefox") {
+          qadamlar =
+            q(1, `Brauzer menyusini oching ${ORN_NUQTA}`) +
+            q(2, `<b>«O'rnatish»</b> (Install) ni tanlang`) +
+            q(3, `<b>«Qo'shish»</b> ni bosing`);
+        } else if (h.tur === "mac") {
+          qadamlar =
+            q(1, `Ekran tepasidagi menyuda <b>Fayl</b> (File) ni oching`) +
+            q(2, `<b>«Dock'ga qo'shish»</b> (Add to Dock) ni tanlang`) +
+            q(3, `<b>«Qo'shish»</b> ni bosing`);
+        }
+        const { body } = makeSheet(ornatishMatn(h).sar);
+        body.innerHTML = `<div class="orn-qadamlar">${qadamlar}</div>${izoh ? `<div class="orn-izoh">${izoh}</div>` : ""}${tugma}`;
+        const nb = body.querySelector("#orn-nusxa");
+        if (nb)
+          nb.onclick = async () => {
+            const ok = await copyToClipboard(location.origin + "/").catch(() => false);
+            nb.textContent = ok === false ? location.origin : "Nusxalandi ✓";
+          };
+      }
+      // Joylar: kirish ekrani ("kirish"), profil telefonda ("pf-mob") va
+      // kompyuterda ("pf-desk"). Har biri o'sha ekranning o'z uslubida.
       const ornatishJoylari = new Set();
       function ornatishChiz(el) {
         if (!el.isConnected) return ornatishJoylari.delete(el);
-        const standalone =
-          window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
-        const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream;
+        const h = ornatishHolati();
         el.innerHTML = "";
-        if (getInitData() || standalone) return;
-        const ico = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7m-3-3 3 3 3-3M10 18h4"/></svg>';
-        if (window.__ornatish) {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "orn-btn";
-          b.innerHTML = ico + "<span><b>Ilovani o'rnatish</b><small>Telefon ekranida alohida ilova bo'lib ochiladi</small></span>";
-          b.onclick = () => {
-            const t = window.__ornatish;
-            if (!t) return;
-            t.prompt();
-            t.userChoice.finally(() => {
-              window.__ornatish = null;
-              ornatishJoylari.forEach(ornatishChiz);
-            });
-          };
-          el.appendChild(b);
-        } else if (ios) {
-          el.innerHTML = '<div class="orn-btn orn-ios">' + ico + "<span><b>Ilovani o'rnatish</b><small>Safari'da <b>Ulashish</b> tugmasi → <b>Bosh ekranga qo'shish</b></small></span></div>";
+        if (!h) return;
+        const m = ornatishMatn(h);
+        const ikon = h.mobil ? ORN_IKON : ORN_KOMP;
+        const joy = el.dataset.orn;
+        if (joy === "kirish") {
+          el.innerHTML = `<div class="kr-foot kr-orn">${ikon.replace("<svg ", '<svg width="16" height="16" ')}<span>${m.izoh}. <button type="button" class="kr-link">${h.tur === "tugma" ? m.sar : m.tugma} →</button></span></div>`;
+        } else if (joy === "pf-mob") {
+          el.innerHTML = `<div class="m5-card"><button type="button" class="m5-row pf5-link">
+              <span class="pf5-ico" style="background:var(--nav-act-bg);color:var(--brand)">${ikon}</span>
+              <span class="m5-row-txt"><b>${m.sar}</b><span>${m.izoh}</span></span>
+              <span class="pf5-chev">${ICON.chevronRight}</span>
+            </button></div>`;
+        } else {
+          el.innerHTML = `<div class="pf-card">
+              <div class="pf-card-hdr">${m.sar}</div>
+              <div class="pf-card-body">
+                <div class="f-hint" style="margin:0 0 14px">${m.izoh}. Bir marta o'rnatiladi — keyin Tracker ${h.mobil ? "bosh ekrandagi ikonkadan" : "Dock yoki Pusk menyusidan"} ochiladi, yangilanishlar o'zi keladi.</div>
+                <button type="button" class="btn btn-blue">${m.tugma}</button>
+              </div>
+            </div>`;
         }
+        el.querySelector("button").onclick = ornatishBos;
       }
       function ornatishJoyi(el) {
+        if (!el) return;
         ornatishJoylari.add(el);
         ornatishChiz(el);
       }
-      window.__ornatishYangila = () => ornatishJoylari.forEach(ornatishChiz);
+      window.__ornatishYangila = () => {
+        ornatishJoylari.forEach(ornatishChiz);
+        if (window.__ornatildi && document.getElementById("toast")) showToast("Ilova o'rnatildi ✓");
+      };
+      // Internetsiz ochilganda brauzerning "dinozavr" sahifasi o'rniga
+      // o'zimizning "Internet yo'q" sahifasi (sw.js). Hech narsani
+      // keshlamaydi — yangi versiya har doim serverdan keladi.
+      if ("serviceWorker" in navigator && !getInitData() && location.protocol === "https:") {
+        addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+      }
       function sessiyadanChiq() {
         try {
           localStorage.removeItem(SESSIYA_KEY);
@@ -31146,6 +31259,7 @@
                 </div>
               </div>
               ${pfCalendarCardHtml()}
+              <div class="orn-joy" data-orn="pf-desk"></div>
             </div>
             <div class="pf-col-right" style="display:flex;flex-direction:column;gap:18px">
               <div class="pf-ncoin-card">
@@ -31168,6 +31282,7 @@
         pfOriginalValues = pfCollectValues();
         pfUpdateSaveBar([]);
         pfInitSoundTrimmer();
+        c.querySelectorAll(".orn-joy[data-orn]").forEach(ornatishJoyi);
         if (isAdmin) pfLoadGiftUserOptions();
         // Brauzerda (telefon + kod bilan) kirgan bo'lsa — chiqish tugmasi.
         // Telegram ichida kerak emas: u yerda kirish Telegram'ning o'zidan.
@@ -31178,11 +31293,6 @@
           chiq.style.cssText = "width:100%;margin:18px 0 8px;color:var(--red)";
           chiq.textContent = "Chiqish";
           chiq.onclick = sessiyadanChiq;
-          const orn = document.createElement("div");
-          orn.className = "orn-joy";
-          orn.style.marginTop = "18px";
-          c.appendChild(orn);
-          ornatishJoyi(orn);
           c.appendChild(chiq);
         }
       }
@@ -31228,6 +31338,7 @@
               ${qator("pfGoToHistory()", "clock", "var(--chip)", "var(--t2)", "Tarix")}
               ${isAdmin ? qator("closeProfilePage();showTab('admin')", "settings", "var(--chip)", "var(--t2)", "Boshqaruv", "Faqat admin") : ""}
             </div>
+            <div class="orn-joy" data-orn="pf-mob"></div>
             <div class="m5-cap">Qo'shimcha ma'lumotlar</div>
             ${maydon("pf-job", "Lavozimi", p.jobTitle, 'placeholder="SMM manager" oninput="pfCheckDirty()"')}
             ${maydon("pf-email", "Email", p.email, 'type="email" inputmode="email" autocapitalize="off" autocorrect="off" placeholder="ism@gmail.com" oninput="pfCheckDirty()"')}
@@ -33404,6 +33515,8 @@
             .kr-foot{margin-top:28px;padding-top:18px;border-top:1px solid var(--bd2);display:flex;gap:10px;font-size:12.5px;color:var(--t2);line-height:1.5}
             .kr-foot a{color:var(--brand);text-decoration:none;font-weight:500}
             .kr-foot svg{flex:none;margin-top:1px;color:var(--brand)}
+            .kr-orn{margin-top:14px;padding-top:14px}
+            .kr-orn .kr-link{font-size:12.5px}
             @media (max-width:420px){.kr-card{padding:28px 20px 22px;border-radius:16px}.kr-codes{gap:6px}}
           </style>
           <div class="kr-wrap">
@@ -33414,7 +33527,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.4 4.7 3.5c.6.4 1.4.1 1.6-.6L22.9 5.8c.2-.9-.6-1.6-1.4-1.3Z"/><path d="m7.4 15.1 9.9-7.2"/></svg>
                 <span>Kod Telegram'dagi <a href="https://t.me/nasafdigital_bot" target="_blank" rel="noopener">@nasafdigital_bot</a> ga keladi. Bot bilan yozishmagan bo'lsangiz, avval uni ochib <b>/start</b> bosing.</span>
               </div>
-              <div class="orn-joy" id="kr-ornat" style="margin-top:14px"></div>
+              <div class="orn-joy" id="kr-ornat" data-orn="kirish"></div>
             </form>
           </div>`;
         const $ = (id) => document.getElementById(id);
