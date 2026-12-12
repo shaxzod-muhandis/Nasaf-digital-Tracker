@@ -88,6 +88,54 @@ function getPhotoUrlFromInitData(raw) {
   }
 }
 
+// ── BRAUZER SESSIYASI ─────────────────────────────────────────────────
+// Sayt Telegram'dan tashqarida (tizim.nasafdigital.uz) ochilganda initData
+// bo'lmaydi: xodim telefon raqamini yozadi, bot kod yuboradi, kod to'g'ri
+// bo'lsa shu imzolangan belgi beriladi (Authorization: Bearer ...).
+// Bazada saqlanmaydi: ichida faqat xodim id va muddat. Har so'rovda xodim
+// bazadan qayta o'qiladi, ya'ni bloklangan yoki o'chirilgan xodimning
+// belgisi darhol ishlamay qoladi. Kalit — SESSION_SECRET, bo'lmasa bot
+// kalitidan olinadi (bot kaliti almashsa hamma qayta kiradi).
+const SESSIYA_KUNLARI = 30;
+
+function sessiyaKaliti() {
+  const k = process.env.SESSION_SECRET || process.env.BOT_TOKEN || "";
+  if (!k) return null;
+  return crypto.createHmac("sha256", "nasaf-sessiya").update(k).digest();
+}
+
+function sessiyaYarat(userId, kun = SESSIYA_KUNLARI) {
+  const kalit = sessiyaKaliti();
+  if (!kalit) throw new Error("Sessiya kaliti sozlanmagan");
+  const body = Buffer.from(JSON.stringify({ u: String(userId), e: Math.floor(Date.now() / 1000) + kun * 86400 })).toString("base64url");
+  const sig = crypto.createHmac("sha256", kalit).update(body).digest("base64url");
+  return `v1.${body}.${sig}`;
+}
+
+/** To'g'ri va muddati o'tmagan bo'lsa — xodim id, aks holda null */
+function sessiyaTekshir(token) {
+  const kalit = sessiyaKaliti();
+  if (!kalit || typeof token !== "string") return null;
+  const m = /^v1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(token);
+  if (!m) return null;
+  const kutilgan = crypto.createHmac("sha256", kalit).update(m[1]).digest();
+  const berilgan = Buffer.from(m[2], "base64url");
+  if (berilgan.length !== kutilgan.length || !crypto.timingSafeEqual(berilgan, kutilgan)) return null;
+  try {
+    const d = JSON.parse(Buffer.from(m[1], "base64url").toString("utf8"));
+    if (!d || typeof d.u !== "string" || !Number.isFinite(d.e) || d.e < Date.now() / 1000) return null;
+    return d.u;
+  } catch {
+    return null;
+  }
+}
+
+function bearerToken(req) {
+  const h = req.headers["authorization"] || "";
+  const m = /^Bearer\s+(\S+)$/i.exec(h);
+  return m ? m[1] : "";
+}
+
 function isAdminRole(role) {
   return role === "super_admin" || role === "admin";
 }
@@ -105,7 +153,24 @@ function createAuthMiddleware(db) {
   return async function auth(req, res, next) {
     const initData = req.headers["x-telegram-init-data"] || "";
     if (!initData) {
-      return res.status(401).json({ error: "Telegram orqali kiring", code: "NO_INIT_DATA" });
+      // Brauzer: telefon + bot kodi bilan olingan sessiya belgisi
+      const token = bearerToken(req);
+      if (!token) return res.status(401).json({ error: "Telefon raqamingiz bilan kiring", code: "NO_INIT_DATA" });
+      const uid = sessiyaTekshir(token);
+      if (!uid) return res.status(401).json({ error: "Sessiya tugagan. Qayta kiring", code: "SESSION_EXPIRED" });
+      try {
+        const r = await db.query(`${USER_ROW_SELECT} where id::text = $1`, [uid]);
+        const row = r.rows[0];
+        if (!row || row.access_status === "removed" || row.access_status === "blocked" || !row.is_active) {
+          return res.status(401).json({ error: "Kirish huquqingiz yo'q", code: "SESSION_EXPIRED" });
+        }
+        req.tgUser = row.username;
+        req.user = row;
+        return next();
+      } catch (e) {
+        console.error("Auth DB xatosi:", e.message);
+        return res.status(500).json({ error: "Server xatosi (auth)" });
+      }
     }
     const botToken = process.env.BOT_TOKEN || "";
     if (!verifyTelegramInitData(initData, botToken)) {
@@ -173,4 +238,8 @@ module.exports = {
   getPhotoUrlFromInitData,
   isAdminRole,
   createAuthMiddleware,
+  sessiyaYarat,
+  sessiyaTekshir,
+  bearerToken,
+  SESSIYA_KUNLARI,
 };

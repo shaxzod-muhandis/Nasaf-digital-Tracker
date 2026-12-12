@@ -14880,6 +14880,22 @@
 
       // ── UTILS ─────────────────────────────────────────────────────
       const getInitData = () => window.Telegram?.WebApp?.initData || "";
+      // Brauzerda (Telegram'dan tashqarida) telefon + bot kodi bilan
+      // olingan sessiya belgisi. Telegram ichida ishlatilmaydi.
+      const SESSIYA_KEY = "nasaf_sessiya";
+      const getSessiya = () => {
+        try {
+          return localStorage.getItem(SESSIYA_KEY) || "";
+        } catch (e) {
+          return "";
+        }
+      };
+      function sessiyadanChiq() {
+        try {
+          localStorage.removeItem(SESSIYA_KEY);
+        } catch (e) {}
+        location.reload();
+      }
       const tg = () => window.Telegram?.WebApp;
       // Telegram imzosi 24 soatdan keyin eskiradi. Ilova shuncha vaqt
       // ochiq tursa (desktopda bo'ladigan holat), har bir so'rov 401
@@ -14891,6 +14907,7 @@
         const h = { "Content-Type": "application/json", ...(opts.headers || {}) };
         const id = getInitData();
         if (id) h["X-Telegram-Init-Data"] = id;
+        else if (getSessiya()) h["Authorization"] = `Bearer ${getSessiya()}`;
         let res;
         try {
           res = await fetch(`${API}${url}`, { ...opts, headers: h });
@@ -14906,6 +14923,17 @@
         // ochilgan — buning o'z ekrani bor) va imzo eskirgan. Faqat
         // ikkinchisida "sessiya eskirdi" ko'rsatiladi, aks holda
         // brauzerda ochgan odamga noto'g'ri sabab aytilardi.
+        // Brauzer sessiyasi tugagan yoki bekor qilingan — kirish ekrani.
+        if (res.status === 401 && !getInitData() && getSessiya()) {
+          try {
+            localStorage.removeItem(SESSIYA_KEY);
+          } catch (e) {}
+          if (!sessionExpiredShown) {
+            sessionExpiredShown = true;
+            showKirish("Sessiya tugagan. Qayta kiring");
+          }
+          return res;
+        }
         if (res.status === 401 && !sessionExpiredShown && getInitData()) {
           sessionExpiredShown = true;
           res
@@ -31073,6 +31101,17 @@
         pfUpdateSaveBar([]);
         pfInitSoundTrimmer();
         if (isAdmin) pfLoadGiftUserOptions();
+        // Brauzerda (telefon + kod bilan) kirgan bo'lsa — chiqish tugmasi.
+        // Telegram ichida kerak emas: u yerda kirish Telegram'ning o'zidan.
+        if (!getInitData() && getSessiya()) {
+          const chiq = document.createElement("button");
+          chiq.type = "button";
+          chiq.className = "btn btn-soft";
+          chiq.style.cssText = "width:100%;margin:18px 0 8px;color:var(--red)";
+          chiq.textContent = "Chiqish";
+          chiq.onclick = sessiyadanChiq;
+          c.appendChild(chiq);
+        }
       }
       // ── PROFIL · MOBIL DIZAYN (19, 2026-11-14) ──────────────────────
       // Tepada rasm + ism + "lavozim · @username" va "Rasm yuklash",
@@ -33226,6 +33265,121 @@
       }
 
       // ── KIRISH TAQIQLANGAN ────────────────────────────────────────
+      // ── BRAUZERDA KIRISH: telefon → bot kodi ─────────────────────
+      // Sayt Telegram'dan tashqarida ochilganda (tizim.nasafdigital.uz).
+      // Kod xodimning @nasafdigital_bot chatiga keladi.
+      function showKirish(xabar) {
+        document.body.innerHTML = `
+          <div style="min-height:100vh;min-height:100dvh;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px">
+            <form id="kirish-forma" style="background:var(--surf);border:1px solid var(--bd2);border-radius:16px;padding:32px 24px;max-width:340px;width:100%">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:22px">
+                <div style="width:32px;height:32px;border-radius:9px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:13px">N</div>
+                <div><div style="font-size:14px;font-weight:600">Nasaf Digital</div><div style="font-size:11px;color:var(--t2)">Tracker</div></div>
+              </div>
+              <div style="font-size:18px;font-weight:600;margin-bottom:6px">Kirish</div>
+              <div id="kirish-izoh" style="font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:18px">Telefon raqamingizni yozing — kod Telegram'dagi @nasafdigital_bot ga keladi.</div>
+              <label style="display:block;font-size:11px;color:var(--t2);margin-bottom:6px">Telefon raqam</label>
+              <input id="kirish-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67"
+                style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--bd2);border-radius:10px;background:var(--bg);color:var(--t1);font-size:15px;margin-bottom:12px" />
+              <div id="kirish-kod-qator" style="display:none">
+                <label style="display:block;font-size:11px;color:var(--t2);margin-bottom:6px">Botdan kelgan kod</label>
+                <input id="kirish-kod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"
+                  style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--bd2);border-radius:10px;background:var(--bg);color:var(--t1);font-size:18px;letter-spacing:4px;margin-bottom:12px" />
+              </div>
+              <div id="kirish-xato" style="display:none;font-size:12px;color:var(--red);line-height:1.5;margin-bottom:12px"></div>
+              <button id="kirish-btn" type="submit"
+                style="width:100%;padding:12px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-size:14px;font-weight:600;cursor:pointer">Kod olish</button>
+              <button id="kirish-qayta" type="button" style="display:none;width:100%;margin-top:10px;padding:10px;border:0;background:none;color:var(--brand);font-size:12px;cursor:pointer"></button>
+            </form>
+          </div>`;
+        const $ = (id) => document.getElementById(id);
+        let bosqich = "tel";
+        let kutishTaymer = null;
+        const xato = (m) => {
+          $("kirish-xato").textContent = m || "";
+          $("kirish-xato").style.display = m ? "block" : "none";
+        };
+        if (xabar) xato(xabar);
+        const qaytaSanoq = (soniya) => {
+          clearInterval(kutishTaymer);
+          const b = $("kirish-qayta");
+          b.style.display = "block";
+          let q = soniya;
+          const yoz = () => {
+            b.disabled = q > 0;
+            b.style.color = q > 0 ? "var(--t2)" : "var(--brand)";
+            b.textContent = q > 0 ? `Qayta yuborish — ${q} s` : "Kodni qayta yuborish";
+          };
+          yoz();
+          kutishTaymer = setInterval(() => {
+            q--;
+            yoz();
+            if (q <= 0) clearInterval(kutishTaymer);
+          }, 1000);
+        };
+        const post = async (url, body) => {
+          const r = await fetch(`${API}${url}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          return { r, d: await r.json().catch(() => ({})) };
+        };
+        const kodOl = async () => {
+          xato("");
+          const btn = $("kirish-btn");
+          btn.disabled = true;
+          try {
+            const { r, d } = await post("/api/kirish/kod", { telefon: $("kirish-tel").value });
+            if (!r.ok) {
+              xato(d.error || "Xatolik. Qayta urining");
+              if (d.kutish && bosqich === "kod") qaytaSanoq(d.kutish);
+              return;
+            }
+            bosqich = "kod";
+            $("kirish-tel").readOnly = true;
+            $("kirish-kod-qator").style.display = "block";
+            $("kirish-izoh").textContent = "Kod Telegram'ga yuborildi. 5 daqiqa amal qiladi.";
+            btn.textContent = "Kirish";
+            $("kirish-kod").focus();
+            qaytaSanoq(d.kutish || 60);
+          } catch (e) {
+            xato("Internet yo'q. Qayta urining");
+          } finally {
+            btn.disabled = false;
+          }
+        };
+        $("kirish-qayta").onclick = () => kodOl();
+        $("kirish-kod").oninput = (e) => {
+          e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);
+          if (e.target.value.length === 6) $("kirish-forma").requestSubmit();
+        };
+        $("kirish-forma").onsubmit = async (e) => {
+          e.preventDefault();
+          if (bosqich === "tel") return kodOl();
+          xato("");
+          const btn = $("kirish-btn");
+          btn.disabled = true;
+          try {
+            const { r, d } = await post("/api/kirish/tasdiq", { telefon: $("kirish-tel").value, kod: $("kirish-kod").value });
+            if (!r.ok) {
+              xato(d.error || "Xatolik. Qayta urining");
+              $("kirish-kod").value = "";
+              return;
+            }
+            try {
+              localStorage.setItem(SESSIYA_KEY, d.token);
+            } catch (e2) {}
+            location.reload();
+          } catch (e2) {
+            xato("Internet yo'q. Qayta urining");
+          } finally {
+            btn.disabled = false;
+          }
+        };
+        setTimeout(() => $("kirish-tel")?.focus(), 50);
+      }
+
       function showAccessDenied(username, code, message) {
         // Backend endi holatga qarab aniq xabar beradi (bloklangan /
         // ruxsat mavjud emas) — shuni ko'rsatamiz, bo'lmasa umumiy matn.
@@ -33282,6 +33436,11 @@
         document.documentElement.style.setProperty("--tg-safe-bottom", bottom + "px");
       }
       async function initApp() {
+        // Telegram'dan tashqarida va hali kirilmagan — telefon + kod ekrani
+        if (!getInitData() && !getSessiya()) {
+          showKirish();
+          return;
+        }
         if (tg()) {
           tg().ready();
           tg().expand();
@@ -33342,9 +33501,10 @@
         ]);
 
         const initData = getInitData();
-        if (initData) {
+        if (initData || getSessiya()) {
           try {
             const res = await apiFetch("/api/auth", { method: "POST", body: "{}" });
+            if (res.status === 401 && !initData) return; // kirish ekrani ochildi
             const d = await res.json();
             if (res.status === 403 || res.status === 401) {
               document.getElementById("loading").remove();

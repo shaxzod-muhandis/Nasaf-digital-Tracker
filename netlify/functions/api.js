@@ -22,6 +22,10 @@ const {
   isAdminRole,
   verifyTelegramInitData,
   getUsernameFromInitData,
+  sessiyaYarat,
+  sessiyaTekshir,
+  bearerToken,
+  SESSIYA_KUNLARI,
 } = require("./lib/auth");
 const {
   getActiveCycle,
@@ -220,11 +224,19 @@ async function resolveCronOrAdminCaller(req, { requireSuper = false } = {}) {
   if (CRON_SECRET && secret === CRON_SECRET) return { ok: true, caller: "cron" };
 
   const initData = req.headers["x-telegram-init-data"] || "";
-  if (!initData || !verifyTelegramInitData(initData, process.env.BOT_TOKEN || "")) {
-    return { ok: false, status: 401, error: "Ruxsatsiz kirish" };
+  let ur;
+  let uname;
+  if (initData) {
+    if (!verifyTelegramInitData(initData, process.env.BOT_TOKEN || "")) return { ok: false, status: 401, error: "Ruxsatsiz kirish" };
+    uname = getUsernameFromInitData(initData);
+    ur = await db.query(`select role, username from users where username = $1 and is_active`, [uname]);
+  } else {
+    // Brauzerdagi sayt — telefon + bot kodi bilan olingan sessiya
+    const uid = sessiyaTekshir(bearerToken(req));
+    if (!uid) return { ok: false, status: 401, error: "Ruxsatsiz kirish" };
+    ur = await db.query(`select role, username from users where id::text = $1 and is_active and access_status = 'active'`, [uid]);
+    uname = ur.rows[0]?.username;
   }
-  const uname = getUsernameFromInitData(initData);
-  const ur = await db.query(`select role from users where username = $1 and is_active`, [uname]);
   const role = ur.rows[0]?.role;
   if (!role) return { ok: false, status: 403, error: "Ruxsat yo'q" };
   if (requireSuper && role !== "super_admin") return { ok: false, status: 403, error: "Faqat super adminlar" };
@@ -251,6 +263,102 @@ app.get(/^\/fikr\/[a-z0-9]{10,32}$/, (req, res) => sendFikrHtml(res));
 app.post("/api/get-app", auth, (req, res) => sendAppHtml(res));
 
 // ── /api/auth ─────────────────────────────────────────────────────────
+// ── BRAUZERDA KIRISH: telefon raqam → bot kodi → sessiya ──────────────
+// Telegram'dan tashqarida (tizim.nasafdigital.uz) ochilganda. Kod xodimning
+// shu botdagi chatiga keladi — TV ekranidagi kirish bilan bir xil yo'l.
+// Kodlar `wall_otp_codes` jadvalida, TV kodlari bilan aralashmasligi uchun
+// telefon oldiga "trk:" qo'yiladi (yangi jadval/migratsiya kerak emas;
+// eskilari kunlik cron'da tozalanadi).
+const KIRISH_KOD_DAQIQA = 5;
+const KIRISH_URINISH = 5;
+const kirishTel = (x) => String(x || "").replace(/\D/g, "").slice(-9);
+const kirishHash = (kalit, kod) => crypto.createHash("sha256").update(`trk-kod:${kalit}:${kod}`).digest("hex");
+
+app.post("/api/kirish/kod", async (req, res) => {
+  try {
+    const tel = kirishTel(req.body?.telefon);
+    if (tel.length !== 9) return res.status(400).json({ error: "Telefon raqam noto'g'ri" });
+    const kalit = `trk:${tel}`;
+    const oxirgi = await db.query(
+      `select created_at from wall_otp_codes where phone = $1 and created_at > now() - interval '1 hour' order by created_at desc`,
+      [kalit],
+    );
+    if (oxirgi.rows[0]) {
+      const kutish = Math.ceil(60 - (Date.now() - new Date(oxirgi.rows[0].created_at).getTime()) / 1000);
+      if (kutish > 0) return res.status(429).json({ error: "Kod hozirgina yuborildi", kutish });
+    }
+    if (oxirgi.rows.length >= 5) return res.status(429).json({ error: "Ko'p urinish. Bir soatdan keyin qayta urining" });
+
+    const ur = await db.query(
+      `select id, telegram_chat_id from users
+        where is_active and access_status = 'active' and phone is not null
+          and right(regexp_replace(phone, '\\D', '', 'g'), 9) = $1`,
+      [tel],
+    );
+    const u = ur.rows[0];
+    if (!u) return res.status(404).json({ error: "Bu raqam xodimlar ro'yxatida yo'q" });
+    if (!u.telegram_chat_id) return res.status(409).json({ error: "Telegram'ingiz botga ulanmagan: @nasafdigital_bot ni oching va /start bosing" });
+
+    const kod = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+    const yozuv = await db.query(
+      `insert into wall_otp_codes (phone, code_hash, expires_at) values ($1, $2, now() + ($3 * interval '1 minute')) returning id`,
+      [kalit, "", KIRISH_KOD_DAQIQA],
+    );
+    const id = yozuv.rows[0].id;
+    await db.query(`update wall_otp_codes set code_hash = $1 where id = $2`, [kirishHash(id, kod), id]);
+    const yetdi = await tgReply(
+      u.telegram_chat_id,
+      `🔐 Nasaf Digital saytiga kirish kodi: <b>${kod}</b>\n${KIRISH_KOD_DAQIQA} daqiqa amal qiladi. Kodni hech kimga bermang.`,
+    );
+    if (!yetdi) {
+      await db.query(`delete from wall_otp_codes where id = $1`, [id]);
+      return res.status(502).json({ error: "Kodni Telegram'ga yuborib bo'lmadi. Botni ochib /start bosing va qayta urining" });
+    }
+    res.json({ ok: true, kutish: 60, muddat: KIRISH_KOD_DAQIQA * 60 });
+  } catch (e) {
+    serverError(res, e, "POST /api/kirish/kod");
+  }
+});
+
+app.post("/api/kirish/tasdiq", async (req, res) => {
+  try {
+    const tel = kirishTel(req.body?.telefon);
+    const kod = String(req.body?.kod || "").replace(/\D/g, "");
+    if (tel.length !== 9 || kod.length !== 6) return res.status(400).json({ error: "Kod 6 ta raqam bo'lishi kerak" });
+    const r = await db.query(
+      `select id, code_hash, attempts from wall_otp_codes
+        where phone = $1 and consumed_at is null and expires_at > now()
+        order by created_at desc limit 1`,
+      [`trk:${tel}`],
+    );
+    const k = r.rows[0];
+    if (!k) return res.status(410).json({ error: "Kod eskirgan. Qaytadan kod oling", qayta: true });
+    if ((k.attempts || 0) >= KIRISH_URINISH) return res.status(429).json({ error: "Ko'p xato urinish. Qaytadan kod oling", qayta: true });
+    const a = Buffer.from(kirishHash(k.id, kod), "hex");
+    const b = Buffer.from(String(k.code_hash || ""), "hex");
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      const u = await db.query(`update wall_otp_codes set attempts = coalesce(attempts, 0) + 1 where id = $1 returning attempts`, [k.id]);
+      const qolgan = KIRISH_URINISH - u.rows[0].attempts;
+      return res.status(qolgan > 0 ? 401 : 429).json({
+        error: qolgan > 0 ? `Kod noto'g'ri. Yana ${qolgan} ta urinish` : "Ko'p xato urinish. Qaytadan kod oling",
+        qayta: qolgan <= 0,
+      });
+    }
+    // Kod bir marta ishlaydi: shartli yangilash — bir vaqtda ikki so'rov kelsa ham bittasi o'tadi
+    const ol = await db.query(`update wall_otp_codes set consumed_at = now() where id = $1 and consumed_at is null returning id`, [k.id]);
+    if (!ol.rows[0]) return res.status(410).json({ error: "Kod eskirgan. Qaytadan kod oling", qayta: true });
+    const ur = await db.query(
+      `select id from users where is_active and access_status = 'active' and phone is not null
+          and right(regexp_replace(phone, '\\D', '', 'g'), 9) = $1`,
+      [tel],
+    );
+    if (!ur.rows[0]) return res.status(403).json({ error: "Bu raqam xodimlar ro'yxatida yo'q" });
+    res.json({ ok: true, token: sessiyaYarat(ur.rows[0].id), kun: SESSIYA_KUNLARI });
+  } catch (e) {
+    serverError(res, e, "POST /api/kirish/tasdiq");
+  }
+});
+
 app.post("/api/auth", auth, (req, res) => {
   res.json({
     ok: true,
