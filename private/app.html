@@ -33267,117 +33267,312 @@
       // ── KIRISH TAQIQLANGAN ────────────────────────────────────────
       // ── BRAUZERDA KIRISH: telefon → bot kodi ─────────────────────
       // Sayt Telegram'dan tashqarida ochilganda (tizim.nasafdigital.uz).
-      // Kod xodimning @nasafdigital_bot chatiga keladi.
+      // 1-qadam: raqam (+998 qotirilgan, "90 123 45 67" niqobi, operator
+      // kodi tekshiriladi). 2-qadam: 6 katakli kod (avto o'tish, qo'yish,
+      // to'lganda o'zi yuboriladi), amal muddati va qayta yuborish sanog'i.
+      const UZ_OPERATORLAR = new Set(["20", "33", "50", "55", "61", "62", "65", "66", "67", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "88", "90", "91", "93", "94", "95", "97", "98", "99"]);
+      // Kiritilgan har qanday shakldan milliy 9 raqam: "+998 90…", "998…", "8 90…"
+      function kirishRaqam(x) {
+        let d = String(x || "").replace(/\D/g, "");
+        if (d.length > 9 && d.startsWith("998")) d = d.slice(3);
+        return d.slice(0, 9);
+      }
+      function kirishNiqob(d) {
+        const q = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean);
+        return q.join(" ");
+      }
+      function kirishRaqamXato(d) {
+        if (!d.length) return "Telefon raqamingizni kiriting";
+        if (d.length >= 2 && !UZ_OPERATORLAR.has(d.slice(0, 2))) return `"${d.slice(0, 2)}" — bunday operator kodi yo'q`;
+        if (d.length < 9) return `Raqam to'liq emas — yana ${9 - d.length} ta raqam`;
+        return "";
+      }
       function showKirish(xabar) {
         document.body.innerHTML = `
-          <div style="min-height:100vh;min-height:100dvh;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px">
-            <form id="kirish-forma" style="background:var(--surf);border:1px solid var(--bd2);border-radius:16px;padding:32px 24px;max-width:340px;width:100%">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:22px">
-                <div style="width:32px;height:32px;border-radius:9px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:13px">N</div>
-                <div><div style="font-size:14px;font-weight:600">Nasaf Digital</div><div style="font-size:11px;color:var(--t2)">Tracker</div></div>
+          <style>
+            .kr-wrap{min-height:100vh;min-height:100dvh;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box}
+            .kr-card{background:var(--surf);border:1px solid var(--bd2);border-radius:20px;padding:36px 32px 28px;max-width:400px;width:100%;box-sizing:border-box;box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px -12px rgba(15,23,42,.12)}
+            .kr-brand{display:flex;align-items:center;gap:10px;margin-bottom:32px}
+            .kr-logo{width:36px;height:36px;border-radius:10px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+            .kr-brand b{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+            .kr-brand span{display:block;font-size:12px;color:var(--t3);margin-top:1px}
+            .kr-h{font-size:22px;font-weight:600;color:var(--ink);letter-spacing:-.01em;margin:0 0 8px}
+            .kr-p{font-size:13.5px;color:var(--t2);line-height:1.55;margin:0 0 24px}
+            .kr-p b{color:var(--ink);font-weight:600;white-space:nowrap}
+            .kr-lbl{display:block;font-size:12.5px;font-weight:500;color:var(--t5);margin-bottom:8px}
+            .kr-field{display:flex;align-items:center;height:52px;border:1.5px solid var(--bd4);border-radius:12px;background:var(--surf);transition:border-color .15s,box-shadow .15s;overflow:hidden}
+            .kr-field:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 14%,transparent)}
+            .kr-field.xato{border-color:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 12%,transparent)}
+            .kr-pre{display:flex;align-items:center;gap:7px;padding:0 12px 0 14px;height:100%;border-right:1px solid var(--bd2);background:var(--surf2);font-size:16px;font-weight:500;color:var(--t5);flex:none;user-select:none}
+            .kr-field input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;padding:0 14px;font:inherit;font-size:17px;font-weight:500;color:var(--ink);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+            .kr-field input::placeholder{color:var(--t4);font-weight:400}
+            .kr-ok{width:20px;height:20px;margin-right:14px;border-radius:99px;background:var(--green);color:#fff;display:none;align-items:center;justify-content:center;flex:none}
+            .kr-field.tayyor .kr-ok{display:flex}
+            .kr-msg{min-height:20px;font-size:12.5px;line-height:1.5;margin-top:8px;color:var(--t3)}
+            .kr-msg.xato{color:var(--red)}
+            .kr-codes{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+            .kr-codes input{width:100%;aspect-ratio:1/1.15;max-height:60px;box-sizing:border-box;border:1.5px solid var(--bd4);border-radius:12px;background:var(--surf);text-align:center;font:inherit;font-size:22px;font-weight:600;color:var(--ink);outline:0;transition:border-color .15s,box-shadow .15s;padding:0}
+            .kr-codes input:focus{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 14%,transparent)}
+            .kr-codes input.bor{border-color:var(--bd4);background:var(--surf2)}
+            .kr-codes.xato input{border-color:var(--red)}
+            .kr-codes.silkin{animation:kr-silkin .38s}
+            @keyframes kr-silkin{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+            .kr-btn{width:100%;height:50px;margin-top:20px;border:0;border-radius:12px;background:var(--brand);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:opacity .15s,transform .05s}
+            .kr-btn:active:not(:disabled){transform:scale(.99)}
+            .kr-btn:disabled{opacity:.45;cursor:default}
+            .kr-btn.yuk{opacity:.8;cursor:progress}
+            .kr-spin{width:16px;height:16px;border-radius:99px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;animation:kr-aylan .7s linear infinite;display:none}
+            .kr-btn.yuk .kr-spin{display:block}
+            @keyframes kr-aylan{to{transform:rotate(360deg)}}
+            .kr-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;font-size:13px}
+            .kr-link{border:0;background:none;padding:0;font:inherit;font-size:13px;font-weight:500;color:var(--brand);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+            .kr-link:disabled{color:var(--t3);cursor:default}
+            .kr-muddat{color:var(--t3);font-variant-numeric:tabular-nums}
+            .kr-foot{margin-top:28px;padding-top:18px;border-top:1px solid var(--bd2);display:flex;gap:10px;font-size:12.5px;color:var(--t2);line-height:1.5}
+            .kr-foot a{color:var(--brand);text-decoration:none;font-weight:500}
+            .kr-foot svg{flex:none;margin-top:1px;color:var(--brand)}
+            @media (max-width:420px){.kr-card{padding:28px 20px 22px;border-radius:16px}.kr-codes{gap:6px}}
+          </style>
+          <div class="kr-wrap">
+            <form class="kr-card" id="kr-forma" novalidate autocomplete="on">
+              <div class="kr-brand"><div class="kr-logo">N</div><div><b>Nasaf Digital</b><span>Tracker</span></div></div>
+              <div id="kr-qadam"></div>
+              <div class="kr-foot">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.4 4.7 3.5c.6.4 1.4.1 1.6-.6L22.9 5.8c.2-.9-.6-1.6-1.4-1.3Z"/><path d="m7.4 15.1 9.9-7.2"/></svg>
+                <span>Kod Telegram'dagi <a href="https://t.me/nasafdigital_bot" target="_blank" rel="noopener">@nasafdigital_bot</a> ga keladi. Bot bilan yozishmagan bo'lsangiz, avval uni ochib <b>/start</b> bosing.</span>
               </div>
-              <div style="font-size:18px;font-weight:600;margin-bottom:6px">Kirish</div>
-              <div id="kirish-izoh" style="font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:18px">Telefon raqamingizni yozing — kod Telegram'dagi @nasafdigital_bot ga keladi.</div>
-              <label style="display:block;font-size:11px;color:var(--t2);margin-bottom:6px">Telefon raqam</label>
-              <input id="kirish-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67"
-                style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--bd2);border-radius:10px;background:var(--bg);color:var(--t1);font-size:15px;margin-bottom:12px" />
-              <div id="kirish-kod-qator" style="display:none">
-                <label style="display:block;font-size:11px;color:var(--t2);margin-bottom:6px">Botdan kelgan kod</label>
-                <input id="kirish-kod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"
-                  style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--bd2);border-radius:10px;background:var(--bg);color:var(--t1);font-size:18px;letter-spacing:4px;margin-bottom:12px" />
-              </div>
-              <div id="kirish-xato" style="display:none;font-size:12px;color:var(--red);line-height:1.5;margin-bottom:12px"></div>
-              <button id="kirish-btn" type="submit"
-                style="width:100%;padding:12px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-size:14px;font-weight:600;cursor:pointer">Kod olish</button>
-              <button id="kirish-qayta" type="button" style="display:none;width:100%;margin-top:10px;padding:10px;border:0;background:none;color:var(--brand);font-size:12px;cursor:pointer"></button>
             </form>
           </div>`;
         const $ = (id) => document.getElementById(id);
-        let bosqich = "tel";
-        let kutishTaymer = null;
-        const xato = (m) => {
-          $("kirish-xato").textContent = m || "";
-          $("kirish-xato").style.display = m ? "block" : "none";
-        };
-        if (xabar) xato(xabar);
-        const qaytaSanoq = (soniya) => {
-          clearInterval(kutishTaymer);
-          const b = $("kirish-qayta");
-          b.style.display = "block";
-          let q = soniya;
-          const yoz = () => {
-            b.disabled = q > 0;
-            b.style.color = q > 0 ? "var(--t2)" : "var(--brand)";
-            b.textContent = q > 0 ? `Qayta yuborish — ${q} s` : "Kodni qayta yuborish";
-          };
-          yoz();
-          kutishTaymer = setInterval(() => {
-            q--;
-            yoz();
-            if (q <= 0) clearInterval(kutishTaymer);
-          }, 1000);
-        };
+        const forma = $("kr-forma");
+        let raqam = "";
+        let sanoqT = null, muddatT = null;
         const post = async (url, body) => {
-          const r = await fetch(`${API}${url}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          });
+          const r = await fetch(`${API}${url}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
           return { r, d: await r.json().catch(() => ({})) };
         };
-        const kodOl = async () => {
-          xato("");
-          const btn = $("kirish-btn");
-          btn.disabled = true;
-          try {
-            const { r, d } = await post("/api/kirish/kod", { telefon: $("kirish-tel").value });
-            if (!r.ok) {
-              xato(d.error || "Xatolik. Qayta urining");
-              if (d.kutish && bosqich === "kod") qaytaSanoq(d.kutish);
-              return;
-            }
-            bosqich = "kod";
-            $("kirish-tel").readOnly = true;
-            $("kirish-kod-qator").style.display = "block";
-            $("kirish-izoh").textContent = "Kod Telegram'ga yuborildi. 5 daqiqa amal qiladi.";
-            btn.textContent = "Kirish";
-            $("kirish-kod").focus();
-            qaytaSanoq(d.kutish || 60);
-          } catch (e) {
-            xato("Internet yo'q. Qayta urining");
-          } finally {
-            btn.disabled = false;
-          }
+        const tugmaYuk = (yuk) => {
+          const b = $("kr-btn");
+          if (!b) return;
+          b.classList.toggle("yuk", yuk);
+          b.disabled = yuk || b.dataset.tayyor !== "1";
         };
-        $("kirish-qayta").onclick = () => kodOl();
-        $("kirish-kod").oninput = (e) => {
-          e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);
-          if (e.target.value.length === 6) $("kirish-forma").requestSubmit();
-        };
-        $("kirish-forma").onsubmit = async (e) => {
-          e.preventDefault();
-          if (bosqich === "tel") return kodOl();
-          xato("");
-          const btn = $("kirish-btn");
-          btn.disabled = true;
-          try {
-            const { r, d } = await post("/api/kirish/tasdiq", { telefon: $("kirish-tel").value, kod: $("kirish-kod").value });
-            if (!r.ok) {
-              xato(d.error || "Xatolik. Qayta urining");
-              $("kirish-kod").value = "";
-              return;
+
+        // ── 1-qadam: telefon ──
+        function raqamQadam(xato) {
+          clearInterval(sanoqT);
+          clearInterval(muddatT);
+          $("kr-qadam").innerHTML = `
+            <h1 class="kr-h">Tizimga kirish</h1>
+            <p class="kr-p">Ishdagi telefon raqamingizni kiriting — Telegram orqali tasdiqlash kodi yuboramiz.</p>
+            <label class="kr-lbl" for="kr-tel">Telefon raqam</label>
+            <div class="kr-field" id="kr-tel-f">
+              <div class="kr-pre">+998</div>
+              <input id="kr-tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="90 123 45 67" maxlength="12" />
+              <span class="kr-ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            </div>
+            <div class="kr-msg" id="kr-tel-m"></div>
+            <button class="kr-btn" id="kr-btn" type="submit" disabled><span class="kr-spin"></span><span>Kod olish</span></button>`;
+          const inp = $("kr-tel");
+          let tegildi = false;
+          const yangila = () => {
+            const d = kirishRaqam(inp.value);
+            const x = kirishRaqamXato(d);
+            const f = $("kr-tel-f"), m = $("kr-tel-m"), b = $("kr-btn");
+            const korsat = x && (tegildi || (d.length >= 2 && !UZ_OPERATORLAR.has(d.slice(0, 2))));
+            f.classList.toggle("xato", !!korsat);
+            f.classList.toggle("tayyor", !x);
+            m.classList.toggle("xato", !!korsat);
+            m.textContent = korsat ? x : "";
+            b.dataset.tayyor = x ? "0" : "1";
+            b.disabled = !!x;
+            return d;
+          };
+          // Niqob: faqat raqamlar, "90 123 45 67". Kursor oxirgi raqamdan keyin qoladi.
+          inp.addEventListener("input", () => {
+            const pos = inp.selectionStart;
+            const oldinRaqam = inp.value.slice(0, pos).replace(/\D/g, "").length;
+            const d = kirishRaqam(inp.value);
+            inp.value = kirishNiqob(d);
+            let n = 0, yangiPos = inp.value.length;
+            for (let i = 0; i < inp.value.length; i++) {
+              if (/\d/.test(inp.value[i])) n++;
+              if (n === oldinRaqam) { yangiPos = i + 1; break; }
             }
+            if (oldinRaqam === 0) yangiPos = 0;
+            inp.setSelectionRange(yangiPos, yangiPos);
+            yangila();
+          });
+          // "+998 90 123 45 67" ni to'liq qo'yish ham ishlaydi
+          inp.addEventListener("paste", (e) => {
+            const t = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+            if (!t) return;
+            e.preventDefault();
+            inp.value = kirishNiqob(kirishRaqam(t));
+            yangila();
+          });
+          inp.addEventListener("blur", () => { if (inp.value) { tegildi = true; yangila(); } });
+          if (raqam) inp.value = kirishNiqob(raqam);
+          yangila();
+          if (xato) { $("kr-tel-m").textContent = xato; $("kr-tel-m").classList.add("xato"); $("kr-tel-f").classList.add("xato"); }
+          forma.onsubmit = async (e) => {
+            e.preventDefault();
+            tegildi = true;
+            const d = yangila();
+            if (kirishRaqamXato(d)) { inp.focus(); return; }
+            tugmaYuk(true);
             try {
-              localStorage.setItem(SESSIYA_KEY, d.token);
-            } catch (e2) {}
-            location.reload();
-          } catch (e2) {
-            xato("Internet yo'q. Qayta urining");
-          } finally {
-            btn.disabled = false;
-          }
-        };
-        setTimeout(() => $("kirish-tel")?.focus(), 50);
+              const { r, d: j } = await post("/api/kirish/kod", { telefon: "998" + d });
+              if (!r.ok) {
+                // Bir daqiqa ichida qayta so'ralgan (mas. sahifa yangilandi) — kod allaqachon
+                // Telegram'da, uni kiritish qadamiga o'tamiz
+                if (r.status === 429 && j.kutish) {
+                  raqam = d;
+                  kodQadam(j.kutish, null);
+                  $("kr-kod-m").textContent = "Kod bir daqiqa ichida yuborilgan — Telegram'ni tekshiring";
+                  return;
+                }
+                $("kr-tel-f").classList.add("xato");
+                $("kr-tel-m").classList.add("xato");
+                $("kr-tel-m").textContent = j.error || "Xatolik yuz berdi. Qayta urining";
+                return;
+              }
+              raqam = d;
+              kodQadam(j.kutish || 60, j.muddat || 300);
+            } catch (e2) {
+              $("kr-tel-m").classList.add("xato");
+              $("kr-tel-m").textContent = "Internet aloqasi yo'q. Qayta urining";
+            } finally {
+              tugmaYuk(false);
+            }
+          };
+          setTimeout(() => inp.focus(), 30);
+        }
+
+        // ── 2-qadam: kod ──
+        function kodQadam(kutish, muddat) {
+          $("kr-qadam").innerHTML = `
+            <h1 class="kr-h">Kodni kiriting</h1>
+            <p class="kr-p">6 xonali kod <b>+998 ${kirishNiqob(raqam)}</b> raqamiga bog'langan Telegram'ga yuborildi.</p>
+            <label class="kr-lbl">Tasdiqlash kodi</label>
+            <div class="kr-codes" id="kr-codes">${Array.from({ length: 6 }, (_, i) => `<input inputmode="numeric" aria-label="${i + 1}-raqam" ${i === 0 ? 'autocomplete="one-time-code"' : 'autocomplete="off"'} />`).join("")}</div>
+            <div class="kr-msg" id="kr-kod-m"></div>
+            <button class="kr-btn" id="kr-btn" type="submit" disabled><span class="kr-spin"></span><span>Kirish</span></button>
+            <div class="kr-row">
+              <button type="button" class="kr-link" id="kr-ozgar">← Boshqa raqam</button>
+              <button type="button" class="kr-link" id="kr-qayta" disabled></button>
+            </div>`;
+          const kataklar = [...document.querySelectorAll("#kr-codes input")];
+          const kod = () => kataklar.map((x) => x.value).join("");
+          const msg = (t, xato) => { const m = $("kr-kod-m"); m.textContent = t || ""; m.classList.toggle("xato", !!xato); };
+          const holat = () => {
+            kataklar.forEach((x) => x.classList.toggle("bor", !!x.value));
+            const b = $("kr-btn");
+            b.dataset.tayyor = kod().length === 6 ? "1" : "0";
+            b.disabled = kod().length !== 6;
+            $("kr-codes").classList.remove("xato");
+          };
+          const toldir = (raqamlar, dan = 0) => {
+            const r = raqamlar.replace(/\D/g, "").slice(0, 6 - dan).split("");
+            r.forEach((c, i) => { kataklar[dan + i].value = c; });
+            const keyingi = Math.min(dan + r.length, 5);
+            kataklar[keyingi].focus();
+            holat();
+            if (kod().length === 6) forma.requestSubmit();
+          };
+          kataklar.forEach((k, i) => {
+            k.addEventListener("input", () => {
+              const v = k.value.replace(/\D/g, "");
+              // Bir katakka bir nechta raqam tushdi (tez terish, iOS kod avto-to'ldirishi) — keyingilariga taqsimlanadi
+              if (v.length > 1) { k.value = ""; return toldir(v, i); }
+              k.value = v;
+              holat();
+              if (v && i < 5) kataklar[i + 1].focus();
+              if (kod().length === 6) forma.requestSubmit();
+            });
+            k.addEventListener("keydown", (e) => {
+              if (e.key === "Backspace" && !k.value && i > 0) { kataklar[i - 1].value = ""; kataklar[i - 1].focus(); holat(); e.preventDefault(); }
+              else if (e.key === "ArrowLeft" && i > 0) { kataklar[i - 1].focus(); e.preventDefault(); }
+              else if (e.key === "ArrowRight" && i < 5) { kataklar[i + 1].focus(); e.preventDefault(); }
+            });
+            k.addEventListener("focus", () => k.select());
+            k.addEventListener("paste", (e) => {
+              const t = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+              e.preventDefault();
+              toldir(t, i);
+            });
+          });
+
+          // Qayta yuborish sanog'i va kod amal muddati
+          const qaytaSanoq = (q) => {
+            clearInterval(sanoqT);
+            const b = $("kr-qayta");
+            const yoz = () => { b.disabled = q > 0; b.textContent = q > 0 ? `Qayta yuborish · 0:${String(q).padStart(2, "0")}` : "Kodni qayta yuborish"; };
+            yoz();
+            sanoqT = setInterval(() => { q--; yoz(); if (q <= 0) clearInterval(sanoqT); }, 1000);
+          };
+          const muddatSanoq = (q) => {
+            clearInterval(muddatT);
+            if (!q) return;
+            const yoz = () => {
+              if (q <= 0) { clearInterval(muddatT); msg("Kod muddati tugadi — qayta yuboring", true); return; }
+              if (!$("kr-kod-m").classList.contains("xato")) msg(`Kod ${Math.floor(q / 60)}:${String(q % 60).padStart(2, "0")} amal qiladi`);
+            };
+            yoz();
+            muddatT = setInterval(() => { q--; yoz(); }, 1000);
+          };
+          qaytaSanoq(kutish);
+          muddatSanoq(muddat);
+          $("kr-ozgar").onclick = () => raqamQadam();
+          $("kr-qayta").onclick = async () => {
+            const b = $("kr-qayta");
+            b.disabled = true;
+            try {
+              const { r, d: j } = await post("/api/kirish/kod", { telefon: "998" + raqam });
+              if (!r.ok) { msg(j.error || "Xatolik", true); if (j.kutish) qaytaSanoq(j.kutish); return; }
+              kataklar.forEach((x) => (x.value = ""));
+              holat();
+              kataklar[0].focus();
+              qaytaSanoq(j.kutish || 60);
+              msg("");
+              muddatSanoq(j.muddat || 300);
+            } catch (e) {
+              msg("Internet aloqasi yo'q", true);
+              b.disabled = false;
+            }
+          };
+          forma.onsubmit = async (e) => {
+            e.preventDefault();
+            if (kod().length !== 6 || $("kr-btn").classList.contains("yuk")) return;
+            tugmaYuk(true);
+            try {
+              const { r, d: j } = await post("/api/kirish/tasdiq", { telefon: "998" + raqam, kod: kod() });
+              if (!r.ok) {
+                const c = $("kr-codes");
+                c.classList.add("xato", "silkin");
+                setTimeout(() => c.classList.remove("silkin"), 400);
+                msg(j.error || "Kod noto'g'ri", true);
+                kataklar.forEach((x) => (x.value = ""));
+                kataklar.forEach((x) => x.classList.remove("bor"));
+                $("kr-btn").dataset.tayyor = "0";
+                if (j.qayta) { clearInterval(muddatT); qaytaSanoq(0); }
+                kataklar[0].focus();
+                return;
+              }
+              clearInterval(sanoqT);
+              clearInterval(muddatT);
+              try { localStorage.setItem(SESSIYA_KEY, j.token); } catch (e2) {}
+              location.reload();
+            } catch (e2) {
+              msg("Internet aloqasi yo'q. Qayta urining", true);
+            } finally {
+              tugmaYuk(false);
+            }
+          };
+          setTimeout(() => kataklar[0].focus(), 30);
+        }
+
+        raqamQadam(xabar);
       }
 
       function showAccessDenied(username, code, message) {
