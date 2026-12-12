@@ -246,6 +246,35 @@ async function resolveCronOrAdminCaller(req, { requireSuper = false } = {}) {
 
 // ── /api/get-app — Mini App HTML'ni yuboradi ────────────────────────
 app.get("/", (req, res) => sendAppHtml(res));
+// Telefonga ilova bo'lib o'rnatish (Chrome "Ilovani o'rnatish", iPhone
+// "Bosh ekranga qo'shish"): manifest va ikonkalar. Bosh ekrandan manzil
+// satrisiz ochiladi, kirish telefon + kod bilan (brauzer sessiyasi).
+const ILOVA_MANIFEST = JSON.stringify({
+  name: "Nasaf Digital",
+  short_name: "Nasaf",
+  description: "Nasaf Digital jamoasining vazifalar tizimi",
+  id: "/",
+  start_url: "/",
+  scope: "/",
+  display: "standalone",
+  background_color: "#ffffff",
+  theme_color: "#ffffff",
+  lang: "uz",
+  icons: [
+    { src: "/ilova-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/ilova-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/ilova-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ],
+});
+app.get("/manifest.webmanifest", (req, res) => {
+  res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.send(ILOVA_MANIFEST);
+});
+app.get(/^\/(ilova-192|ilova-512|apple-touch-icon)\.png$/, (req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.sendFile(path.join(process.cwd(), "private", "ilova", req.path.slice(1)));
+});
 // Vazifa yaratish/tahrirlash sahifasi o'z manzilida turadi
 // (/vazifalar/yangi, /vazifalar/:id/tahrir) — brauzerning orqaga
 // tugmasi ishlashi uchun. Ilova bitta sahifa bo'lgani sabab shu

@@ -4,6 +4,22 @@
   ],
   "rewrites": [
     {
+      "source": "/apple-touch-icon.png",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/ilova-512.png",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/ilova-192.png",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "destination": "/api/index"
+    },
+    {
       "source": "/",
       "destination": "/api/index"
     },
