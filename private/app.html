@@ -14079,6 +14079,21 @@
         .adm5-sw.on { background: var(--brand); }
         .adm5-sw.on i { transform: translateX(18px); }
       }
+
+      /* Barcha selectlar — brauzerning o'z strelkasi chetga yopishib
+         qolardi (2026-12-13). Bitta chevron, o'ngdan 12px ichkarida.
+         Boshqa qoidalardagi `background:` qisqartmasi rasmni o'chirmasin
+         deb !important. Ruxsatlardagi rol chipi — kichik, strelkasiz. */
+      select:not(.perm-role-select):not([multiple]) {
+        -webkit-appearance: none; appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a909a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 12px center !important;
+        background-size: 16px 16px !important;
+        padding-right: 36px !important;
+        cursor: pointer;
+      }
+      select:not(.perm-role-select):disabled { cursor: default; opacity: 0.6; }
     </style>
   </head>
   <body>
