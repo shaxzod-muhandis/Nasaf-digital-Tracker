@@ -97,6 +97,7 @@
       :root {
         --bg: #f7f8fa;
         --surf: #ffffff;
+        --logo-bg: #ffffff;
         --surf2: #fafbfc;
         --brand: #2f7ab9;
         --ink: #0f172a;
@@ -223,6 +224,7 @@
       :root[data-theme="dark"] {
         --bg: #0e1116;
         --surf: #171b22;
+        --logo-bg: #f1f3f6;
         --surf2: #1c212a;
         --brand: #5aa3dd;
         --ink: #eceef1;
@@ -14327,6 +14329,15 @@
       .kp-tbl .yangi td { color: var(--t3); cursor: pointer; font-size: 13px; }
       .kp-tbl .yangi td:hover { color: var(--brand); }
       .kp-tbl input.kp-ci { all: unset; width: 100%; font: inherit; color: var(--ink); }
+      /* Loyiha logosi: belgining shakli va o'lchami o'zgarmaydi, ichida
+         rasm; oq fon — logolar odatda oq fonga chizilgan. */
+      .pj-has-logo { overflow: hidden; padding: 0 !important; box-shadow: inset 0 0 0 1px var(--bd2); }
+      .pj-logo { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .pd-logo[data-c] { cursor: pointer; }
+      .pe-logo-row { display: flex; align-items: center; gap: 12px; }
+      .pe-logo-row .pd-logo { width: 56px; height: 56px; border-radius: 16px; font-size: 20px; flex: none; }
+      .pe-logo-row .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+      .pe-logo-row .btn { width: auto; padding: 0 14px; height: 36px; margin: 0; }
       .kp-tbl tr.kp-draft td { background: var(--surf2); }
       .kp-tbl tr.kp-draft select.kp-ci { all: unset; width: 100%; font: inherit; color: var(--ink); cursor: pointer; }
       .kp-tbl tr.kp-draft input.kp-ci::placeholder { color: var(--t4); }
@@ -17271,12 +17282,28 @@
       const D4_STATUS_ORDER = { debt: 0, behind: 1, mid: 2, onplan: 3, ahead: 4, done: 5 };
       const D4_TABLE_LIMIT = 6;
 
+      // ── Loyiha belgisi: logo bo'lsa rasm, bo'lmasa rangli harf ─────
+      // Egasi (2026-12-14): har loyihaga o'z logosi. Ba'zi API javoblari
+      // (tabel, ruxsatlar, kontent) logoni o'zi bermasligi mumkin —
+      // unda yuklangan loyihalar ro'yxatidan slug bo'yicha olinadi.
+      function pjLogo(p) {
+        if (!p) return null;
+        if (p.logo !== undefined) return p.logo || null;
+        const k = p.slug || p.id;
+        const f = k ? projects.find((x) => x.id === k) : null;
+        return (f && f.logo) || null;
+      }
+      function pjMark(cls, p, bg, extra = "", tag = "span") {
+        const l = pjLogo(p);
+        const harf = String((p && (p.label || p.name)) || "?").trim().slice(0, 1).toUpperCase();
+        const fon = l ? "var(--logo-bg)" : bg;
+        return `<${tag} class="${cls}${l ? " pj-has-logo" : ""}"${fon ? ` style="background:${escHtml(fon)}"` : ""} ${extra}>${l ? `<img class="pj-logo" src="${escHtml(l)}" alt="" loading="lazy">` : escHtml(harf)}</${tag}>`;
+      }
       function d4ProjColor(p) {
         return p && p.color ? p.color : "var(--brand)";
       }
       function d4ProjBadge(p) {
-        const harf = (p.label || "?").trim().slice(0, 1).toUpperCase();
-        return `<span class="d4-pbadge" style="background:${escHtml(d4ProjColor(p))}">${escHtml(harf)}</span>`;
+        return pjMark("d4-pbadge", p, d4ProjColor(p));
       }
 
       // ── BUGUN · MOBIL DIZAYN (01, 2026-11-13) ───────────────────────
@@ -17328,8 +17355,7 @@
         </div>`;
       }
       function m5Badge(p) {
-        const harf = (p.label || "?").trim().slice(0, 1).toUpperCase();
-        return `<span class="m5-badge" style="background:${escHtml(d4ProjColor(p))}">${escHtml(harf)}</span>`;
+        return pjMark("m5-badge", p, d4ProjColor(p));
       }
 
       function buildTodayDesktopHtml(t) {
@@ -17749,7 +17775,7 @@
           const ochiq = vazifalar.filter((t) => taskBoardColumn(t) !== "done" && taskBoardColumn(t) !== "archive");
           return `
             <div class="pd-head">
-              <div class="pd-logo"${p.color ? ` style="background:${escHtml(p.color)}"` : ""}>${escHtml((p.label || "?").slice(0, 1).toUpperCase())}</div>
+              ${pjMark("pd-logo", p, p.color || "", "", "div")}
               <div style="flex:1;min-width:0">
                 <div class="pd-name">${escHtml(p.label)}</div>
                 <div class="pd-sub">Kontent rejasiz loyiha</div>
@@ -17799,7 +17825,7 @@
 
         return `
           <div class="pd-head">
-            <div class="pd-logo" style="cursor:pointer" title="Belgilash oynasini ochish" onclick="openTracker('${escArg(p.id)}')">${escHtml((p.label || "?").slice(0, 1).toUpperCase())}</div>
+            ${pjMark("pd-logo", p, "", `title="Belgilash oynasini ochish" onclick="openTracker('${escArg(p.id)}')" data-c="1"`, "div")}
             <div style="flex:1;min-width:0;cursor:pointer" title="Belgilash oynasini ochish" onclick="openTracker('${escArg(p.id)}')">
               <div class="pd-name">${escHtml(p.label)}</div>
               <div class="pd-sub">${escHtml(pdPeriodText(p))}</div>
@@ -20771,7 +20797,7 @@
           <div class="m5-card">
             ${qator("ntfOpenSheet('kim')", odamlar.length ? `<span class="m5-ntf-av">${escHtml(odamIni)}</span>` : `<span class="m5-ntf-ico">${ICON.users}</span>`, odamNom || "Mas'ulni tanlang", odamlar.length > 1 ? "Mas'ullar" : "Mas'ul", !!odamNom)}
             ${qator("openM5DueSheet()", calIco, muddat || "Muddatni tanlang", "Muddat", !!muddat)}
-            ${qator("ntfOpenSheet('loyiha')", loyiha ? `<span class="m5-ntf-pb" style="background:${escHtml(d4ProjColor(loyiha))}">${escHtml(loyiha.label.slice(0, 1).toUpperCase())}</span>` : `<span class="m5-ntf-ico">${ICON.folder}</span>`, loyiha ? loyiha.label : "Umumiy", "Loyiha", true)}
+            ${qator("ntfOpenSheet('loyiha')", loyiha ? pjMark("m5-ntf-pb", loyiha, d4ProjColor(loyiha)) : `<span class="m5-ntf-ico">${ICON.folder}</span>`, loyiha ? loyiha.label : "Umumiy", "Loyiha", true)}
           </div>
           <div class="m5-cap">Daraja</div>
           <div class="m5-seg">${priSeg}</div>
@@ -21466,7 +21492,7 @@
                 // Loyihaning O'Z rangi — Ruxsatlar va Vazifalar
                 // doskasidagi bilan bir xil. Avval bu yerda
                 // `personColor()` ishlatilib, boshqa rang chiqardi.
-                tile: `<span class="ntf-tile" style="background:${escHtml(p.color || personColor(v))}">${escHtml(String(p.label || "?").slice(0, 1).toUpperCase())}</span>`,
+                tile: pjMark("ntf-tile", { ...p, id: v }, p.color || personColor(v)),
                 name: p.label,
                 // Mas'ul belgilanmagan loyihada "—" yozib o'tirishdan
                 // ko'ra uni butunlay tashlab ketgan ma'qul.
@@ -24971,7 +24997,7 @@
         const teglar = [...postlar, ...stories];
         return `<div class="m5-card hist5-open">
             <button type="button" class="hist5-oh" onclick="hist5Toggle('${escArg(hist4Key(r))}')">
-              <span class="m5-badge sm" style="background:${escHtml(d4ProjColor(r.project))}">${escHtml((r.project.label || "?").trim().slice(0, 1).toUpperCase())}</span>
+              ${pjMark("m5-badge sm", r.project, d4ProjColor(r.project))}
               <b>${escHtml(r.project.label)} · ${c.cycleIndex}-davr</b>
               ${hist5Tag(hist4Status(c))}
             </button>
@@ -30054,7 +30080,7 @@
              ondragover="rbDragOver(event,'${escArg(p.id)}')" ondragleave="rbDragLeave(event)"
              ondrop="rbDrop(event,'${escArg(p.id)}')">
             <div class="rb-chd">
-              <span class="rb-badge" style="background:${escHtml(p.color)}">${escHtml((p.label || "?").slice(0, 1).toUpperCase())}</span>
+              ${pjMark("rb-badge", p, p.color)}
               <span class="rb-clabel">${escHtml(p.label)}</span>
               ${teg}
             </div>
@@ -30537,7 +30563,7 @@
                     .map((p) => {
                       const m = p.members.find((x) => x.username === u.username);
                       return `<div class="rb-up">
-                          <span class="rb-badge sm" style="background:${escHtml(p.color)}">${escHtml((p.label || "?").slice(0, 1).toUpperCase())}</span>
+                          ${pjMark("rb-badge sm", p, p.color)}
                           <span class="rb-up-n">${escHtml(p.label)}</span>
                           <button type="button" class="rb-up-role" onclick="rbOpenRoleMenu(event,'${escArg(p.id)}','${escArg(u.username)}')">${escHtml(rbRoleLabel(m.role))}</button>
                           <button type="button" class="rb-x" aria-label="Loyihadan chiqarish" onclick="rbRemove('${escArg(p.id)}','${escArg(u.username)}')">&times;</button>
@@ -33627,6 +33653,11 @@
         const { body } = makeSheet(`${escHtml(p.label)} — tahrirlash`);
         body.innerHTML = `
           <div class="f-group">
+            <label class="f-label">Logo</label>
+            <div class="pe-logo-row" id="pe-logo-row">${peLogoRowHtml(p)}</div>
+            <div class="f-hint">JPG, PNG yoki WEBP. Kvadrat, shaffof fonli PNG eng yaxshi ko'rinadi.</div>
+          </div>
+          <div class="f-group">
             <label class="f-label">Loyiha nomi</label>
             <input class="f-input" id="pe-label" value="${escHtml(p.label)}"/>
           </div>
@@ -33651,6 +33682,70 @@
           </div>
           <button class="btn btn-soft" style="margin-bottom:10px" onclick="document.querySelector('.overlay').remove();openProjectHistorySheet('${escArg(slug)}','${escArg(p.label)}')">Davrlar tarixi</button>
           <button class="btn btn-blue" id="pe-save-btn" onclick="saveProjectEdit('${escArg(slug)}')">Saqlash</button>`;
+      }
+      function peLogoRowHtml(p) {
+        return `${pjMark("pd-logo", p, p.color || "", "", "div")}
+          <div class="btns">
+            <button class="btn btn-soft" onclick="peLogoYukla('${escArg(p.id)}')">${p.logo ? "Almashtirish" : "Logo yuklash"}</button>
+            ${p.logo ? `<button class="btn btn-soft" style="color:var(--red)" onclick="peLogoOchir('${escArg(p.id)}')">O'chirish</button>` : ""}
+          </div>`;
+      }
+      // Logo 256×256 kvadratga sig'diriladi (kesilmaydi — logoning chetlari
+      // yo'qolmasin), shaffof fon saqlanadi, PNG qilib yuboriladi.
+      function peLogoYukla(slug) {
+        const inp = document.createElement("input");
+        inp.type = "file";
+        inp.accept = "image/jpeg,image/png,image/webp";
+        inp.onchange = async () => {
+          const f = inp.files && inp.files[0];
+          if (!f) return;
+          try {
+            const url = await new Promise((resolve, reject) => {
+              const img = new Image();
+              img.onload = () => {
+                const N = 256;
+                const k = Math.min(N / img.width, N / img.height);
+                const w = Math.round(img.width * k);
+                const h = Math.round(img.height * k);
+                const cv = document.createElement("canvas");
+                cv.width = cv.height = N;
+                cv.getContext("2d").drawImage(img, (N - w) / 2, (N - h) / 2, w, h);
+                resolve(cv.toDataURL("image/png"));
+                URL.revokeObjectURL(img.src);
+              };
+              img.onerror = () => reject(new Error("Rasmni o'qib bo'lmadi"));
+              img.src = URL.createObjectURL(f);
+            });
+            showToast("Yuklanmoqda…");
+            const r = await apiFetch(`/api/projects/${encodeURIComponent(slug)}/logo`, { method: "POST", body: JSON.stringify({ imageBase64: url }) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || "Xato");
+            peLogoKeldi(slug, d.url);
+            showToast("✅ Logo yangilandi");
+          } catch (e) {
+            showToast("⚠ " + e.message);
+          }
+        };
+        inp.click();
+      }
+      async function peLogoOchir(slug) {
+        try {
+          const r = await apiFetch(`/api/projects/${encodeURIComponent(slug)}/logo`, { method: "DELETE" });
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Xato");
+          peLogoKeldi(slug, null);
+          showToast("Logo olib tashlandi");
+        } catch (e) {
+          showToast("⚠ " + e.message);
+        }
+      }
+      function peLogoKeldi(slug, url) {
+        const p = projects.find((x) => x.id === slug);
+        if (p) p.logo = url;
+        const row = document.getElementById("pe-logo-row");
+        if (row && p) row.innerHTML = peLogoRowHtml(p);
+        // Kontent bo'limidagi keshlangan ro'yxatlar ham yangilansin.
+        if (typeof kp !== "undefined") { kp.umumiy = null; kp.doska = null; }
+        refreshAllViews();
       }
       async function saveProjectEdit(slug) {
         const btn = document.getElementById("pe-save-btn");
@@ -34752,7 +34847,7 @@
         return `<span class="kp-st kp-b-${b}"><i></i>${escHtml(nom || KP_BOSQICH[b]?.nom || b)}</span>`;
       }
       function kpPmark(l, cls = "") {
-        return `<span class="kp-pmark ${cls}" style="background:${escHtml(l.color || "var(--brand)")}">${escHtml((l.label || "?")[0].toUpperCase())}</span>`;
+        return pjMark(`kp-pmark ${cls}`, l, l.color || "var(--brand)");
       }
       function kpMuammoHtml(m) {
         if (!m) return "";

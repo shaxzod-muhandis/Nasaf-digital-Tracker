@@ -3853,6 +3853,7 @@ app.get("/api/projects", auth, async (req, res) => {
           id: project.slug,
           label: project.label,
           color: project.color || null,
+          logo: project.logo_url || null,
           hasPlan: false,
           taskOnly: !!project.task_only,
           k: 0, s: 0, doneK: 0, doneS: 0,
@@ -3950,6 +3951,7 @@ app.get("/api/projects", auth, async (req, res) => {
         // Vazifalar doskasi va Ruxsatlar bir xil rangdan foydalanadi —
         // xodim bir ekranda o'rgangan rangni ikkinchisida ham taniydi.
         color: project.color || null,
+        logo: project.logo_url || null,
         hasPlan: true,
         k: summary.cycle.posts_target,
         s: summary.cycle.stories_target,
@@ -6563,6 +6565,39 @@ app.post("/api/projects", auth, async (req, res) => {
   }
 });
 
+// ── Loyiha logosi (egasi, 2026-12-14) ────────────────────────────────
+// Frontend rasmni 256×256 kvadratga (shaffofligi saqlanib, PNG)
+// kichraytirib yuboradi. Loyihani tahrirlash huquqi bilan bir xil —
+// faqat admin.
+const LOGO_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+app.post("/api/projects/:slug/logo", auth, async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  try {
+    const pr = await db.query(`select id, slug from projects where slug = $1`, [req.params.slug]);
+    if (!pr.rows[0]) return res.status(404).json({ error: "Loyiha topilmadi" });
+    const m = String(req.body.imageBase64 || "").match(/^data:([a-z/]+);base64,(.+)$/i);
+    if (!m) return res.status(400).json({ error: "Rasm fayli kerak" });
+    const ext = LOGO_TYPES[m[1].toLowerCase()];
+    if (!ext) return res.status(400).json({ error: "Faqat JPG, PNG yoki WEBP" });
+    const buf = Buffer.from(m[2], "base64");
+    if (buf.length > 2 * 1024 * 1024) return res.status(400).json({ error: "Rasm 2MB dan oshmasin" });
+    const blob = await blobPut(`logo/${pr.rows[0].slug}-${Date.now()}.${ext}`, buf, { access: "public", contentType: m[1] });
+    await db.query(`update projects set logo_url = $1 where id = $2`, [blob.url, pr.rows[0].id]);
+    res.json({ ok: true, url: blob.url });
+  } catch (e) {
+    serverError(res, e, "POST /api/projects/:slug/logo", req);
+  }
+});
+app.delete("/api/projects/:slug/logo", auth, async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  try {
+    await db.query(`update projects set logo_url = null where slug = $1`, [req.params.slug]);
+    res.json({ ok: true });
+  } catch (e) {
+    serverError(res, e, "DELETE /api/projects/:slug/logo", req);
+  }
+});
+
 app.put("/api/projects/:slug", auth, async (req, res) => {
   if (!requireAdmin(req, res)) return;
   try {
@@ -6770,6 +6805,7 @@ app.get("/api/projects/archived", auth, async (req, res) => {
         id: p.slug,
         label: p.label,
         color: p.color || null,
+        logo: p.logo_url || null,
         hasPlan: p.has_plan !== false,
         archivedAt: p.archived_at || null,
         owner: p.masul || null,
@@ -7842,6 +7878,7 @@ app.get("/api/kontent/umumiy", auth, async (req, res) => {
         slug: project.slug,
         label: project.label,
         color: project.color,
+        logo: project.logo_url || null,
         smm: jamoa.rollar.smm ? kpOdam(jamoa.rollar.smm) : null,
         davr: { start: cycle.period_start, end: cycle.period_end, oddiyOy },
         qarz: cycle.period_end < bugun,
@@ -7880,7 +7917,7 @@ app.get("/api/kontent/doska", auth, async (req, res) => {
     for (const project of pr.rows) {
       const { cycle } = await ensureCurrentCycle(db, project);
       const plan = await kpPlanOl(project.id, cycle.period_start);
-      loyihalar.push({ slug: project.slug, label: project.label, color: project.color, plan: !!plan });
+      loyihalar.push({ slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null, plan: !!plan });
       if (!plan) continue;
       const r = await db.query(`select * from kontent_posts where plan_id = $1 and not bekor order by sana nulls last, nomer`, [plan.id]);
       if (!r.rows.length) continue;
@@ -7892,7 +7929,7 @@ app.get("/api/kontent/doska", auth, async (req, res) => {
         const m = KP.bosqichMasuli(p, p.bosqich, jamoa.rollar);
         postlar.push({
           ...sh,
-          loyiha: { slug: project.slug, label: project.label, color: project.color },
+          loyiha: { slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null },
           tahrir: huquq.tahrir,
           mengami: !!m && String(m.userId) === String(req.user.id),
         });
@@ -7922,7 +7959,7 @@ app.get("/api/kontent/plan/:slug", auth, async (req, res) => {
     const bugun = todayTashkent();
     const reja = davr.cycle ? { post: davr.cycle.posts_target, stories: davr.cycle.stories_target } : { post: project.posts_target, stories: project.stories_target };
     res.json({
-      loyiha: { slug: project.slug, label: project.label, color: project.color },
+      loyiha: { slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null },
       davr: { start: davr.start, end: davr.end, joriy: davr.joriy, ochilgan: !!davr.cycleId, ...qoshni },
       reja,
       plan: plan ? { oyRejasi: plan.oy_rejasi || {}, rubrikalar: plan.rubrikalar || [], nimalar: plan.nimalar || [] } : null,
@@ -8094,7 +8131,7 @@ app.get("/api/kontent/postlar/:id", auth, async (req, res) => {
     const qoshni = (await db.query(`select id, nomer from kontent_posts where plan_id = $1 order by nomer`, [post.plan_id])).rows;
     res.json({
       post: await kpPostJavob(post, jamoa),
-      loyiha: { slug: project.slug, label: project.label, color: project.color },
+      loyiha: { slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null },
       davr: { start: pl.period_start, end: pl.period_end },
       tarix: tarixR.rows.map((t) => ({
         id: t.id, tur: t.tur, bosqichdan: t.bosqichdan, bosqichga: t.bosqichga, matn: t.matn, vaqt: t.created_at,
@@ -8491,7 +8528,7 @@ app.get("/api/kontent/mening", auth, async (req, res) => {
         [project.id, cycle.period_start],
       );
       const planBor = (await kpPlanOl(project.id, cycle.period_start));
-      if (!planBor && project.mening_rolim === "smm") planYoq.push({ slug: project.slug, label: project.label, color: project.color });
+      if (!planBor && project.mening_rolim === "smm") planYoq.push({ slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null });
       const odamlar = await kpOdamlar(r.rows, jamoa);
       const sizda = [];
       const kelayapti = [];
@@ -8507,7 +8544,7 @@ app.get("/api/kontent/mening", auth, async (req, res) => {
         }
       });
       if (sizda.length || kelayapti.length) {
-        loyihalar.push({ slug: project.slug, label: project.label, color: project.color, sizda, kelayapti });
+        loyihalar.push({ slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null, sizda, kelayapti });
       }
     }
     res.json({ loyihalar, planYoq });
