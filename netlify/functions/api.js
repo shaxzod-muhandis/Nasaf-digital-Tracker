@@ -5613,6 +5613,34 @@ async function tgHandleCallback(cq) {
       null);
     return;
   }
+  // KONTENT PLAN (2026-12-14): xabardagi "Montajga o'tkazish" kabi tugma —
+  // ishni botdan chiqmay topshirish. kp:<post>:<bosqich> — bosqich eski
+  // tugma ikki marta bosilsa post ikki qadam sakramasligi uchun.
+  // kh:<post>:j|k — reja to'lgan, qaysi oy hisobiga (egasi qarori).
+  if (/^k[ph]:/.test(String(cq.data || ""))) {
+    if (guruhda) return;
+    const [tur, postId, qism] = String(cq.data).split(":");
+    const r = tur === "kp"
+      ? await kpOtkaz(postId, user, { kutilganBosqich: qism })
+      : await kpOtkaz(postId, user, { hisob: qism === "k" ? "keyingi" : "joriy" });
+    const asl = escHtmlTg(cq.message.text || "");
+    const ochish = { text: "Ochish", web_app: { url: `${APP_URL}/?kontent=${postId}` } };
+    if (r.status === 200) {
+      await tgEditMessage(chat.id, cq.message.message_id,
+        `${asl}\n\n✅ ${escHtmlTg(KP.BOSQICH_NOMI[r.post.bosqich])} bosqichiga o'tkazildi`,
+        { inline_keyboard: [[ochish]] });
+    } else if (r.code === "KP_HISOB") {
+      await tgEditMessage(chat.id, cq.message.message_id,
+        `${asl}\n\n❓ ${escHtmlTg(r.error)}`,
+        { inline_keyboard: [[
+          { text: "Shu oy hisobiga", callback_data: `kh:${postId}:j` },
+          { text: "Keyingi oy hisobiga", callback_data: `kh:${postId}:k` },
+        ], [ochish]] });
+    } else {
+      await tgEditMessage(chat.id, cq.message.message_id, `${asl}\n\n⚠️ ${escHtmlTg(r.error)}`, { inline_keyboard: [[ochish]] });
+    }
+    return;
+  }
   // TV ekran — javob YANGI xabar bo'lib keladi: inline menyuni
   // tahrirlab, chat pastiga doimiy tugmalarni qo'yib bo'lmaydi.
   // Guruhda bu tugma yo'q; soxta callback ham e'tiborsiz qoladi.
@@ -10232,6 +10260,21 @@ app.all("/api/cron-daily", async (req, res) => {
     results.push({ path: "cleanup", error: "tozalash bajarilmadi" });
   }
 
+  // Kontent plan: davri hali ochilmagan paytda joylangan postlar katagi
+  // (rollover'dan keyin — yangi davr endi ochilgan bo'lishi mumkin).
+  const kpKeyin = async () => {
+    try {
+      const r = await db.query(
+        `select distinct p.* from projects p join kontent_posts k on k.project_id = p.id
+          where k.katak_kutilmoqda and k.bosqich = 'joylandi' and not k.bekor`,
+      );
+      for (const pr of r.rows) await kpKutilganKataklar(pr);
+      results.push({ path: "kontent-kataklar", loyihalar: r.rows.length });
+    } catch (e) {
+      console.error("[cron-daily kontent]", e.message);
+      results.push({ path: "kontent-kataklar", error: e.message });
+    }
+  };
   for (const path of endpoints) {
     try {
       const r = await fetch(`${base}${path}`, {
@@ -10245,6 +10288,7 @@ app.all("/api/cron-daily", async (req, res) => {
       results.push({ path, error: e.message });
     }
   }
+  await kpKeyin();
   res.status(200).json({ ok: true, ranAt: new Date().toISOString(), results });
 });
 
