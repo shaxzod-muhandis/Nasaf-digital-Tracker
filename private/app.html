@@ -35240,8 +35240,9 @@
         const body = `<div class="kp-page" style="padding-top:0">
             ${!d.davr.ochilgan ? `<div class="kp-qbanner" style="margin-bottom:12px;background:var(--nav-act-bg);color:var(--brand)"><svg ${SVG_ATTRS}>${KPI.warn}</svg><div>Bu davr hali boshlanmagan — planni oldindan yozib qo'ysangiz bo'ladi. Joylangan postlar davr ochilganda trekerga yoziladi.</div></div>` : ""}
             ${holat}
-            ${kpOyRejasiHtml(pl, t)}
-            <div class="kp-3b" style="margin-bottom:12px">${kpNimalarHtml(pl, t)}</div>
+            ${/* «Oy rejasi» va «Kontent orqali nimalar olib chiqamiz» bloklari
+                 olib tashlandi (egasi, 2026-12-14): plan sahifasida faqat
+                 holat va postlar jadvali qoladi. */ ""}
             ${kpToolbarHtml()}
             <div id="kp-korinish">${kpKorinishHtml()}</div>
           </div>`;

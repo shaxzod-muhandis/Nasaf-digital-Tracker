@@ -8435,21 +8435,11 @@ app.post("/api/kontent/plan/:slug/excel", auth, async (req, res) => {
         ];
       }),
     ];
-    const pl = plan || {};
-    const oy = pl.oy_rejasi || {};
-    const reja = [
-      [hdr("Oy rejasi"), hdr("")],
-      ...[["vazifa", "Vazifa"], ["taklif", "Asosiy taklif"], ["hajm", "Hajm"], ["ritm", "Ritm"], ["mijozdan", "Mijozdan kerak"]].map(([k, l]) => [l, oy[k] || ""]),
-      [],
-      [hdr("Rubrika"), hdr("Izoh")],
-      ...(pl.rubrikalar || []).map((r) => [r.nom, r.izoh || ""]),
-      [],
-      [hdr("Nima olib chiqamiz"), hdr("Izoh")],
-      ...(pl.nimalar || []).map((r) => [r.nom, r.izoh || ""]),
-    ];
+    // Oy rejasi, rubrikalar va «nima olib chiqamiz» bloklari plan
+    // sahifasidan olib tashlandi (egasi, 2026-12-14) — Excel'da faqat
+    // postlar jadvali qoladi; rubrika har postning o'z ustunida.
     const buf = buildXlsx([
       { name: "Kontent plan", widths: [5, 11, 12, 40, 11, 14, 30, 50, 14, 60], rows },
-      { name: "Oy rejasi", widths: [22, 80], rows: reja },
     ]);
     const nom = `${project.label.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "Loyiha"} — kontent plan ${davr.start.slice(0, 7)}.xlsx`;
     const chat = (await db.query(`select telegram_chat_id from users where id = $1`, [req.user.id])).rows[0]?.telegram_chat_id;
