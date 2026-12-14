@@ -3331,6 +3331,8 @@ app.patch("/api/events/:id", auth, async (req, res) => {
     // xatni eski nusxa deb hisoblab, kalendarni yangilamaydi.
     await db.query(`update events set sequence = sequence + 1 where id = $1`, [ev.id]);
     await evRescheduleReminders(ev.id);
+    // Bu syomka rejasi bo'lsa — kontent postidagi vaqt/joy matni ham.
+    await kpSyomkaSinx(ev.id, false);
     evSendInvites(ev.id, "REQUEST").catch((e) => console.error("[taklifnoma]", e.message));
 
     // Vaqt yoki joy o'zgardi — ishtirokchilarga aytiladi (TZ 10-bo'lim).
@@ -3398,6 +3400,7 @@ app.delete("/api/events/:id", auth, async (req, res) => {
     await evSendInvites(ev.id, "CANCEL").catch((e) => console.error("[bekor xati]", e.message));
     await db.query(`update events set deleted_at = now() where id = $1`, [ev.id]);
     await db.query(`delete from event_reminders where event_id = $1 and sent_at is null`, [ev.id]);
+    await kpSyomkaSinx(ev.id, true); // syomka rejasi bo'lsa — postdan uziladi
     const pr = await db.query(`select user_id from event_participants where event_id = $1`, [ev.id]);
     await evNotify(ev.id, pr.rows.map((x) => x.user_id).filter((u) => String(u) !== String(req.user.id)),
       `❌ <b>Reja bekor qilindi:</b> ${escHtmlTg(ev.title)}\n${evFmtRange(ev.start_at, ev.end_at, ev.all_day)}`);
@@ -7556,6 +7559,7 @@ function kpPostShakl(p, jamoa, odamlar, bugun, toliq) {
     katak: p.katak_seq ? { seq: p.katak_seq, kutilmoqda: p.katak_kutilmoqda } : p.katak_kutilmoqda ? { kutilmoqda: true } : null,
     syomkaVaqt: p.syomka_vaqt,
     syomkaJoy: p.syomka_joy,
+    syomkaRejaId: p.syomka_event_id || null,
     faylHavola: p.fayl_havola,
     faylIzoh: p.fayl_izoh,
   };
@@ -8168,13 +8172,14 @@ app.get("/api/kontent/postlar/:id", auth, async (req, res) => {
     const qoshni = (await db.query(`select id, nomer from kontent_posts where plan_id = $1 order by nomer`, [post.plan_id])).rows;
     res.json({
       post: await kpPostJavob(post, jamoa),
+      syomka: await kpSyomkaReja(post),
       loyiha: { slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null },
       davr: { start: pl.period_start, end: pl.period_end },
       tarix: tarixR.rows.map((t) => ({
         id: t.id, tur: t.tur, bosqichdan: t.bosqichdan, bosqichga: t.bosqichga, matn: t.matn, vaqt: t.created_at,
         kim: t.username ? kpOdam(t) : null,
       })),
-      jamoa: jamoa.azolar.map((a) => ({ ...kpOdam(a), rol: a.role })),
+      jamoa: jamoa.azolar.map((a) => ({ ...kpOdam(a), id: a.id, rol: a.role })),
       plandagi: qoshni.map((q) => q.id),
       huquq: {
         tahrir: huquq.tahrir,
@@ -8185,6 +8190,164 @@ app.get("/api/kontent/postlar/:id", auth, async (req, res) => {
     });
   } catch (e) {
     serverError(res, e, "GET /api/kontent/postlar/:id");
+  }
+});
+
+// ── SYOMKA → KALENDAR ────────────────────────────────────────────────
+// Syomka sana/vaqti aniq bo'lsa umumiy kalendarga reja bo'lib tushadi
+// (egasi, 2026-12-14). Post `syomka_event_id` orqali rejaga bog'lanadi.
+const KP_OY = ["yan", "fev", "mar", "apr", "may", "iyun", "iyul", "avg", "sen", "okt", "noy", "dek"];
+// Toshkent vaqti (UTC+5) bo'yicha «15-dek 14:00–16:00» — kartada va
+// jadvalda ko'rinadigan matn (syomka_vaqt) shundan.
+function kpSyomkaMatn(startIso, endIso) {
+  const s = new Date(new Date(startIso).getTime() + 5 * 3600e3);
+  const e = new Date(new Date(endIso).getTime() + 5 * 3600e3);
+  const t = (d) => `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+  return `${s.getUTCDate()}-${KP_OY[s.getUTCMonth()]} ${t(s)}–${t(e)}`;
+}
+// Kartadagi forma uchun: sana, boshlanish/tugash, joy, ishtirokchilar…
+async function kpSyomkaReja(post) {
+  if (!post.syomka_event_id) return null;
+  const ev = (await db.query(`select * from events where id = $1 and deleted_at is null`, [post.syomka_event_id])).rows[0];
+  if (!ev) return null;
+  const pr = await db.query(
+    `select u.id, u.username, u.first_name, u.last_name, u.avatar_url, ep.status
+       from event_participants ep join users u on u.id = ep.user_id where ep.event_id = $1`,
+    [ev.id],
+  );
+  const s = new Date(new Date(ev.start_at).getTime() + 5 * 3600e3).toISOString();
+  const e = new Date(new Date(ev.end_at).getTime() + 5 * 3600e3).toISOString();
+  return {
+    id: ev.id,
+    sana: s.slice(0, 10),
+    boshi: s.slice(11, 16),
+    oxiri: e.slice(11, 16),
+    joy: ev.place || "",
+    izoh: ev.note || "",
+    eslatma: ev.remind_before,
+    ishtirokchilar: pr.rows.map((u) => ({ ...kpOdam(u), id: u.id, rad: u.status === "declined" })),
+  };
+}
+// Kalendarda reja o'zgarsa/o'chirilsa — bog'langan post matni ham.
+async function kpSyomkaSinx(eventId, ochirildi) {
+  if (ochirildi) {
+    await db.query(`update kontent_posts set syomka_event_id = null, updated_at = now() where syomka_event_id = $1`, [eventId]);
+    return;
+  }
+  const ev = (await db.query(`select start_at, end_at, place from events where id = $1`, [eventId])).rows[0];
+  if (!ev) return;
+  await db.query(
+    `update kontent_posts set syomka_vaqt = $2, syomka_joy = $3, updated_at = now() where syomka_event_id = $1`,
+    [eventId, kpSyomkaMatn(ev.start_at, ev.end_at), ev.place || null],
+  );
+}
+
+// ── PUT /api/kontent/postlar/:id/syomka — kalendarga qo'shish/yangilash ─
+app.put("/api/kontent/postlar/:id/syomka", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const { post, project, jamoa, huquq } = x;
+    const hozirgi = KP.bosqichMasuli(post, post.bosqich, jamoa.rollar);
+    const ozi = !!hozirgi && String(hozirgi.userId) === String(req.user.id);
+    if (!huquq.tahrir && !ozi) return res.status(403).json({ error: "Syomkani loyiha SMM'i yoki hozirgi bosqich mas'uli belgilaydi" });
+    if (post.format !== "reels") return res.status(400).json({ error: "Syomka faqat Reels uchun" });
+    const b = req.body || {};
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.sana || "")) return res.status(400).json({ error: "Sanani tanlang" });
+    if (!/^\d{2}:\d{2}$/.test(b.boshi || "") || !/^\d{2}:\d{2}$/.test(b.oxiri || "")) return res.status(400).json({ error: "Boshlanish va tugash vaqtini kiriting" });
+    // Ishtirokchilar username bo'yicha keladi; bo'sh bo'lsa — syomka mas'uli.
+    let ishtirok = Array.isArray(b.ishtirokchilar) ? b.ishtirokchilar.map(String).filter(Boolean).slice(0, 20) : [];
+    let ids = [];
+    if (ishtirok.length) {
+      ids = (await db.query(`select id from users where username = any($1::text[])`, [ishtirok])).rows.map((r) => r.id);
+    }
+    if (!ids.length) {
+      const m = KP.bosqichMasuli(post, "syomka", jamoa.rollar);
+      ids = [m?.userId || req.user.id];
+    }
+    const sarlavha = `Syomka: ${project.label} — ${post.mavzu || "post"}`.slice(0, 120);
+    const v = evValidate({
+      title: sarlavha,
+      start_at: `${b.sana}T${b.boshi}:00+05:00`,
+      end_at: `${b.sana}T${b.oxiri}:00+05:00`,
+      place: b.joy || "",
+      note: b.izoh || "",
+      remind_before: b.eslatma,
+      participants: ids,
+      project_id: project.id,
+    });
+    if (v.error) return res.status(400).json({ error: v.error });
+
+    let ev = post.syomka_event_id
+      ? (await db.query(`select * from events where id = $1 and deleted_at is null`, [post.syomka_event_id])).rows[0]
+      : null;
+    const ownerId = v.participants[0];
+    let eski = new Set();
+    if (ev) {
+      eski = new Set((await db.query(`select user_id from event_participants where event_id = $1`, [ev.id])).rows.map((r) => String(r.user_id)));
+      await db.query(
+        `update events set title=$2, start_at=$3, end_at=$4, owner_id=$5, project_id=$6, place=$7, note=$8,
+                remind_before=$9, sequence = sequence + 1, updated_at = now() where id = $1`,
+        [ev.id, v.title, v.start_at, v.end_at, ownerId, project.id, v.place, v.note, v.remind_before],
+      );
+      await db.query(`delete from event_participants where event_id = $1 and user_id <> all($2::uuid[])`, [ev.id, v.participants]);
+    } else {
+      const ins = await db.query(
+        `insert into events (title, start_at, end_at, all_day, is_team, owner_id, project_id, place, note, remind_before, created_by)
+         values ($1,$2,$3,false,false,$4,$5,$6,$7,$8,$9) returning *`,
+        [v.title, v.start_at, v.end_at, ownerId, project.id, v.place, v.note, v.remind_before, req.user.id],
+      );
+      ev = ins.rows[0];
+    }
+    const vals = v.participants.map((_, i) => `($1, $${i + 2}, 'going')`).join(",");
+    await db.query(`insert into event_participants (event_id, user_id, status) values ${vals} on conflict do nothing`, [ev.id, ...v.participants]);
+    const r = await db.query(
+      `update kontent_posts set syomka_event_id = $2, syomka_vaqt = $3, syomka_joy = $4, updated_at = now() where id = $1 returning *`,
+      [post.id, ev.id, kpSyomkaMatn(v.start_at, v.end_at), v.place],
+    );
+    // Reja saqlandi — eslatma navbati va xabarlar yiqilsa ham javob qaytadi.
+    const yangilar = v.participants.filter((u) => !eski.has(String(u)) && String(u) !== String(req.user.id));
+    const joyLine = v.place ? `\n📍 ${v.place}` : "";
+    await Promise.allSettled([
+      evRescheduleReminders(ev.id),
+      evSendInvites(ev.id, "REQUEST"),
+      evNotify(ev.id, yangilar, `🎬 <b>Yangi reja:</b> ${escHtmlTg(v.title)}\n${evFmtRange(v.start_at, v.end_at, false)}${joyLine}\nQo'shdi: @${req.user.username}`),
+    ]).then((rr) => rr.forEach((q) => q.status === "rejected" && console.error("[syomka reja, yon ish]", q.reason)));
+    res.json({ ok: true, post: await kpPostJavob(r.rows[0], jamoa), syomka: await kpSyomkaReja(r.rows[0]) });
+  } catch (e) {
+    serverError(res, e, "PUT /api/kontent/postlar/:id/syomka");
+  }
+});
+
+// ── DELETE /api/kontent/postlar/:id/syomka — kalendardan olib tashlash ─
+app.delete("/api/kontent/postlar/:id/syomka", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const { post, jamoa, huquq } = x;
+    const hozirgi = KP.bosqichMasuli(post, post.bosqich, jamoa.rollar);
+    const ozi = !!hozirgi && String(hozirgi.userId) === String(req.user.id);
+    if (!huquq.tahrir && !ozi) return res.status(403).json({ error: "Ruxsat yo'q" });
+    if (post.syomka_event_id) {
+      const id = post.syomka_event_id;
+      const ev = (await db.query(`select * from events where id = $1 and deleted_at is null`, [id])).rows[0];
+      if (ev) {
+        await db.query(`update events set sequence = sequence + 1 where id = $1`, [id]);
+        await evSendInvites(id, "CANCEL").catch((e) => console.error("[syomka bekor xati]", e.message));
+        await db.query(`update events set deleted_at = now() where id = $1`, [id]);
+        await db.query(`delete from event_reminders where event_id = $1 and sent_at is null`, [id]);
+        const pr = await db.query(`select user_id from event_participants where event_id = $1`, [id]);
+        await evNotify(id, pr.rows.map((q) => q.user_id).filter((u) => String(u) !== String(req.user.id)),
+          `❌ <b>Syomka bekor qilindi:</b> ${escHtmlTg(ev.title)}\n${evFmtRange(ev.start_at, ev.end_at, false)}`).catch(() => {});
+      }
+    }
+    const r = await db.query(
+      `update kontent_posts set syomka_event_id = null, syomka_vaqt = null, updated_at = now() where id = $1 returning *`,
+      [post.id],
+    );
+    res.json({ ok: true, post: await kpPostJavob(r.rows[0], jamoa), syomka: null });
+  } catch (e) {
+    serverError(res, e, "DELETE /api/kontent/postlar/:id/syomka");
   }
 });
 
