@@ -14094,6 +14094,463 @@
         cursor: pointer;
       }
       select:not(.perm-role-select):disabled { cursor: default; opacity: 0.6; }
+      /* ═══ KONTENT PLAN (2026-12-14) ═══════════════════════════════════
+         Dizayn: «Nasaf — Kontent plan» va «… · Komponentlar». Bosqich
+         ranglari bitta to'plam — jadval, doska, yo'l, holat chizig'i.
+         Montaj va Dizayn — bitta rang. Qorong'i temada matn och variant. */
+      :root {
+        --kp-goya: #64748b; --kp-goya-bg: #f1f5f9; --kp-goya-ink: #475569;
+        --kp-ssenariy: #7c3aed; --kp-ssenariy-bg: #f3effe; --kp-ssenariy-ink: #6d28d9;
+        --kp-syomka: #4f46e5; --kp-syomka-bg: #eef0fe; --kp-syomka-ink: #4338ca;
+        --kp-montaj: #2f7ab9; --kp-montaj-bg: #eaf2f9; --kp-montaj-ink: #255f91;
+        --kp-tekshiruv: #0e7490; --kp-tekshiruv-bg: #e6f6fa; --kp-tekshiruv-ink: #0e6577;
+        --kp-mijozda: #a21caf; --kp-mijozda-bg: #fbeefd; --kp-mijozda-ink: #a21caf;
+        --kp-joylandi: #1e293b; --kp-joylandi-bg: #e8ebf0; --kp-joylandi-ink: #1e293b;
+        --kp-warn: #b45309; --kp-warn-bg: #fef6e7;
+      }
+      [data-theme="dark"] {
+        --kp-goya: #94a3b8; --kp-goya-bg: rgba(148,163,184,.16); --kp-goya-ink: #a3adbc;
+        --kp-ssenariy: #8b5cf6; --kp-ssenariy-bg: rgba(139,92,246,.18); --kp-ssenariy-ink: #c4b5fd;
+        --kp-syomka: #6366f1; --kp-syomka-bg: rgba(99,102,241,.2); --kp-syomka-ink: #a5b4fc;
+        --kp-montaj: #3b8bd0; --kp-montaj-bg: rgba(59,139,208,.2); --kp-montaj-ink: #7fb3dd;
+        --kp-tekshiruv: #0891b2; --kp-tekshiruv-bg: rgba(8,145,178,.2); --kp-tekshiruv-ink: #67d0e6;
+        --kp-mijozda: #c026d3; --kp-mijozda-bg: rgba(192,38,211,.2); --kp-mijozda-ink: #f0abfc;
+        --kp-joylandi: #cbd5e1; --kp-joylandi-bg: rgba(226,232,240,.14); --kp-joylandi-ink: #e2e8f0;
+        --kp-warn: #fbbf24; --kp-warn-bg: rgba(251,191,36,.14);
+      }
+      .kp-b-goya { --c: var(--kp-goya); --cb: var(--kp-goya-bg); --ci: var(--kp-goya-ink); }
+      .kp-b-ssenariy { --c: var(--kp-ssenariy); --cb: var(--kp-ssenariy-bg); --ci: var(--kp-ssenariy-ink); }
+      .kp-b-syomka { --c: var(--kp-syomka); --cb: var(--kp-syomka-bg); --ci: var(--kp-syomka-ink); }
+      .kp-b-montaj, .kp-b-dizayn { --c: var(--kp-montaj); --cb: var(--kp-montaj-bg); --ci: var(--kp-montaj-ink); }
+      .kp-b-tekshiruv { --c: var(--kp-tekshiruv); --cb: var(--kp-tekshiruv-bg); --ci: var(--kp-tekshiruv-ink); }
+      .kp-b-mijozda { --c: var(--kp-mijozda); --cb: var(--kp-mijozda-bg); --ci: var(--kp-mijozda-ink); }
+      .kp-b-joylandi { --c: var(--kp-joylandi); --cb: var(--kp-joylandi-bg); --ci: var(--kp-joylandi-ink); }
+      .kp-b-bekor { --c: var(--t4); --cb: var(--chip); --ci: var(--t3); }
+
+      #screen-kontent, #screen-kontentplan { font-family: Onest, Sora, system-ui, sans-serif; background: var(--bg); }
+      .kp-page { padding: 16px 16px 110px; max-width: 1400px; }
+      .kp-ico { display: inline-flex; width: 16px; height: 16px; flex: none; }
+      .kp-ico svg { width: 100%; height: 100%; }
+
+      /* Bosqich nishoni */
+      .kp-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 7px;
+        background: var(--cb); color: var(--ci); font: 600 11.5px Onest, system-ui, sans-serif; white-space: nowrap; }
+      .kp-st i { width: 7px; height: 7px; border-radius: 99px; background: var(--c); flex: none; }
+      .kp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; background: var(--c); }
+      .kp-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 7px; background: var(--chip);
+        color: var(--t5); font: 500 11.5px Onest, system-ui, sans-serif; white-space: nowrap; }
+      .kp-rub { background: var(--purple-bg); color: var(--purple); font-weight: 600; }
+      .kp-av { width: 24px; height: 24px; border-radius: 99px; background: var(--chip); color: var(--t5); display: inline-flex;
+        align-items: center; justify-content: center; font: 700 10px Onest, system-ui, sans-serif; flex: none; position: relative; overflow: hidden; }
+      .kp-av .av-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+      .kp-av .av-img.ok { opacity: 1; }
+      .kp-av.lg { width: 36px; height: 36px; font-size: 13px; }
+      .kp-pmark { width: 32px; height: 32px; border-radius: 9px; color: #fff; display: inline-flex; align-items: center; justify-content: center;
+        font: 700 14px Onest, system-ui, sans-serif; flex: none; }
+      .kp-pmark.sm { width: 26px; height: 26px; border-radius: 8px; font-size: 12px; }
+
+      /* Muammo matni — doim matn + ikonka */
+      .kp-warn { display: inline-flex; align-items: center; gap: 4px; font: 500 11.5px Onest, system-ui, sans-serif; color: var(--red); }
+      .kp-warn.sariq { color: var(--kp-warn); }
+      .kp-warn.kok { color: var(--brand); }
+      .kp-warn svg { width: 12px; height: 12px; flex: none; }
+      .kp-chip-w { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 7px;
+        background: var(--red-bg); color: var(--red); font: 600 11px Onest, system-ui, sans-serif; white-space: nowrap; }
+      .kp-chip-w.sariq { background: var(--kp-warn-bg); color: var(--kp-warn); }
+
+      /* Sarlavha */
+      .kp-hdr { display: flex; align-items: center; gap: 12px; padding: calc(12px + var(--tg-safe-top, 0px)) 16px 4px; }
+      .kp-hdr h1 { margin: 0; font: 700 20px/1.2 Sora, system-ui, sans-serif; color: var(--ink); letter-spacing: -.01em; }
+      .kp-hdr .sub { font-size: 12.5px; color: var(--t3); margin-top: 2px; }
+      .kp-crumb { font-size: 12px; color: var(--t3); margin-bottom: 6px; }
+      .kp-crumb button { all: unset; cursor: pointer; color: var(--t3); }
+      .kp-crumb button:hover { color: var(--brand); }
+      .kp-back { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--bd2); background: var(--surf); color: var(--ink);
+        display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+      .kp-back svg { width: 18px; height: 18px; }
+      .kp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 13px; border-radius: 10px;
+        border: 1px solid var(--bd3); background: var(--surf); color: var(--ink); font: 600 13px Onest, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+      .kp-btn:hover { background: var(--surf2); }
+      .kp-btn svg { width: 16px; height: 16px; }
+      .kp-btn.blue { background: var(--brand); border-color: var(--brand); color: #fff; }
+      .kp-btn.blue:hover { filter: brightness(1.05); }
+      .kp-btn.ghost { border-color: transparent; background: transparent; color: var(--t2); }
+      .kp-btn.danger { color: var(--red); }
+      .kp-btn.lg { height: 46px; border-radius: 12px; font-size: 14.5px; }
+      .kp-btn:disabled { opacity: .55; cursor: default; }
+      .kp-ibtn { width: 36px; height: 36px; padding: 0; }
+      .kp-card { background: var(--surf); border: 1px solid var(--bd2); border-radius: 14px; }
+      .kp-seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--chip); gap: 2px; }
+      .kp-seg button { all: unset; cursor: pointer; height: 28px; padding: 0 12px; border-radius: 8px; font: 500 12.5px Onest, system-ui, sans-serif;
+        color: var(--t2); display: inline-flex; align-items: center; gap: 6px; }
+      .kp-seg button.on { background: var(--surf); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(15,23,42,.08); }
+      .kp-pill { all: unset; cursor: pointer; height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--bd3); background: var(--surf);
+        font: 500 12.5px Onest, system-ui, sans-serif; color: var(--t5); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+      .kp-pill b { font-weight: 600; color: var(--t3); }
+      .kp-pill.on { background: var(--ink); border-color: var(--ink); color: var(--surf); }
+      .kp-pill.on b { color: var(--surf); opacity: .7; }
+      .kp-search { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--bd3);
+        background: var(--surf); color: var(--t3); min-width: 0; }
+      .kp-search input { all: unset; flex: 1; min-width: 0; font: 13px Onest, system-ui, sans-serif; color: var(--ink); }
+      .kp-search svg { width: 15px; height: 15px; flex: none; }
+      .kp-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--bd2); margin: 10px 0 14px; overflow-x: auto; }
+      .kp-tabs button { all: unset; cursor: pointer; padding: 9px 0; font: 500 13.5px Onest, system-ui, sans-serif; color: var(--t2);
+        border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+      .kp-tabs button.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--brand); }
+      .kp-empty { padding: 36px 16px; text-align: center; color: var(--t3); font-size: 13px; }
+      .kp-skel { background: linear-gradient(90deg, var(--chip) 0%, var(--surf2) 50%, var(--chip) 100%); background-size: 200% 100%;
+        animation: kpSkel 1.2s infinite; border-radius: 10px; }
+      @keyframes kpSkel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+      /* ── E1 umumiy manzara ── */
+      .kp-alerts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      .kp-alert { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 99px;
+        border: 1px solid var(--bd2); background: var(--surf); font: 500 12.5px Onest, system-ui, sans-serif; color: var(--t5); }
+      .kp-alert b { font-weight: 700; }
+      .kp-alert.qizil b { color: var(--red); }
+      .kp-alert.sariq b { color: var(--kp-warn); }
+      .kp-alert.on { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+      .kp-alert svg { width: 14px; height: 14px; }
+      .kp-e1 { overflow: hidden; }
+      .kp-e1-row { display: grid; grid-template-columns: minmax(180px, 1.6fr) 110px 70px repeat(5, 62px) minmax(110px, 1fr) minmax(150px, 1.3fr) 28px;
+        align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--bd1); font-size: 13px; color: var(--ink); cursor: pointer; }
+      .kp-e1-row:hover { background: var(--surf2); }
+      .kp-e1-row.head { border-top: 0; cursor: default; font: 600 10.5px Onest, system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase;
+        color: var(--t3); background: var(--surf2); }
+      .kp-e1-row .n { text-align: center; font-variant-numeric: tabular-nums; }
+      .kp-e1-row .n.z { color: var(--t4); }
+      .kp-e1-row .lo { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .kp-e1-row .lo b { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .kp-e1-row .lo small { display: block; font-size: 11.5px; color: var(--t3); }
+      .kp-e1-row .smm { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--t5); min-width: 0; white-space: nowrap; overflow: hidden; }
+      .kp-e1-row .plan { font-weight: 600; font-variant-numeric: tabular-nums; }
+      .kp-e1-row .plan.kam { color: var(--kp-warn); }
+      .kp-e1-row .muam { display: flex; gap: 4px; flex-wrap: wrap; }
+      .kp-e1-row .yarat { grid-column: 4 / span 6; display: flex; justify-content: center; }
+      .kp-e1-chev { color: var(--t4); display: inline-flex; }
+      .kp-e1-chev svg { width: 16px; height: 16px; }
+      .kp-e1-foot { padding: 10px 14px; border-top: 1px solid var(--bd1); font-size: 12.5px; color: var(--t2); background: var(--surf2); }
+      .kp-bar { display: flex; gap: 2px; height: 6px; border-radius: 99px; overflow: hidden; background: var(--track); }
+      .kp-bar i { display: block; background: var(--c); }
+      .kp-bar.tall { height: 8px; gap: 3px; background: transparent; }
+      .kp-bar.tall i { border-radius: 2px; }
+      .kp-bar.tall i.bo { background: var(--track); }
+      .kp-e1m { display: flex; flex-direction: column; gap: 10px; }
+      .kp-e1m-card { padding: 12px 14px; cursor: pointer; }
+      .kp-e1m-top { display: flex; align-items: center; gap: 10px; }
+      .kp-e1m-top b { font-weight: 600; font-size: 14px; }
+      .kp-e1m-top small { display: block; font-size: 11.5px; color: var(--t3); }
+      .kp-e1m-top .r { margin-left: auto; text-align: right; font-size: 14px; font-weight: 700; }
+      .kp-e1m-top .r small { font-weight: 500; }
+      .kp-e1m-st { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 9px; font-size: 12px; color: var(--t5); }
+      .kp-e1m-st span { display: inline-flex; align-items: center; gap: 5px; }
+
+      /* ── E2 loyiha plani ── */
+      .kp-ph { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+      .kp-ph-t { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+      .kp-ph-t h1 { margin: 0; font: 700 21px/1.2 Sora, system-ui, sans-serif; color: var(--ink); letter-spacing: -.01em; }
+      .kp-ph-act { display: flex; gap: 8px; flex-wrap: wrap; }
+      .kp-davr { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 4px; border-radius: 10px; border: 1px solid var(--bd3);
+        background: var(--surf); margin-top: 10px; font: 600 12.5px Onest, system-ui, sans-serif; color: var(--ink); }
+      .kp-davr button { all: unset; cursor: pointer; width: 26px; height: 26px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; color: var(--t2); }
+      .kp-davr button:hover { background: var(--chip); }
+      .kp-davr button:disabled { opacity: .35; cursor: default; }
+      .kp-davr button svg { width: 15px; height: 15px; }
+      .kp-davr span { padding: 0 6px; }
+      .kp-holat { padding: 12px 14px; margin-bottom: 12px; }
+      .kp-holat-t { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 9px; }
+      .kp-holat-t b { font: 700 14px Onest, system-ui, sans-serif; }
+      .kp-holat-t b.kam { color: var(--kp-warn); }
+      .kp-leg { margin-left: auto; display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--t5); }
+      .kp-leg span { display: inline-flex; align-items: center; gap: 5px; }
+      .kp-leg b { font-size: 12px; }
+      .kp-blok { margin-bottom: 12px; }
+      .kp-blok-h { display: flex; align-items: center; gap: 8px; padding: 12px 14px; cursor: pointer; }
+      .kp-blok-h h2 { margin: 0; font: 700 14px Onest, system-ui, sans-serif; color: var(--ink); flex: 1; }
+      .kp-blok-h .chev { color: var(--t3); display: inline-flex; transition: transform .15s; }
+      .kp-blok-h .chev svg { width: 16px; height: 16px; }
+      .kp-blok.yopiq .kp-blok-h .chev { transform: rotate(-90deg); }
+      .kp-blok-s { padding: 0 14px 12px; font-size: 12.5px; color: var(--t2); margin-top: -6px; }
+      .kp-blok-b { padding: 0 14px 12px; }
+      .kp-blok.yopiq .kp-blok-b { display: none; }
+      .kp-oy { display: grid; grid-template-columns: 150px 1fr; gap: 0; }
+      .kp-oy > div { padding: 7px 0; border-top: 1px solid var(--bd1); font-size: 13px; }
+      .kp-oy .l { color: var(--t3); }
+      .kp-oy .v { color: var(--ink); white-space: pre-wrap; min-height: 18px; }
+      .kp-oy .v.bo { color: var(--t4); }
+      .kp-edit { cursor: text; border-radius: 6px; }
+      .kp-edit:hover { background: var(--surf2); }
+      .kp-ta { width: 100%; box-sizing: border-box; border: 1px solid var(--brand); border-radius: 8px; padding: 6px 8px; font: 13px/1.5 Onest, system-ui, sans-serif;
+        color: var(--ink); background: var(--surf); resize: vertical; outline: none; min-height: 34px; }
+      .kp-rubs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+      .kp-rubs > div { font-size: 12.5px; color: var(--t2); }
+      .kp-rubs > div .top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+      .kp-rubs > div .top small { color: var(--t3); }
+      .kp-nim { display: flex; flex-direction: column; gap: 8px; }
+      .kp-nim > div { font-size: 13px; }
+      .kp-nim b { display: block; font-weight: 600; margin-bottom: 2px; }
+      .kp-nim span { color: var(--t2); }
+      .kp-3b { display: grid; grid-template-columns: 1fr; gap: 12px; }
+      .kp-3b .kp-blok { margin-bottom: 0; }
+
+      .kp-tool { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+      .kp-tool .sp { flex: 1; }
+      .kp-tool .kp-search { width: 210px; }
+
+      /* Jadval (Notion'dagidek) */
+      .kp-tbl-w { overflow-x: auto; position: relative; }
+      .kp-tbl { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; font-size: 13px; color: var(--ink); }
+      .kp-tbl th { position: relative; text-align: left; font: 500 11.5px Onest, system-ui, sans-serif; color: var(--t3); padding: 8px 8px;
+        border-bottom: 1px solid var(--bd2); background: var(--surf2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: none; }
+      .kp-tbl th .kp-ico { width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; opacity: .75; }
+      .kp-tbl th .rs { position: absolute; right: -3px; top: 0; bottom: 0; width: 7px; cursor: col-resize; z-index: 2; }
+      .kp-tbl th .rs:hover, .kp-tbl th .rs.on { background: var(--brand); opacity: .55; }
+      .kp-tbl td { padding: 0 8px; height: 40px; border-bottom: 1px solid var(--bd1); vertical-align: middle; overflow: hidden; }
+      .kp-tbl tr:hover td { background: var(--surf2); }
+      .kp-tbl td.ed { cursor: text; }
+      .kp-tbl td.sel { box-shadow: inset 0 0 0 2px var(--brand); background: var(--surf) !important; }
+      .kp-tbl td .cl { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .kp-tbl.d-orta td .cl.tv { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 12px; color: var(--t2); line-height: 1.35; }
+      .kp-tbl.d-keng td .cl.tv, .kp-tbl.d-keng td .cl.mv { white-space: normal; }
+      .kp-tbl.d-ixcham td { height: 34px; }
+      .kp-tbl td .tv { color: var(--t2); font-size: 12px; }
+      .kp-tbl td .mv b { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .kp-tbl.d-keng td .mv b { white-space: normal; }
+      .kp-tbl td .mv .kp-warn { margin-top: 1px; }
+      .kp-tbl td.num { color: var(--t3); font-variant-numeric: tabular-nums; }
+      .kp-tbl tr.bekor td { color: var(--t4); }
+      .kp-tbl tr.bekor td .mv b { text-decoration: line-through; color: var(--t4); }
+      .kp-tbl tr.kech td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+      .kp-tbl .gl { display: inline-flex; width: 26px; height: 26px; border-radius: 7px; align-items: center; justify-content: center; color: var(--t3); border: 1px solid var(--bd2); }
+      .kp-tbl .gl svg { width: 14px; height: 14px; }
+      .kp-tbl .gl:hover { color: var(--brand); border-color: var(--brand); }
+      .kp-tbl .yangi td { color: var(--t3); cursor: pointer; font-size: 13px; }
+      .kp-tbl .yangi td:hover { color: var(--brand); }
+      .kp-tbl input.kp-ci { all: unset; width: 100%; font: inherit; color: var(--ink); }
+      .kp-tbl td.mavzu-td { cursor: pointer; }
+      .kp-pastehint { font-size: 12px; color: var(--t3); padding: 10px 2px; }
+      .kp-dd { position: fixed; z-index: 900; background: var(--surf); border: 1px solid var(--bd3); border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,.16);
+        padding: 6px; min-width: 200px; max-height: 320px; overflow: auto; font: 13px Onest, system-ui, sans-serif; }
+      .kp-dd input { all: unset; display: block; box-sizing: border-box; width: 100%; height: 32px; padding: 0 8px; border-bottom: 1px solid var(--bd2); margin-bottom: 4px; color: var(--ink); }
+      .kp-dd .h { font-size: 11px; color: var(--t3); padding: 4px 8px; }
+      .kp-dd button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 8px; color: var(--ink); }
+      .kp-dd button:hover, .kp-dd button.hl { background: var(--chip); }
+      .kp-dd button .ok { margin-left: auto; color: var(--brand); display: inline-flex; }
+      .kp-dd button .ok svg { width: 14px; height: 14px; }
+      .kp-dd .sw { margin-left: auto; width: 30px; height: 18px; border-radius: 99px; background: var(--track); position: relative; flex: none; }
+      .kp-dd .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 99px; background: #fff; transition: left .15s; }
+      .kp-dd .sw.on { background: var(--brand); }
+      .kp-dd .sw.on::after { left: 14px; }
+      .kp-dd hr { border: 0; border-top: 1px solid var(--bd2); margin: 4px 0; }
+
+      /* Ro'yxat (telefon) */
+      .kp-list { display: flex; flex-direction: column; gap: 8px; }
+      .kp-li { padding: 11px 12px; cursor: pointer; }
+      .kp-li.kech { border-color: rgba(220,38,38,.45); }
+      .kp-li.bekor { opacity: .6; }
+      .kp-li.bekor b { text-decoration: line-through; }
+      .kp-li-top { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--t3); }
+      .kp-li-top .r { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+      .kp-li b { display: block; font: 600 14px/1.35 Onest, system-ui, sans-serif; margin-top: 5px; color: var(--ink); }
+      .kp-li .kp-warn { margin-top: 4px; }
+
+      /* Doska */
+      .kp-doska { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(148px, 1fr); gap: 8px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
+      .kp-dcol { background: var(--surf2); border: 1px solid var(--bd1); border-radius: 12px; padding: 8px; min-height: 140px; }
+      .kp-dcol.drop { border-color: var(--brand); background: var(--nav-act-bg); }
+      .kp-dcol-h { display: flex; align-items: center; gap: 7px; padding: 2px 2px 8px; font: 600 12.5px Onest, system-ui, sans-serif; color: var(--ink); }
+      .kp-dcol-h .ic { width: 22px; height: 22px; border-radius: 6px; background: var(--c); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+      [data-theme="dark"] .kp-dcol-h .ic { color: #0b1220; }
+      .kp-dcol-h .ic svg { width: 13px; height: 13px; }
+      .kp-dcol-h small { display: block; font-weight: 400; font-size: 10.5px; color: var(--t3); }
+      .kp-dcol-h .n { margin-left: auto; font-size: 11.5px; color: var(--t3); background: var(--surf); border-radius: 99px; padding: 1px 7px; }
+      .kp-dk { background: var(--surf); border: 1px solid var(--bd2); border-radius: 10px; padding: 8px 9px; margin-bottom: 7px; cursor: grab; font-size: 12px; }
+      .kp-dk.kech { border-color: rgba(220,38,38,.5); }
+      .kp-dk.drag { opacity: .45; }
+      .kp-dk-top { display: flex; align-items: center; gap: 6px; color: var(--t3); font-size: 11px; }
+      .kp-dk-top .kp-av { margin-left: auto; width: 20px; height: 20px; font-size: 9px; }
+      .kp-dk b { display: block; font: 600 12.5px/1.35 Onest, system-ui, sans-serif; color: var(--ink); margin: 4px 0 3px; }
+      .kp-dk small { color: var(--t3); }
+
+      /* Kalendar */
+      .kp-kal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-left: 1px solid var(--bd1); border-top: 1px solid var(--bd1); }
+      .kp-kal > div { border-right: 1px solid var(--bd1); border-bottom: 1px solid var(--bd1); min-height: 92px; padding: 5px; font-size: 11.5px; }
+      .kp-kal .wd { min-height: 0; padding: 6px; font: 600 11px Onest, system-ui, sans-serif; color: var(--t3); background: var(--surf2); }
+      .kp-kal .tash { background: var(--surf2); color: var(--t4); }
+      .kp-kal .d { color: var(--t3); margin-bottom: 3px; }
+      .kp-kal .bugun .d { color: #fff; background: var(--brand); border-radius: 99px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; }
+      .kp-kal-p { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 5px; width: 100%; padding: 3px 6px; border-radius: 6px;
+        background: var(--cb); color: var(--ci); font: 500 11px Onest, system-ui, sans-serif; margin-bottom: 3px; overflow: hidden; }
+      .kp-kal-p span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .kp-kal-p i { width: 6px; height: 6px; border-radius: 99px; background: var(--c); flex: none; }
+
+      /* ── E3 post kartasi ── */
+      .kp-ov.overlay { align-items: stretch; justify-content: flex-end; }
+      .kp-pk { background: var(--bg); width: 100%; height: 100%; overflow-y: auto; display: flex; flex-direction: column; font-family: Onest, system-ui, sans-serif; color: var(--ink); }
+      .kp-pk-hdr { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: calc(10px + var(--tg-safe-top, 0px)) 16px 8px; display: flex; align-items: center; gap: 8px; }
+      .kp-pk-hdr .crumb { font-size: 12px; color: var(--t3); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .kp-pk-body { padding: 0 16px 120px; display: flex; flex-direction: column; gap: 12px; }
+      .kp-pk h1 { margin: 2px 0 6px; font: 700 21px/1.25 Sora, system-ui, sans-serif; letter-spacing: -.01em; }
+      .kp-pk h1 input { all: unset; width: 100%; }
+      .kp-pk-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+      .kp-pk-meta button { all: unset; cursor: pointer; }
+      .kp-pk-holat { padding: 14px; }
+      .kp-pk-holat h2 { margin: 0; font: 700 18px Sora, system-ui, sans-serif; color: var(--ink); }
+      .kp-pk-holat.kech h2 { color: var(--red); }
+      .kp-pk-holat .kp-warn { margin-top: 3px; }
+      .kp-yol { display: flex; align-items: flex-start; margin: 14px 0 4px; overflow-x: auto; padding-bottom: 4px; }
+      .kp-yq { flex: 1; min-width: 62px; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; font-size: 10.5px; color: var(--t3); }
+      .kp-yq::before { content: ""; position: absolute; top: 15px; left: -50%; right: 50%; height: 2px; background: var(--track); z-index: 0; }
+      .kp-yq:first-child::before { display: none; }
+      .kp-yq.otdi::before, .kp-yq.hozir::before { background: var(--brand); }
+      .kp-yq .c { width: 30px; height: 30px; border-radius: 99px; background: var(--surf); border: 2px solid var(--track); display: inline-flex; align-items: center;
+        justify-content: center; color: var(--t4); position: relative; z-index: 1; }
+      .kp-yq .c svg { width: 14px; height: 14px; }
+      .kp-yq.otdi .c { background: var(--brand); border-color: var(--brand); color: #fff; }
+      .kp-yq.hozir .c { background: var(--c); border-color: var(--c); color: #fff; box-shadow: 0 0 0 4px var(--cb); }
+      [data-theme="dark"] .kp-yq.hozir .c { color: #0b1220; }
+      .kp-yq.hozir.kech .c { background: var(--red); border-color: var(--red); box-shadow: 0 0 0 4px var(--red-bg); }
+      .kp-yq.bekor .c { border-style: dashed; }
+      .kp-yq .nm { margin-top: 6px; font-weight: 600; color: var(--t5); }
+      .kp-yq.hozir .nm { color: var(--ink); }
+      .kp-yq .ms { margin-top: 1px; white-space: nowrap; }
+      .kp-yq .ms.yoq { color: var(--red); font-weight: 600; }
+      .kp-yq button { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+      .kp-kim { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-top: 10px; border-radius: 12px; background: var(--surf2); border: 1px solid var(--bd1); }
+      .kp-kim b { display: block; font-size: 13.5px; font-weight: 600; }
+      .kp-kim small { display: block; font-size: 12px; color: var(--t3); }
+      .kp-kim .alm { margin-left: auto; }
+      .kp-sec { padding: 14px; }
+      .kp-sec-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+      .kp-sec-h .ic { width: 26px; height: 26px; border-radius: 8px; background: var(--cb); color: var(--c); display: inline-flex; align-items: center; justify-content: center; }
+      .kp-sec-h .ic svg { width: 15px; height: 15px; }
+      .kp-sec-h h3 { margin: 0; font: 700 14px Onest, system-ui, sans-serif; flex: 1; }
+      .kp-sec-h small { color: var(--t3); font-size: 11.5px; }
+      .kp-fl { font-size: 11.5px; color: var(--t3); margin: 8px 0 3px; }
+      .kp-fv { font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; min-height: 20px; border-radius: 6px; }
+      .kp-fv.bo { color: var(--t4); }
+      .kp-ref { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--bd2); border-radius: 10px; margin-top: 6px; text-decoration: none; color: var(--ink); }
+      .kp-ref .th { width: 34px; height: 34px; border-radius: 8px; background: linear-gradient(135deg, #f97316, #db2777); color: #fff; display: inline-flex; align-items: center; justify-content: center; font: 700 12px Onest; flex: none; }
+      .kp-ref .th.tt { background: #111827; }
+      .kp-ref span { flex: 1; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .kp-ref small { display: block; font-size: 11px; color: var(--t3); }
+      .kp-ssen-tb { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--bd2); border-radius: 10px 10px 0 0; background: var(--surf2); }
+      .kp-ssen-tb button { all: unset; cursor: pointer; min-width: 28px; height: 28px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
+        font: 700 12.5px Onest, system-ui, sans-serif; color: var(--t5); padding: 0 4px; }
+      .kp-ssen-tb button:hover { background: var(--chip); }
+      .kp-ssen { border: 1px solid var(--bd2); border-top: 0; border-radius: 0 0 10px 10px; padding: 12px 14px; min-height: 140px; outline: none;
+        font: 14px/1.6 Onest, system-ui, sans-serif; color: var(--ink); max-width: 68ch; }
+      .kp-ssen.ro { border-top: 1px solid var(--bd2); border-radius: 10px; }
+      .kp-ssen h3 { font: 700 15px Onest, system-ui, sans-serif; margin: 10px 0 4px; }
+      .kp-ssen p { margin: 0 0 6px; }
+      .kp-ssen ol, .kp-ssen ul { margin: 4px 0 6px; padding-left: 20px; }
+      .kp-ssen:empty::before { content: attr(data-ph); color: var(--t4); }
+      .kp-saqlandi { font-size: 11.5px; color: var(--t3); }
+      .kp-tarix { display: flex; flex-direction: column; gap: 10px; }
+      .kp-tx { display: flex; gap: 9px; font-size: 12.5px; }
+      .kp-tx .kp-av { width: 26px; height: 26px; }
+      .kp-tx b { font-weight: 600; }
+      .kp-tx small { display: block; color: var(--t3); font-size: 11px; margin-top: 1px; }
+      .kp-tx .izoh { background: var(--surf2); border: 1px solid var(--bd1); border-radius: 10px; padding: 7px 9px; margin-top: 4px; white-space: pre-wrap; }
+      .kp-izoh-in { display: flex; gap: 8px; margin-top: 12px; }
+      .kp-izoh-in input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--bd3); background: var(--surf);
+        font: 13px Onest, system-ui, sans-serif; color: var(--ink); outline: none; }
+      .kp-izoh-in input:focus { border-color: var(--brand); }
+      .kp-pk-foot { position: sticky; bottom: 0; z-index: 3; background: var(--bg); border-top: 1px solid var(--bd2);
+        padding: 10px 16px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 0px))); margin-top: auto; }
+      .kp-pk-foot .kim { font-size: 12px; color: var(--t3); text-align: center; margin-bottom: 8px; }
+      .kp-pk-foot .row { display: flex; gap: 8px; }
+      .kp-pk-foot .row .kp-btn { flex: 1; }
+      .kp-qbanner { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--kp-warn-bg); color: var(--kp-warn); font-size: 12.5px; }
+      .kp-qbanner b { color: var(--ink); }
+      .kp-qbanner svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+      .kp-qbanner.qizil { background: var(--red-bg); color: var(--red); }
+      .kp-file { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--bd2); border-radius: 12px; }
+      .kp-file .ic { width: 32px; height: 32px; border-radius: 9px; background: var(--chip); color: var(--t5); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+      .kp-file .ic svg { width: 16px; height: 16px; }
+      .kp-file b { display: block; font-size: 13px; font-weight: 600; }
+      .kp-file small { display: block; font-size: 11.5px; color: var(--t3); }
+      .kp-file a, .kp-file button { margin-left: auto; }
+
+      /* Modal (topshirish, qaytarish, mas'ul) */
+      .kp-mod.overlay { align-items: flex-end; }
+      .kp-modal { background: var(--surf); width: 100%; max-width: 460px; border-radius: 20px 20px 0 0; padding: 16px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 0px)));
+        font-family: Onest, system-ui, sans-serif; color: var(--ink); max-height: 88vh; overflow-y: auto; }
+      .kp-modal-h { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+      .kp-modal-h h3 { margin: 0; font: 700 16px Sora, system-ui, sans-serif; flex: 1; }
+      .kp-modal .sheet-close, .kp-pk .sheet-close { all: unset; cursor: pointer; width: 32px; height: 32px; border-radius: 99px; background: var(--chip); color: var(--t2);
+        display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex: none; }
+      .kp-modal label.l { display: block; font-size: 12px; color: var(--t3); margin: 12px 0 5px; }
+      .kp-modal textarea, .kp-modal input[type=text], .kp-modal input[type=url], .kp-modal input[type=date] {
+        width: 100%; box-sizing: border-box; border: 1px solid var(--bd3); border-radius: 10px; padding: 9px 11px; font: 13.5px Onest, system-ui, sans-serif;
+        color: var(--ink); background: var(--surf); outline: none; }
+      .kp-modal textarea:focus, .kp-modal input:focus { border-color: var(--brand); }
+      .kp-modal textarea { min-height: 80px; resize: vertical; }
+      .kp-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+      .kp-chips button { all: unset; cursor: pointer; height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--bd3); font: 500 12.5px Onest, system-ui, sans-serif; color: var(--t5); display: inline-flex; align-items: center; }
+      .kp-chips button.on { background: var(--ink); color: var(--surf); border-color: var(--ink); }
+      .kp-modal-f { display: flex; gap: 8px; margin-top: 16px; }
+      .kp-modal-f .kp-btn { flex: 1; height: 42px; }
+      .kp-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--bd2); border-radius: 12px; margin-bottom: 8px; }
+      .kp-opt.on { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+      .kp-opt b { display: block; font-size: 13.5px; font-weight: 600; }
+      .kp-opt small { display: block; font-size: 12px; color: var(--t3); }
+      .kp-opt .rd { margin-left: auto; width: 18px; height: 18px; border-radius: 99px; border: 2px solid var(--bd4); flex: none; }
+      .kp-opt.on .rd { border: 5px solid var(--brand); }
+      .kp-otk { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surf2); border: 1px solid var(--bd1); }
+      .kp-otk .ar { color: var(--t3); }
+      .kp-otk b { display: block; font-size: 13px; }
+      .kp-otk small { display: block; font-size: 11.5px; color: var(--t3); }
+      .kp-undo { position: fixed; left: 50%; bottom: calc(84px + var(--tg-safe-bottom, 0px)); transform: translateX(-50%); z-index: 950; background: #0f172a; color: #fff;
+        border-radius: 12px; padding: 10px 12px 10px 14px; display: flex; align-items: center; gap: 12px; font: 13px Onest, system-ui, sans-serif; box-shadow: 0 10px 28px rgba(0,0,0,.25); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; }
+      .kp-undo button { all: unset; cursor: pointer; color: #7fb3dd; font-weight: 700; }
+
+      /* Bugun sahifasidagi «Mening kontentim» kartasi va E6 */
+      .kp-men-g { margin-bottom: 14px; }
+      .kp-men-g h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; font: 700 13.5px Onest, system-ui, sans-serif; }
+      .kp-men-r { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--bd1); font-size: 13px; }
+      .kp-men-r:first-child { border-top: 0; }
+      .kp-men-r .t { flex: 1; min-width: 0; cursor: pointer; }
+      .kp-men-r .t b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .kp-men-r .t small { display: block; font-size: 11.5px; color: var(--t3); }
+      .kp-men-r .m { font-size: 12px; color: var(--t3); white-space: nowrap; }
+      .kp-men-r .m.q { color: var(--red); font-weight: 600; }
+      .kp-men-r .kp-btn { height: 32px; font-size: 12.5px; }
+      .kp-sbadge { margin-left: auto; }
+      .kp-link { all: unset; cursor: pointer; color: var(--brand); font: 600 12.5px Onest, system-ui, sans-serif; white-space: nowrap; }
+      .kp-link:hover { text-decoration: underline; }
+      .kp-bugun { padding: 0 16px 16px; }
+      .kp-bugun:empty { display: none; }
+      @media (min-width: 860px) { .kp-bugun { padding: 0 32px 32px; } }
+
+      @media (min-width: 860px) {
+        .kp-page { padding: 6px 28px 60px; }
+        .kp-hdr { padding: var(--d4-top) var(--d4-tg-right) 2px 28px; min-height: 64px; }
+        .kp-hdr h1 { font-size: 22px; }
+        .kp-ph { padding-right: calc(var(--d4-tg-right) - 28px); }
+        .kp-mob { display: none !important; }
+        .kp-pk { width: 560px; box-shadow: -12px 0 32px rgba(15,23,42,.14); }
+        .kp-pk.toliq { width: calc(100% - 232px); }
+        .kp-pk-hdr { padding-top: 14px; padding-right: var(--d4-tg-right); }
+        .kp-pk.toliq .kp-pk-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+        .kp-pk.toliq .kp-pk-body { padding: 0 28px 40px; }
+        .kp-pk.toliq .kp-pk-side { position: sticky; top: 64px; display: flex; flex-direction: column; gap: 12px; }
+        .kp-mod.overlay { align-items: center; }
+        .kp-modal { border-radius: 18px; padding: 18px; }
+      }
+      @media (max-width: 859px) {
+        .kp-desk { display: none !important; }
+        .kp-3b { grid-template-columns: 1fr; }
+        .kp-oy { grid-template-columns: 1fr; }
+        .kp-oy .l { border-top: 1px solid var(--bd1); padding-bottom: 0; font-size: 11.5px; }
+        .kp-oy .v { border-top: 0; padding-top: 2px; }
+        .kp-tool .kp-search { width: auto; flex: 1; }
+        .kp-ph-act .kp-btn span.t { display: none; }
+        .kp-ph-t h1 { font-size: 18px; }
+        .kp-yq { min-width: 44px; font-size: 10px; }
+        .kp-tbl th:nth-child(1), .kp-tbl td:nth-child(1) { position: sticky; left: 0; z-index: 1; background: var(--surf); }
+      }
+
     </style>
   </head>
   <body>
@@ -14216,6 +14673,9 @@
       </div>
       <div class="scroll" id="nshop-body"></div>
     </div>
+
+    <!-- ── KONTENT PLAN (2026-12-14) ─────────────────────────────── -->
+    <div class="screen" id="screen-kontent"><div id="kontent-body"></div></div>
 
     <!-- ── TARIX ───────────────────────────────────────────────────── -->
     <div class="screen" id="screen-history">
@@ -14455,6 +14915,10 @@
         <button class="sb-item" id="sidebar-nav-projects" onclick="showTab('projects')" title="Loyihalar">
           <span class="sb-ico"></span><span class="sb-lbl">Loyihalar</span>
           <span class="sb-count danger" id="sidebar-debt-count" style="display: none"></span>
+        </button>
+        <button class="sb-item" id="sidebar-nav-kontent" onclick="showTab('kontent')" title="Kontent">
+          <span class="sb-ico"></span><span class="sb-lbl">Kontent</span>
+          <span class="sb-count danger" id="sidebar-kontent-count" style="display: none"></span>
         </button>
         <button class="sb-item" id="sidebar-nav-tasks" onclick="showTab('tasks')" title="Vazifalar">
           <span class="sb-ico"></span><span class="sb-lbl">Vazifalar</span>
@@ -14809,6 +15273,7 @@
         copy: `<svg ${SVG_ATTRS}><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg>`,
         check: `<svg ${SVG_ATTRS}><path d="m4.5 12.5 5 5 10-11"/></svg>`,
         close: `<svg ${SVG_ATTRS}><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+        kontent: `<svg ${SVG_ATTRS}><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>`,
         more: `<svg ${SVG_ATTRS}><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>`,
       };
       // Statik nav ikonalarini bir marta joylashtiradi (ma'lumot
@@ -14818,6 +15283,7 @@
           "nav-today": "home", "sidebar-nav-today": "home",
           "nav-kalendar": "calendar", "sidebar-nav-kalendar": "calendar",
           "nav-projects": "folder", "sidebar-nav-projects": "folder",
+          "sidebar-nav-kontent": "kontent",
           "nav-tasks": "checkSquare", "sidebar-nav-tasks": "checkSquare",
           "nav-nshop": "shoppingBag", "sidebar-nav-nshop": "shoppingBag",
           "nav-history": "clock", "sidebar-nav-history": "clock",
@@ -15879,7 +16345,7 @@
       // Pastki menyuda 5 band qoldi; NShop, Tarix, Boshqaruv va Profil shu
       // oynada. Oyna menyu USTIDA ochiladi, menyu ko'rinib turadi, shuning
       // uchun boshqa bandni bosish oynani yopib, o'sha bo'limga o'tadi.
-      const MORE_TABS = ["nshop", "history", "admin"];
+      const MORE_TABS = ["kontent", "nshop", "history", "admin"];
       function closeMoreSheet() {
         document.querySelectorAll(".more-ov, .more-sheet").forEach((e) => e.remove());
         syncMoreNav();
@@ -15918,6 +16384,7 @@
             <span style="flex:1;min-width:0"><b>${escHtml(ism)}</b><span>Profil va sozlamalar</span></span>${chev}
           </button>
           <div class="more-list">
+            ${qator("closeMoreSheet();showTab('kontent')", "kontent", "var(--kp-ssenariy-bg)", "var(--kp-ssenariy)", "Kontent", "Kontent plan va postlar yo'li")}
             ${qator("closeMoreSheet();showTab('nshop')", "shoppingBag", "var(--nav-coin-bg)", "var(--nav-coin-ink)", "NShop", "Ncoin evaziga mahsulotlar", coin)}
             ${qator("closeMoreSheet();showTab('history')", "clock", "var(--chip)", "var(--t2)", "Tarix", "Barcha davrlar va chiqqan ishlar")}
             ${isAdmin ? qator("closeMoreSheet();showTab('admin')", "settings", "var(--nav-act-bg)", "var(--brand)", "Boshqaruv", "Faqat admin · 9 bo'lim") : ""}
@@ -15981,6 +16448,7 @@
         if (on("screen-history")) renderHistoryRows();
         if (on("screen-admin")) renderAdminActiveTab();
         if (on("screen-tracker")) renderTracker();
+        if (on("screen-kontent")) renderKontentScreen();
         // Bu funksiya faqat biror amaldan keyin chaqiriladi (belgilash,
         // vazifa holati, ruxsat...), shuning uchun balansni shu yerda
         // bir marta so'rash yetarli — alohida chaqiruv joyini unutib
@@ -16019,7 +16487,7 @@
       }
 
       // ── TAB NAVIGATSIYASI ─────────────────────────────────────────
-      const ROOT_TABS = ["today", "kalendar", "projects", "tasks", "nshop", "history", "admin"];
+      const ROOT_TABS = ["today", "kalendar", "projects", "kontent", "tasks", "nshop", "history", "admin"];
       function showTab(tab) {
         // Vazifa sahifasi ochiq bo'lsa, menyudan boshqa bo'limga
         // o'tish avval uni yopadi. Yozilgani qoralamada qoladi.
@@ -16049,6 +16517,7 @@
         if (tab === "today") renderToday();
         else if (tab === "kalendar") openCalendar();
         else if (tab === "projects") renderProjectsScreen();
+        else if (tab === "kontent") renderKontentScreen();
         else if (tab === "tasks") renderTasksScreen();
         else if (tab === "nshop") renderNShopScreen();
         else if (tab === "history") openHistoryTab();
@@ -16273,7 +16742,11 @@
         const t = computeHomeTempo();
         body.innerHTML =
           `<div class="mobile-only">${buildTodayM5Html(t)}</div>` +
-          `<div class="desktop-only">${buildTodayDesktopHtml(t)}</div>`;
+          `<div class="desktop-only">${buildTodayDesktopHtml(t)}</div>` +
+          // Kontent plan (E6): xodimdagi postlar. Bugun sahifasining
+          // yangi dizayni kelganda joyi o'sha dizaynga moslanadi.
+          `<div id="kp-bugun" class="kp-bugun"></div>`;
+        kpBugunKarta();
       }
 
       // ── Muddati yaqin vazifalar ────────────────────────────────────
@@ -16544,6 +17017,7 @@
         ruxsat: { label: "Ruxsat", bg: "var(--teal-bg)", fg: "var(--teal)", ico: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>' },
         elon: { label: "E'lon", bg: "var(--amber-bg)", fg: "var(--amber)", ico: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M17 9a4 4 0 0 1 0 6"/>' },
         nshop: { label: "NShop", bg: "var(--nav-coin-bg)", fg: "var(--nav-coin-mark)", ico: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>' },
+        kontent: { label: "Kontent", bg: "var(--kp-ssenariy-bg)", fg: "var(--kp-ssenariy)", ico: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>' },
         fikr: { label: "Mijoz fikri", bg: "var(--tagblue-bg)", fg: "var(--brand)", ico: '<path d="M4 5h16v11H8l-4 4z"/>' },
       };
       function ntfyWhen(at) {
@@ -16610,6 +17084,7 @@
           else showToast("Bu vazifa o'chirilgan yoki sizga ko'rinmaydi");
           return;
         }
+        if (x.entityType === "kontent_post" && x.entityId) return kpOchPost(x.entityId);
         if (x.entityType === "event" || x.type === "kalendar") return showTab("kalendar");
         if (x.type === "ncoin") return openNcoinHistorySheet();
         if (x.type === "ruxsat") return showTab("projects");
@@ -34122,6 +34597,8 @@
           // to'g'ridan-to'g'ri o'sha vazifaga/bo'limga ochiladi.
           const params = new URLSearchParams(window.location.search);
           const openTaskId = params.get("openTask");
+          // Bot xabaridagi "Ochish" tugmasi: ?kontent=<post id> (kpXabar).
+          const kontentId = params.get("kontent");
           const tabParam = params.get("tab");
           // Google/Apple kalendardagi rejaning havolasi Mini App'ni
           // `?startapp=event_<id>` bilan ochadi. Telegram bu qiymatni
@@ -34136,7 +34613,10 @@
           const openEventId =
             params.get("openEvent") ||
             (/^event_[0-9a-f-]{36}$/i.test(startParam) ? startParam.slice(6) : null);
-          if (openTaskId) {
+          if (kontentId) {
+            showTab("kontent");
+            kpOchPost(kontentId);
+          } else if (openTaskId) {
             showTab("tasks");
             openTaskActions(openTaskId);
           } else if (openEventId || location.pathname.startsWith("/kalendar")) {
@@ -34152,6 +34632,1895 @@
           if (showBirthdayGreeting) openBirthdayGreetingModal();
         }
       }
+
+      // ══ KONTENT PLAN (2026-12-14) ════════════════════════════════════
+      // Dizayn: «Nasaf — Kontent plan» (E1–E7). Post g'oyadan joylashgacha
+      // "yetkazib berish" kabi yo'l bosadi: har bosqich egasi bitta tugmani
+      // bosadi — post keyingi odamga o'tadi, unga xabar boradi. «Joylandi»
+      // bo'lganda server loyiha trekeridagi post katagini O'ZI belgilaydi
+      // (egasi: "post endi qo'lda qo'shilmaydi, faqat Stories qo'lda").
+      // Qoidalar bitta joyda — backend `lib/kontent.js`; bu yer faqat
+      // ko'rsatadi va server qaytargan holatni chizadi.
+      const KP_BOSQICH = {
+        goya: { nom: "G'oya", rol: "SMM", ico: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/>' },
+        ssenariy: { nom: "Ssenariy", rol: "SMM", ico: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>' },
+        syomka: { nom: "Syomka", rol: "Mobilograf", ico: '<path d="M3 8a2 2 0 0 1 2-2h3l1.5-2h5L16 6h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.5" r="3.5"/>' },
+        montaj: { nom: "Montaj", rol: "Montajchi", ico: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>' },
+        dizayn: { nom: "Dizayn", rol: "Dizayner", ico: '<circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.5 5.5 0 0 0 22 11c0-5-4.5-9-10-9Z"/>' },
+        tekshiruv: { nom: "Tekshiruv", rol: "SMM", ico: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' },
+        mijozda: { nom: "Mijozda", rol: "SMM", ico: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>' },
+        joylandi: { nom: "Joylandi", rol: "SMM", ico: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>' },
+      };
+      const KP_TARTIB = ["goya", "ssenariy", "syomka", "montaj", "dizayn", "tekshiruv", "mijozda", "joylandi"];
+      const KP_FORMAT = { reels: "Reels", karusel: "Karusel", dizayn: "Dizayn post" };
+      const KP_SABAB = { sick: "Kasal", vacation: "Ta'tilda", urgent: "Shoshilinch", other: "Boshqa" };
+      const KP_QAYTARISH_SABAB = ["Musiqa mos emas", "Logotip yo'q", "Matnda xato", "Rang / yorug'lik", "Uzunligi", "Mijoz o'zgartirish so'radi"];
+      const kpI = (ico, cls = "kp-ico") => `<span class="${cls}"><svg ${SVG_ATTRS}>${ico}</svg></span>`;
+      const KPI = {
+        warn: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16v.01"/>',
+        undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+        link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+        down: '<path d="M12 5v14M5 12l7 7 7-7"/>',
+        left: '<path d="m15 18-6-6 6-6"/>',
+        right: '<path d="m9 18 6-6-6-6"/>',
+        sozla: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+        check: '<path d="m4.5 12.5 5 5 10-11"/>',
+        send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+        more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
+        kengay: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+        tor: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
+        fayl: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/>',
+        hash: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+        cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+        tag: '<path d="M20.6 13.4 12 4.8H4.8V12l8.6 8.6a2 2 0 0 0 2.8 0l4.4-4.4a2 2 0 0 0 0-2.8Z"/>',
+        user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+        txt: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+        film: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4Z"/>',
+        swap: '<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>',
+        eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+        upload: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
+        dl: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
+        bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+      };
+      const kp = {
+        sahifa: "umumiy", // umumiy | plan
+        umumiyTab: "hammasi", // hammasi | menga
+        umumiy: null,
+        mening: null,
+        filtr: null, // E1 ogohlantirish chip'i
+        plan: null,
+        slug: null,
+        davr: null,
+        tab: "plan",
+        korinish: localStorage.getItem("kp_korinish") || "jadval",
+        planFiltr: "hammasi",
+        q: "",
+        bloklar: JSON.parse(localStorage.getItem("kp_bloklar") || "{}"),
+        yuklanmoqda: false,
+        xato: null,
+      };
+      const kpDesk = () => window.matchMedia("(min-width: 860px)").matches;
+      function kpSana(iso, uzun) {
+        if (!iso) return "—";
+        const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
+        return uzun ? `${d}-${MONTHS_SHORT[m - 1]} ${y}` : `${d}-${MONTHS_SHORT[m - 1]}`;
+      }
+      function kpBugunISO() {
+        // Tashkent vaqti: server ham shu bilan hisoblaydi (todayTashkent).
+        return new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
+      }
+      function kpDavrMatn(d) {
+        if (!d) return "";
+        const [y1, m1, d1] = d.start.split("-").map(Number);
+        const [y2, m2, d2] = d.end.split("-").map(Number);
+        return m1 === m2 ? `${d1}–${d2}-${MONTHS_SHORT[m1 - 1]}` : `${d1}-${MONTHS_SHORT[m1 - 1]} – ${d2}-${MONTHS_SHORT[m2 - 1]}`;
+      }
+      function kpHarf(o) {
+        if (!o) return "?";
+        const p = String(o.toliqIsm || o.ism || o.username || "?").trim().split(/\s+/);
+        return ((p[0] || "?")[0] + (p[1] ? p[1][0] : "")).toUpperCase();
+      }
+      function kpAv(o, cls = "") {
+        if (!o) return `<span class="kp-av ${cls}" title="Mas'ul yo'q">—</span>`;
+        return `<span class="kp-av ${cls}" title="${escHtml(o.toliqIsm || o.ism)}">${escHtml(kpHarf(o))}${avatarImg(o.avatar)}</span>`;
+      }
+      function kpSt(b, nom) {
+        return `<span class="kp-st kp-b-${b}"><i></i>${escHtml(nom || KP_BOSQICH[b]?.nom || b)}</span>`;
+      }
+      function kpPmark(l, cls = "") {
+        return `<span class="kp-pmark ${cls}" style="background:${escHtml(l.color || "var(--brand)")}">${escHtml((l.label || "?")[0].toUpperCase())}</span>`;
+      }
+      function kpMuammoHtml(m) {
+        if (!m) return "";
+        const sariq = m.tur === "qaytarildi" || m.tur === "bugun";
+        const ico = m.tur === "qaytarildi" ? KPI.undo : KPI.warn;
+        const matn = m.tur === "bugun" ? "Muddat bugun" : m.matn;
+        return `<span class="kp-warn ${sariq ? "sariq" : ""}"><svg ${SVG_ATTRS}>${ico}</svg>${escHtml(matn)}</span>`;
+      }
+      function kpKech(p) {
+        return (p.muammolar || []).some((m) => m.tur === "kechikdi");
+      }
+      async function kpApi(url, opts = {}) {
+        const r = await apiFetch(url, opts.body ? { ...opts, body: JSON.stringify(opts.body) } : opts);
+        let d = {};
+        try {
+          d = await r.json();
+        } catch (e) {}
+        if (!r.ok) {
+          const err = new Error(d.error || "Xatolik — qayta urining");
+          err.code = d.code;
+          err.status = r.status;
+          err.data = d;
+          throw err;
+        }
+        return d;
+      }
+
+      // ── Ekran ──────────────────────────────────────────────────────
+      function renderKontentScreen() {
+        const s = document.getElementById("screen-kontent");
+        if (!s) return;
+        if (kp.sahifa === "plan" && kp.slug) return kpRenderPlan();
+        kpYuklaUmumiy();
+      }
+      function kpEkranHtml(html) {
+        document.getElementById("kontent-body").innerHTML = html;
+      }
+      async function kpYuklaUmumiy() {
+        if (!kp.umumiy) kpEkranHtml(kpUmumiyHdr() + `<div class="kp-page">${kpSkeleton()}</div>`);
+        try {
+          const [u, m] = await Promise.all([kpApi("/api/kontent/umumiy"), kpApi("/api/kontent/mening")]);
+          kp.umumiy = u;
+          kp.mening = m;
+          kp.xato = null;
+          kpSidebarSon();
+        } catch (e) {
+          kp.xato = e.message;
+        }
+        if (kp.sahifa === "umumiy" && activeTab === "kontent") kpRenderUmumiy();
+      }
+      function kpSkeleton() {
+        return `<div class="kp-card" style="padding:14px;display:flex;flex-direction:column;gap:10px">${'<div class="kp-skel" style="height:34px"></div>'.repeat(5)}</div>`;
+      }
+      function kpSidebarSon() {
+        const el = document.getElementById("sidebar-kontent-count");
+        if (!el || !kp.umumiy) return;
+        const n = kp.umumiy.loyihalar.reduce((s, l) => s + l.muammo.kechikkan, 0);
+        el.textContent = n;
+        el.style.display = n > 0 ? "inline-flex" : "none";
+      }
+      function kpUmumiyHdr() {
+        const menga = kp.umumiy?.menga || 0;
+        return `<div class="kp-hdr">
+            <div style="flex:1;min-width:0">
+              <h1>Kontent</h1>
+              <div class="sub">${kp.umumiy ? `Joriy davr · ${kp.umumiy.loyihalar.length} ta loyiha` : "Yuklanmoqda…"}</div>
+            </div>
+          </div>
+          <div class="kp-page" style="padding-bottom:0;padding-top:4px">
+            <div class="kp-seg">
+              <button class="${kp.umumiyTab === "hammasi" ? "on" : ""}" onclick="kp.umumiyTab='hammasi';kpRenderUmumiy()">Hamma loyihalar</button>
+              <button class="${kp.umumiyTab === "menga" ? "on" : ""}" onclick="kp.umumiyTab='menga';kpRenderUmumiy()">Menga${menga ? ` · ${menga}` : ""}</button>
+            </div>
+          </div>`;
+      }
+      function kpRenderUmumiy() {
+        if (kp.xato && !kp.umumiy) return kpEkranHtml(kpUmumiyHdr() + `<div class="kp-page">${d4ErrHtml("kpYuklaUmumiy()", kp.xato)}</div>`);
+        if (!kp.umumiy) return;
+        const body = kp.umumiyTab === "menga" ? kpMeningHtml() : kpUmumiyHtml();
+        kpEkranHtml(kpUmumiyHdr() + `<div class="kp-page" style="padding-top:12px">${body}</div>`);
+      }
+
+      // ── E1: Umumiy manzara ─────────────────────────────────────────
+      function kpUmumiyHtml() {
+        const L = kp.umumiy.loyihalar;
+        if (!L.length) return `<div class="kp-card kp-empty">Sizga biriktirilgan rejali loyiha yo'q</div>`;
+        const sum = (f) => L.reduce((s, l) => s + f(l), 0);
+        const kech = sum((l) => l.muammo.kechikkan);
+        const mijoz = L.filter((l) => l.muammo.mijozKun >= 2).length;
+        const masulsiz = sum((l) => l.muammo.masulsiz);
+        const yoz = L.filter((l) => l.plan === null || l.yozilmagan > 0).length;
+        const chip = (k, cls, n, matn) =>
+          n ? `<button class="kp-alert ${cls} ${kp.filtr === k ? "on" : ""}" onclick="kp.filtr=kp.filtr==='${k}'?null:'${k}';kpRenderUmumiy()"><svg ${SVG_ATTRS}>${KPI.warn}</svg><b>${n}</b> ${matn}</button>` : "";
+        const alerts = chip("kech", "qizil", kech, "post kechikkan") + chip("mijoz", "sariq", mijoz, "loyihada mijoz javob bermayapti") +
+          chip("masul", "qizil", masulsiz, "postda mas'ul yo'q") + chip("yoz", "sariq", yoz, "loyihada plan to'liq emas");
+        const fL = L.filter((l) =>
+          !kp.filtr ? true
+          : kp.filtr === "kech" ? l.muammo.kechikkan
+          : kp.filtr === "mijoz" ? l.muammo.mijozKun >= 2
+          : kp.filtr === "masul" ? l.muammo.masulsiz || l.yoqRollar.length
+          : l.plan === null || l.yozilmagan > 0);
+        const n = (v) => `<span class="n ${v ? "" : "z"}">${v || "—"}</span>`;
+        const bar = (l) => {
+          const r = Math.max(l.reja || 0, l.plan || 0) || 1;
+          const s = l.sanoq;
+          const q = (v, b) => (v ? `<i class="kp-b-${b}" style="width:${(v / r) * 100}%"></i>` : "");
+          return `<div class="kp-bar">${q(s.joylandi, "joylandi")}${q(s.mijozda, "mijozda")}${q(s.ishda, "montaj")}${q(s.ssenariy, "ssenariy")}${q(s.goya, "goya")}</div>`;
+        };
+        const muam = (l) => {
+          const a = [];
+          if (l.muammo.kechikkan) a.push(`<span class="kp-chip-w">${l.muammo.kechikkan} kechikkan</span>`);
+          if (l.muammo.mijozKun >= 2) a.push(`<span class="kp-chip-w sariq">Mijoz ${l.muammo.mijozKun} kun</span>`);
+          if (l.yoqRollar.length) a.push(`<span class="kp-chip-w">${escHtml(l.yoqRollar.join(", "))} yo'q</span>`);
+          else if (l.muammo.masulsiz) a.push(`<span class="kp-chip-w">Mas'ul yo'q</span>`);
+          if (l.muammo.qaytarilgan) a.push(`<span class="kp-chip-w sariq">${l.muammo.qaytarilgan} qaytarilgan</span>`);
+          return a.join("") || `<span style="color:var(--t4)">—</span>`;
+        };
+        const davrS = (l) => (l.davr.oddiyOy ? "" : `<small>${kpDavrMatn(l.davr)}</small>`);
+        const rows = fL.map((l) => {
+          const open = `kpOchPlan('${escArg(l.slug)}')`;
+          if (l.plan === null) {
+            return `<div class="kp-e1-row" onclick="${open}">
+              <div class="lo">${kpPmark(l, "sm")}<div style="min-width:0"><b>${escHtml(l.label)}</b>${davrS(l)}</div></div>
+              <div class="smm">${l.smm ? kpAv(l.smm) + escHtml(l.smm.ism) : "—"}</div>
+              <div class="plan kam">0 / ${l.reja}</div>
+              <div class="yarat"><span class="kp-chip-w sariq">Plan yozilmagan</span></div>
+              <div class="muam"></div><span class="kp-e1-chev">${ICON.chevronRight}</span></div>`;
+          }
+          return `<div class="kp-e1-row" onclick="${open}">
+            <div class="lo">${kpPmark(l, "sm")}<div style="min-width:0"><b>${escHtml(l.label)}</b>${davrS(l)}</div></div>
+            <div class="smm">${l.smm ? kpAv(l.smm) + escHtml(l.smm.ism) : "—"}</div>
+            <div class="plan ${l.plan < l.reja ? "kam" : ""}">${l.plan} / ${l.reja}</div>
+            ${n(l.sanoq.goya)}${n(l.sanoq.ssenariy)}${n(l.sanoq.ishda + l.sanoq.tekshiruv * 0)}${n(l.sanoq.mijozda)}${n(l.sanoq.joylandi)}
+            <div>${bar(l)}</div>
+            <div class="muam">${muam(l)}</div>
+            <span class="kp-e1-chev">${ICON.chevronRight}</span></div>`;
+        }).join("");
+        const jami = sum((l) => l.reja || 0);
+        const joy = sum((l) => l.sanoq.joylandi);
+        const desk = `<div class="kp-card kp-e1 kp-desk">
+            <div class="kp-e1-row head"><span>Loyiha</span><span>SMM</span><span>Plan</span><span class="n">G'oya</span><span class="n">Ssenariy</span><span class="n">Ishda</span><span class="n">Mijozda</span><span class="n">Joylandi</span><span>Jarayon</span><span>Muammo</span><span></span></div>
+            ${rows || `<div class="kp-empty">Bu filtrga mos loyiha yo'q</div>`}
+            <div class="kp-e1-foot">Jami: <b>${joy}</b> / ${jami} post joylandi</div>
+          </div>`;
+        const mob = `<div class="kp-e1m kp-mob">${fL.map((l) => {
+            const s = l.sanoq;
+            const st = (b, v, nom) => (v ? `<span class="kp-b-${b}"><i class="kp-dot"></i>${nom} ${v}</span>` : "");
+            return `<div class="kp-card kp-e1m-card" onclick="kpOchPlan('${escArg(l.slug)}')">
+              <div class="kp-e1m-top">${kpPmark(l, "sm")}<div style="min-width:0"><b>${escHtml(l.label)}</b><small>${l.smm ? escHtml(l.smm.ism) : "SMM yo'q"}${l.davr.oddiyOy ? "" : " · " + kpDavrMatn(l.davr)}</small></div>
+                <div class="r">${l.plan === null ? `<span class="kp-chip-w sariq">Plan yo'q</span>` : `${s.joylandi}<small style="color:var(--t3)"> / ${l.reja}</small>`}</div></div>
+              ${l.plan === null ? "" : `<div style="margin-top:9px">${bar(l)}</div>
+              <div class="kp-e1m-st">${st("goya", s.goya, "G'oya")}${st("ssenariy", s.ssenariy, "Ssenariy")}${st("montaj", s.ishda, "Ishda")}${st("mijozda", s.mijozda, "Mijozda")}</div>`}
+              ${l.muammo.kechikkan || l.muammo.mijozKun >= 2 || l.yoqRollar.length ? `<div class="muam" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">${muam(l)}</div>` : ""}
+            </div>`;
+          }).join("")}</div>`;
+        return `${alerts ? `<div class="kp-alerts">${alerts}</div>` : ""}${desk}${mob}`;
+      }
+
+      // ── E6: Mening kontentim ───────────────────────────────────────
+      function kpMeningHtml() {
+        const m = kp.mening;
+        if (!m) return kpSkeleton();
+        const yoq = (m.planYoq || []).map((l) =>
+          `<div class="kp-qbanner" style="margin-bottom:10px"><svg ${SVG_ATTRS}>${KPI.warn}</svg><div style="flex:1"><b>${escHtml(l.label)}</b> — bu davr uchun kontent plan yozilmagan.</div><button class="kp-btn" style="height:30px" onclick="kpOchPlan('${escArg(l.slug)}')">Yozish</button></div>`).join("");
+        if (!m.loyihalar.length) return yoq + `<div class="kp-card kp-empty">Hozir sizda kontent ishi yo'q</div>`;
+        return yoq + m.loyihalar.map((l) => {
+          const qator = (p, kel) => {
+            const kech = kpKech(p);
+            const mt = kel ? `${p.bosqichNomi} → sizga` : p.muddat ? (kech ? (p.muammolar.find((x) => x.tur === "kechikdi")?.matn || "") : `Muddat ${kpSana(p.muddat)}`) : "";
+            return `<div class="kp-men-r">
+              ${kpSt(p.bosqich, p.bosqichNomi)}
+              <div class="t" onclick="kpOchPost('${escArg(p.id)}')"><b>${p.nomer}. ${escHtml(p.mavzu || "Mavzusiz")}</b><small>${kpSana(p.sana)} · ${KP_FORMAT[p.format]}${p.qaytarilgan ? " · Tuzatishga qaytarilgan" : ""}</small></div>
+              <span class="m ${kech ? "q" : ""}">${escHtml(mt)}</span>
+              ${!kel && p.keyingiTugma && p.bosqich !== "mijozda" ? `<button class="kp-btn kp-desk" onclick="kpOtkazOyna('${escArg(p.id)}')">${escHtml(p.keyingiTugma)}</button>` : ""}
+            </div>`;
+          };
+          return `<div class="kp-men-g"><h4>${kpPmark(l, "sm")}${escHtml(l.label)}<button class="kp-link kp-sbadge" onclick="kpOchPlan('${escArg(l.slug)}')">Planni ochish</button></h4>
+            <div class="kp-card">${l.sizda.map((p) => qator(p, false)).join("")}${l.kelayapti.length ? `<div class="kp-men-r" style="font-size:11.5px;color:var(--t3);background:var(--surf2)">Sizga kelayapti</div>${l.kelayapti.map((p) => qator(p, true)).join("")}` : ""}</div></div>`;
+        }).join("");
+      }
+
+      // ── E2: Loyiha plani ───────────────────────────────────────────
+      function kpOchPlan(slug, davr) {
+        if (activeTab !== "kontent") showTab("kontent");
+        kp.sahifa = "plan";
+        kp.slug = slug;
+        kp.davr = davr || null;
+        kp.plan = null;
+        kp.tab = "plan";
+        kp.planFiltr = "hammasi";
+        kp.q = "";
+        if (!kpDesk()) {
+          document.getElementById("bottom-nav").style.display = "none";
+          if (!pageBackStack.includes(kpYopPlan)) {
+            pageBackStack.push(kpYopPlan);
+            pageSyncBack();
+          }
+        }
+        kpYuklaPlan();
+      }
+      function kpYopPlan() {
+        const i = pageBackStack.indexOf(kpYopPlan);
+        if (i !== -1) {
+          pageBackStack.splice(i, 1);
+          pageSyncBack();
+        }
+        document.getElementById("bottom-nav").style.display = "";
+        kp.sahifa = "umumiy";
+        kp.plan = null;
+        kpYuklaUmumiy();
+        kpRenderUmumiy();
+      }
+      async function kpYuklaPlan() {
+        if (!kp.plan) kpEkranHtml(`<div class="kp-page" style="padding-top:20px">${kpSkeleton()}</div>`);
+        try {
+          kp.plan = await kpApi(`/api/kontent/plan/${encodeURIComponent(kp.slug)}${kp.davr ? `?davr=${kp.davr}` : ""}`);
+          kp.davr = kp.plan.davr.start;
+          kp.xato = null;
+        } catch (e) {
+          kp.xato = e.message;
+          if (!kp.plan) return kpEkranHtml(`<div class="kp-page" style="padding-top:20px">${d4ErrHtml("kpYuklaPlan()", e.message)}</div>`);
+        }
+        if (kp.sahifa === "plan") kpRenderPlan();
+      }
+      function kpHisobla(postlar) {
+        const s = {};
+        postlar.filter((p) => !p.bekor).forEach((p) => (s[p.bosqich] = (s[p.bosqich] || 0) + 1));
+        return s;
+      }
+      function kpFiltrlangan() {
+        const P = kp.plan.postlar;
+        const q = kp.q.trim().toLowerCase();
+        return P.filter((p) => {
+          if (q && !`${p.mavzu} ${p.tavsif || ""} ${p.rubrika || ""}`.toLowerCase().includes(q)) return false;
+          if (kp.planFiltr === "muammoli") return !p.bekor && p.muammolar.some((m) => m.tur !== "bugun");
+          if (kp.planFiltr === "menga") return p.masul && p.masul.username === kp.plan.men && p.bosqich !== "joylandi";
+          return true;
+        });
+      }
+      function kpRenderPlan() {
+        const d = kp.plan;
+        if (!d) return;
+        const L = d.loyiha;
+        const faol = d.postlar.filter((p) => !p.bekor);
+        const kam = faol.length < d.reja.post;
+        const crumb = `<div class="kp-crumb kp-desk"><button onclick="kpYopPlan()">Kontent</button> / ${escHtml(L.label)}</div>`;
+        const t = d.huquq.tahrir;
+        const act = `<div class="kp-ph-act">
+            ${t ? `<button class="kp-btn" onclick="kpNotionOyna()" title="Notion'dan yuklash">${kpI(KPI.upload)}<span class="t">Notion'dan yuklash</span></button>` : ""}
+            <button class="kp-btn" onclick="kpExcel()" title="Excel'ga yuklab olish">${kpI(KPI.dl)}<span class="t">Excel'ga yuklab olish</span></button>
+            ${t ? `<button class="kp-btn blue" onclick="kpYangiPost()">${kpI(KPI.plus)}<span class="t">Post qo'shish</span></button>` : ""}
+          </div>`;
+        const hdr = `<div class="kp-page" style="padding-bottom:0;padding-top:calc(14px + var(--tg-safe-top, 0px))">
+            ${crumb}
+            <div class="kp-ph">
+              <div class="kp-ph-t">${kpPmark(L)}<h1>${escHtml(L.label)} · Kontent plan</h1></div>
+              ${act}
+            </div>
+            <div class="kp-davr">
+              <button ${d.davr.oldingi ? "" : "disabled"} onclick="kpOchPlan('${escArg(kp.slug)}','${d.davr.oldingi || ""}')" aria-label="Oldingi davr"><svg ${SVG_ATTRS}>${KPI.left}</svg></button>
+              <span>${kpDavrMatn(d.davr)}${d.davr.joriy ? "" : d.davr.start > kpBugunISO() ? " · keyingi" : " · o'tgan"}</span>
+              <button ${d.davr.keyingi ? "" : "disabled"} onclick="kpOchPlan('${escArg(kp.slug)}','${d.davr.keyingi || ""}')" aria-label="Keyingi davr"><svg ${SVG_ATTRS}>${KPI.right}</svg></button>
+            </div>
+            <div class="kp-tabs">
+              <button onclick="kpTabHolat()">Holat</button>
+              <button class="${kp.tab === "plan" ? "on" : ""}" onclick="kp.tab='plan';kpRenderPlan()">Kontent plan</button>
+              <button class="${kp.tab === "jamoa" ? "on" : ""}" onclick="kp.tab='jamoa';kpRenderPlan()">Jamoa</button>
+              <button onclick="openProjectHistorySheet('${escArg(L.slug)}','${escArg(L.label)}')">Davrlar</button>
+            </div>
+          </div>`;
+        if (kp.tab === "jamoa") return kpEkranHtml(hdr + `<div class="kp-page" style="padding-top:0">${kpJamoaHtml()}</div>`);
+        const s = kpHisobla(d.postlar);
+        const leg = ["goya", "ssenariy", "ishda", "mijozda", "joylandi"].map((b) => {
+          const v = b === "ishda" ? (s.syomka || 0) + (s.montaj || 0) + (s.dizayn || 0) + (s.tekshiruv || 0) : s[b] || 0;
+          const kl = b === "ishda" ? "montaj" : b;
+          return `<span class="kp-b-${kl}"><i class="kp-dot"></i>${b === "ishda" ? "Ishda" : KP_BOSQICH[b].nom} <b>${v}</b></span>`;
+        }).join("");
+        const tartib = ["joylandi", "mijozda", "tekshiruv", "montaj", "dizayn", "syomka", "ssenariy", "goya"];
+        const bloklar = [];
+        tartib.forEach((b) => faol.filter((p) => p.bosqich === b).forEach(() => bloklar.push(`<i class="kp-b-${b}" style="flex:1"></i>`)));
+        for (let i = faol.length; i < d.reja.post; i++) bloklar.push(`<i class="bo" style="flex:1"></i>`);
+        const holat = `<div class="kp-card kp-holat">
+            <div class="kp-holat-t"><b class="${kam ? "kam" : ""}">Planda ${faol.length} / rejada ${d.reja.post}</b>
+              ${kam ? `<span class="kp-warn sariq"><svg ${SVG_ATTRS}>${KPI.warn}</svg>${d.reja.post - faol.length} ta post yozilmagan</span>` : faol.length > d.reja.post ? `<span class="kp-warn kok">+${faol.length - d.reja.post} rejadan ortiq</span>` : ""}
+              <div class="kp-leg">${leg}</div></div>
+            <div class="kp-bar tall">${bloklar.join("")}</div>
+          </div>`;
+        const pl = d.plan || { oyRejasi: {}, rubrikalar: [], nimalar: [] };
+        const body = `<div class="kp-page" style="padding-top:0">
+            ${!d.davr.ochilgan ? `<div class="kp-qbanner" style="margin-bottom:12px;background:var(--nav-act-bg);color:var(--brand)"><svg ${SVG_ATTRS}>${KPI.warn}</svg><div>Bu davr hali boshlanmagan — planni oldindan yozib qo'ysangiz bo'ladi. Joylangan postlar davr ochilganda trekerga yoziladi.</div></div>` : ""}
+            ${holat}
+            ${kpOyRejasiHtml(pl, t)}
+            <div class="kp-3b" style="margin-bottom:12px">${kpRubrikaHtml(pl, t)}${kpNimalarHtml(pl, t)}</div>
+            ${kpToolbarHtml()}
+            <div id="kp-korinish">${kpKorinishHtml()}</div>
+          </div>`;
+        kpEkranHtml(hdr + body);
+        if (kp.korinish === "jadval" && kpDesk()) kpJadvalUlash();
+      }
+      function kpTabHolat() {
+        if (projects.some((p) => p.id === kp.slug)) openTracker(kp.slug);
+        else showToast("Loyiha topilmadi");
+      }
+      function kpJamoaHtml() {
+        const J = kp.plan.jamoa;
+        const ROL = { smm: "SMM", mobilograf: "Mobilograf", montajchi: "Montajchi", dizayner: "Dizayner", kopirayter: "Kopirayter", boshqa: "Boshqa" };
+        if (!J.length) return `<div class="kp-card kp-empty">Loyihaga xodim biriktirilmagan. Boshqaruv → Ruxsatlar bo'limida qo'shing.</div>`;
+        return `<div class="kp-card">${J.map((a) => `<div class="kp-men-r">${kpAv(a, "lg")}<div class="t"><b>${escHtml(a.toliqIsm)}</b><small>@${escHtml(a.username)}</small></div><span class="kp-tag">${ROL[a.rol] || escHtml(a.rol || "")}</span></div>`).join("")}</div>
+          <div class="kp-pastehint">Bosqich egalari shu jamoadan olinadi (Ruxsatlar). Bitta post uchun boshqa odamni post kartasida «Almashtirish» bilan tanlang.</div>`;
+      }
+      function kpBlok(id, sarlavha, sub, ichi, qoshimcha = "") {
+        const yopiq = kp.bloklar[id] ?? id !== "oy";
+        return `<div class="kp-card kp-blok ${yopiq ? "yopiq" : ""}" id="kp-blok-${id}">
+          <div class="kp-blok-h" onclick="kpBlokAlm('${id}')"><h2>${sarlavha}</h2>${qoshimcha}<span class="chev">${ICON.chevronDown}</span></div>
+          ${yopiq && sub ? `<div class="kp-blok-s">${sub}</div>` : ""}
+          <div class="kp-blok-b">${ichi}</div></div>`;
+      }
+      function kpBlokAlm(id) {
+        const el = document.getElementById("kp-blok-" + id);
+        const yopiq = !el.classList.contains("yopiq");
+        kp.bloklar[id] = yopiq;
+        localStorage.setItem("kp_bloklar", JSON.stringify(kp.bloklar));
+        kpRenderPlan();
+      }
+      const KP_OY = [["vazifa", "Vazifa"], ["taklif", "Asosiy taklif"], ["hajm", "Hajm"], ["ritm", "Ritm"], ["mijozdan", "Mijozdan kerak"]];
+      function kpOyRejasiHtml(pl, t) {
+        const o = pl.oyRejasi || {};
+        const ichi = `<div class="kp-oy">${KP_OY.map(([k, l]) => `<div class="l">${l}</div><div class="v ${o[k] ? "" : "bo"} ${t ? "kp-edit" : ""}" ${t ? `onclick="kpOyTahrir(this,'${k}')"` : ""}>${o[k] ? escHtml(o[k]) : t ? "Yozing…" : "—"}</div>`).join("")}</div>`;
+        const sub = escHtml(o.vazifa || "") || (t ? "Oy rejasini yozing: vazifa, taklif, hajm, ritm" : "");
+        return kpBlok("oy", "Oy rejasi", sub, ichi);
+      }
+      function kpOyTahrir(el, k) {
+        if (el.querySelector("textarea")) return;
+        const o = kp.plan.plan?.oyRejasi || {};
+        el.innerHTML = `<textarea class="kp-ta" rows="2">${escHtml(o[k] || "")}</textarea>`;
+        const ta = el.querySelector("textarea");
+        ta.focus();
+        ta.onkeydown = (e) => {
+          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ta.blur(); }
+          if (e.key === "Escape") { ta.value = o[k] || ""; ta.blur(); }
+        };
+        ta.onblur = () => {
+          const v = ta.value.trim();
+          if (v === (o[k] || "")) return kpRenderPlan();
+          kpPlanSaqla({ oyRejasi: { ...o, [k]: v } });
+        };
+      }
+      async function kpPlanSaqla(qism) {
+        try {
+          const d = await kpApi(`/api/kontent/plan/${encodeURIComponent(kp.slug)}`, { method: "PUT", body: { davr: kp.davr, ...qism } });
+          kp.plan.plan = d.plan;
+          showToast("Saqlandi");
+        } catch (e) {
+          showToast(e.message);
+        }
+        kpRenderPlan();
+      }
+      function kpRubrikaSoni(nom) {
+        return kp.plan.postlar.filter((p) => !p.bekor && p.rubrika === nom).length;
+      }
+      function kpRubrikaHtml(pl, t) {
+        const R = pl.rubrikalar || [];
+        const ichi = R.length
+          ? `<div class="kp-rubs">${R.map((r, i) => `<div><div class="top"><span class="kp-tag kp-rub">${escHtml(r.nom)}</span><small>${kpRubrikaSoni(r.nom)} ta post</small>${t ? `<button class="kp-link" style="margin-left:auto" onclick="kpRubrikaOyna(${i})">Tahrir</button>` : ""}</div>${escHtml(r.izoh || "")}</div>`).join("")}</div>`
+          : `<div style="font-size:12.5px;color:var(--t3)">Rubrika yo'q</div>`;
+        const sub = R.map((r) => `${escHtml(r.nom)} ${kpRubrikaSoni(r.nom)}`).join(" · ");
+        return kpBlok("rub", "Rubrikalar", sub, ichi, t ? `<button class="kp-link" onclick="event.stopPropagation();kpRubrikaOyna(-1)">+ Rubrika</button>` : "");
+      }
+      function kpNimalarHtml(pl, t) {
+        const N = pl.nimalar || [];
+        const ichi = `<div class="kp-nim">${N.map((x, i) => `<div><b>${escHtml(x.nom)}</b><span>${escHtml(x.izoh || "")}</span>${t ? ` <button class="kp-link" onclick="kpNimaOyna(${i})">Tahrir</button>` : ""}</div>`).join("") || `<div style="font-size:12.5px;color:var(--t3)">Hali yozilmagan</div>`}</div>`;
+        return kpBlok("nim", "Kontent orqali nimalar olib chiqamiz", N.map((x) => escHtml(x.nom)).join(" · "), ichi, t ? `<button class="kp-link" onclick="event.stopPropagation();kpNimaOyna(-1)">+ Qo'shish</button>` : "");
+      }
+      function kpRubrikaOyna(i) { kpNomIzohOyna("rubrikalar", i, i < 0 ? "Yangi rubrika" : "Rubrika", "Masalan: Sotuv"); }
+      function kpNimaOyna(i) { kpNomIzohOyna("nimalar", i, "Kontent orqali nima olib chiqamiz", "Masalan: Og'riq"); }
+      function kpNomIzohOyna(kalit, i, sarlavha, ph) {
+        const R = [...(kp.plan.plan?.[kalit] || [])];
+        const x = i >= 0 ? R[i] : { nom: "", izoh: "" };
+        const m = kpModal(sarlavha, `
+          <label class="l">Nomi</label><input type="text" id="kp-ni-nom" value="${escHtml(x.nom)}" placeholder="${ph}" maxlength="60">
+          <label class="l">Izoh</label><textarea id="kp-ni-izoh" placeholder="Qisqacha">${escHtml(x.izoh || "")}</textarea>
+          <div class="kp-modal-f">${i >= 0 ? `<button class="kp-btn danger" id="kp-ni-del">O'chirish</button>` : `<button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button>`}<button class="kp-btn blue" id="kp-ni-ok">Saqlash</button></div>`);
+        m.querySelector("#kp-ni-nom").focus();
+        m.querySelector("#kp-ni-ok").onclick = () => {
+          const nom = m.querySelector("#kp-ni-nom").value.trim();
+          if (!nom) return showToast("Nomini yozing");
+          const y = { nom, izoh: m.querySelector("#kp-ni-izoh").value.trim() };
+          if (i >= 0) R[i] = y;
+          else R.push(y);
+          m.remove();
+          kpPlanSaqla({ [kalit]: R });
+        };
+        const del = m.querySelector("#kp-ni-del");
+        if (del) del.onclick = () => { R.splice(i, 1); m.remove(); kpPlanSaqla({ [kalit]: R }); };
+      }
+      function kpToolbarHtml() {
+        const P = kp.plan.postlar;
+        const muam = P.filter((p) => !p.bekor && p.muammolar.some((m) => m.tur !== "bugun")).length;
+        const menga = P.filter((p) => p.masul && p.masul.username === kp.plan.men && p.bosqich !== "joylandi").length;
+        const v = (k, l) => `<button class="${kp.korinish === k ? "on" : ""}" onclick="kpKorinish('${k}')">${l}</button>`;
+        const f = (k, l, n) => `<button class="kp-pill ${kp.planFiltr === k ? "on" : ""}" onclick="kp.planFiltr='${k}';kpQaytaChiz()">${l} <b>${n}</b></button>`;
+        return `<div class="kp-tool">
+            <div class="kp-seg">${v("jadval", kpDesk() ? "Jadval" : "Ro'yxat")}${v("doska", "Doska")}${v("kalendar", "Kalendar")}</div>
+            ${f("hammasi", "Hammasi", P.length)}${f("muammoli", "Muammoli", muam)}${f("menga", "Menga", menga)}
+            <span class="sp"></span>
+            <label class="kp-search"><svg ${SVG_ATTRS}><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Mavzu qidirish" value="${escHtml(kp.q)}" oninput="kp.q=this.value;kpQaytaChiz(true)"></label>
+            ${kp.korinish === "jadval" ? `<button class="kp-btn kp-desk" onclick="kpSozlashMenu(this)">${kpI(KPI.sozla)}Sozlash</button>` : ""}
+          </div>`;
+      }
+      function kpKorinish(k) {
+        kp.korinish = k;
+        localStorage.setItem("kp_korinish", k);
+        kpRenderPlan();
+      }
+      function kpQaytaChiz(qidiruv) {
+        if (!qidiruv) return kpRenderPlan();
+        const el = document.getElementById("kp-korinish");
+        if (el) el.innerHTML = kpKorinishHtml();
+        if (kp.korinish === "jadval" && kpDesk()) kpJadvalUlash();
+      }
+      function kpKorinishHtml() {
+        if (kp.korinish === "doska") return kpDoskaHtml();
+        if (kp.korinish === "kalendar") return kpKalendarHtml();
+        return kpDesk() ? kpJadvalHtml() : kpRoyxatHtml();
+      }
+
+      // ── Jadval (Notion'dagidek, kompyuter) ─────────────────────────
+      // Ustun sozlamasi (yashirish, tartib, kenglik, qator balandligi) —
+      // har odamning o'zida, shu qurilmada (dizayn: "Sozlash" bo'limi).
+      const KP_USTUN = [
+        { k: "nomer", nom: "№", min: 40, w: 44, ico: KPI.hash },
+        { k: "sana", nom: "Sana", min: 72, w: 84, ico: KPI.cal },
+        { k: "bosqich", nom: "Bosqich", min: 110, w: 124, ico: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+        { k: "mavzu", nom: "Mavzu", min: 200, w: 300, ico: KPI.txt },
+        { k: "format", nom: "Format", min: 96, w: 104, ico: KPI.film },
+        { k: "rubrika", nom: "Rubrika", min: 100, w: 112, ico: KPI.tag },
+        { k: "goya", nom: "G'oya", min: 64, w: 70, ico: KPI.link },
+        { k: "tavsif", nom: "Tavsif", min: 160, w: 240, ico: KPI.txt },
+        { k: "kimda", nom: "Kimda", min: 64, w: 70, ico: KPI.user },
+      ];
+      function kpSozlama() {
+        let s = {};
+        try { s = JSON.parse(localStorage.getItem("kp_ustun") || "{}"); } catch (e) {}
+        const tartib = (s.tartib || []).filter((k) => KP_USTUN.some((u) => u.k === k));
+        KP_USTUN.forEach((u) => !tartib.includes(u.k) && tartib.push(u.k));
+        return { tartib, yashir: s.yashir || [], kenglik: s.kenglik || {}, zichlik: s.zichlik || "orta" };
+      }
+      function kpSozlamaYoz(s) {
+        localStorage.setItem("kp_ustun", JSON.stringify(s));
+      }
+      function kpJadvalHtml() {
+        const S = kpSozlama();
+        const cols = S.tartib.filter((k) => !S.yashir.includes(k)).map((k) => KP_USTUN.find((u) => u.k === k));
+        const P = kpFiltrlangan();
+        const t = kp.plan.huquq.tahrir;
+        const th = cols.map((c) => `<th style="width:${Math.max(c.min, S.kenglik[c.k] || c.w)}px" data-k="${c.k}">${kpI(c.ico)}${c.nom}<span class="rs" data-rs="${c.k}"></span></th>`).join("");
+        const td = (p, c) => {
+          const ed = t && ["sana", "mavzu", "format", "rubrika", "goya", "tavsif"].includes(c.k) && p.bosqich !== "joylandi" || (t && c.k === "tavsif");
+          const a = `data-id="${p.id}" data-k="${c.k}" class="${ed ? "ed" : ""} ${c.k === "nomer" ? "num" : ""} ${c.k === "mavzu" ? "mavzu-td" : ""}"`;
+          switch (c.k) {
+            case "nomer": return `<td ${a}>${p.nomer}</td>`;
+            case "sana": return `<td ${a}><span class="cl">${p.sana ? kpSana(p.sana) : "—"}</span></td>`;
+            case "bosqich": return `<td ${a}>${p.bekor ? kpSt("bekor", "Bekor") : kpSt(p.bosqich, p.bosqichNomi)}</td>`;
+            case "mavzu": {
+              const m = p.bekor ? null : p.muammolar.find((x) => x.tur !== "masulsiz" || !p.muammolar.some((y) => y.tur === "kechikdi")) || null;
+              return `<td ${a}><div class="cl mv"><b>${escHtml(p.mavzu || "Mavzusiz")}</b>${m ? kpMuammoHtml(m) : p.bosqich === "syomka" && p.syomkaVaqt ? `<span class="kp-warn kok" style="color:var(--ink)">Syomka ${escHtml(p.syomkaVaqt)}</span>` : ""}</div></td>`;
+            }
+            case "format": return `<td ${a}><span class="kp-tag">${KP_FORMAT[p.format]}</span></td>`;
+            case "rubrika": return `<td ${a}>${p.rubrika ? `<span class="kp-tag kp-rub">${escHtml(p.rubrika)}</span>` : ""}</td>`;
+            case "goya": return `<td ${a}>${p.goyaHavola ? `<a class="gl" href="${escHtml(p.goyaHavola)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><svg ${SVG_ATTRS}>${KPI.link}</svg></a>` : ""}</td>`;
+            case "tavsif": return `<td ${a}><span class="cl tv">${escHtml(p.tavsif || "")}</span></td>`;
+            case "kimda": return `<td ${a}>${p.bosqich === "joylandi" || p.bekor ? "" : kpAv(p.masul)}</td>`;
+          }
+          return "<td></td>";
+        };
+        const rows = P.map((p) => `<tr class="${p.bekor ? "bekor" : ""} ${kpKech(p) ? "kech" : ""}">${cols.map((c) => td(p, c)).join("")}</tr>`).join("");
+        const bo = !kp.plan.postlar.length
+          ? `<tr><td colspan="${cols.length}" style="height:auto"><div class="kp-empty">Plan bo'sh. ${t ? "Postlarni «+ Yangi» bilan qo'shing, Notion'dan yuklang yoki Excel/Notion'dan nusxalab shu yerga joylang (Ctrl+V)." : ""}</div></td></tr>`
+          : !P.length ? `<tr><td colspan="${cols.length}" style="height:auto"><div class="kp-empty">Mos post yo'q</div></td></tr>` : "";
+        return `<div class="kp-card kp-tbl-w"><table class="kp-tbl d-${S.zichlik}" id="kp-tbl" tabindex="0"><thead><tr>${th}</tr></thead><tbody>${rows}${bo}
+          ${t ? `<tr class="yangi"><td colspan="${cols.length}" onclick="kpYangiPost()">+ Yangi</td></tr>` : ""}</tbody></table></div>
+          ${t ? `<div class="kp-pastehint">Maslahat: Notion yoki Excel'dan qatorlarni nusxalab, jadvalni bosib Ctrl+V qiling — postlar qo'shiladi. Katakni bosib tahrirlang, Enter — saqlash, Tab — keyingi katak.</div>` : ""}`;
+      }
+      let kpSel = null;
+      function kpJadvalUlash() {
+        const tbl = document.getElementById("kp-tbl");
+        if (!tbl) return;
+        tbl.onclick = (e) => {
+          const td = e.target.closest("td[data-id]");
+          if (!td) return;
+          const p = kp.plan.postlar.find((x) => x.id === td.dataset.id);
+          if (!p) return;
+          if (!td.classList.contains("ed") || ["bosqich", "kimda", "nomer", "mavzu"].includes(td.dataset.k) && !(td.dataset.k === "mavzu" && kpSel === td)) {
+            if (td.dataset.k === "mavzu" && td.classList.contains("ed")) {
+              kpTanla(td);
+              return kpOchPost(p.id);
+            }
+            return kpOchPost(p.id);
+          }
+          if (kpSel === td) return kpTahrirKatak(td, p);
+          kpTanla(td);
+        };
+        tbl.ondblclick = (e) => {
+          const td = e.target.closest("td.ed");
+          if (!td) return;
+          const p = kp.plan.postlar.find((x) => x.id === td.dataset.id);
+          if (p) kpTahrirKatak(td, p);
+        };
+        tbl.onkeydown = (e) => {
+          if (!kpSel || document.activeElement?.classList?.contains("kp-ci")) return;
+          if (e.key === "Enter") {
+            e.preventDefault();
+            const p = kp.plan.postlar.find((x) => x.id === kpSel.dataset.id);
+            if (p && kpSel.classList.contains("ed")) kpTahrirKatak(kpSel, p);
+          } else if (["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Tab"].includes(e.key)) {
+            e.preventDefault();
+            kpSiljit(e.key === "Tab" ? (e.shiftKey ? "ArrowLeft" : "ArrowRight") : e.key);
+          }
+        };
+        tbl.onpaste = (e) => {
+          if (!kp.plan.huquq.tahrir || document.activeElement?.classList?.contains("kp-ci")) return;
+          const txt = e.clipboardData?.getData("text/plain") || "";
+          if (!txt.includes("\t") && !txt.includes("\n")) return;
+          e.preventDefault();
+          kpJoylash(txt);
+        };
+        tbl.querySelectorAll(".rs").forEach((h) => {
+          h.onmousedown = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const th = h.parentElement;
+            const k = h.dataset.rs;
+            const u = KP_USTUN.find((x) => x.k === k);
+            const x0 = e.clientX;
+            const w0 = th.offsetWidth;
+            h.classList.add("on");
+            const mv = (ev) => (th.style.width = Math.max(u.min, w0 + ev.clientX - x0) + "px");
+            const up = () => {
+              document.removeEventListener("mousemove", mv);
+              document.removeEventListener("mouseup", up);
+              h.classList.remove("on");
+              const S = kpSozlama();
+              S.kenglik[k] = parseInt(th.style.width, 10);
+              kpSozlamaYoz(S);
+            };
+            document.addEventListener("mousemove", mv);
+            document.addEventListener("mouseup", up);
+          };
+        });
+      }
+      function kpTanla(td) {
+        document.querySelectorAll("#kp-tbl td.sel").forEach((x) => x.classList.remove("sel"));
+        kpSel = td;
+        if (td) {
+          td.classList.add("sel");
+          document.getElementById("kp-tbl")?.focus({ preventScroll: true });
+        }
+      }
+      function kpSiljit(key) {
+        const tr = kpSel.parentElement;
+        const tds = [...tr.children];
+        const i = tds.indexOf(kpSel);
+        let n = null;
+        if (key === "ArrowRight") n = tds[i + 1] || tr.nextElementSibling?.children[0];
+        if (key === "ArrowLeft") n = tds[i - 1] || tr.previousElementSibling?.lastElementChild;
+        if (key === "ArrowDown") n = tr.nextElementSibling?.children[i];
+        if (key === "ArrowUp") n = tr.previousElementSibling?.children[i];
+        if (n && n.dataset.id) kpTanla(n);
+      }
+      function kpTahrirKatak(td, p) {
+        const k = td.dataset.k;
+        if (k === "format") return kpDropdown(td, Object.entries(KP_FORMAT).map(([v, l]) => ({ v, l, on: p.format === v })), (v) => kpPostYangila(p.id, { format: v }));
+        if (k === "rubrika") {
+          const R = (kp.plan.plan?.rubrikalar || []).map((r) => r.nom);
+          return kpDropdown(td, R.map((r) => ({ v: r, l: `<span class="kp-tag kp-rub">${escHtml(r)}</span>`, on: p.rubrika === r })), (v) => kpPostYangila(p.id, { rubrika: v }), {
+            qidiruv: "Tanlang yoki yangisini yozing",
+            yangi: (v) => kpPostYangila(p.id, { rubrika: v }),
+            tozala: p.rubrika ? () => kpPostYangila(p.id, { rubrika: null }) : null,
+          });
+        }
+        const qiymat = k === "sana" ? p.sana || "" : k === "goya" ? p.goyaHavola || "" : k === "mavzu" ? p.mavzu || "" : p.tavsif || "";
+        const type = k === "sana" ? "date" : "text";
+        td.innerHTML = `<input class="kp-ci" type="${type}" value="${escHtml(qiymat)}" ${k === "goya" ? 'placeholder="https://…"' : ""}>`;
+        const inp = td.querySelector("input");
+        inp.focus();
+        if (type === "text") inp.select();
+        let tugadi = false;
+        const saqla = (keyingi) => {
+          if (tugadi) return;
+          tugadi = true;
+          const v = inp.value.trim();
+          const kalit = k === "goya" ? "goyaHavola" : k;
+          if (v !== qiymat) {
+            if (k === "mavzu" && !v) return kpRenderJoyi();
+            kpPostYangila(p.id, { [kalit]: v || null }, keyingi);
+          } else {
+            kpRenderJoyi();
+            if (keyingi) setTimeout(() => kpTanlaById(p.id, k, keyingi), 0);
+          }
+        };
+        inp.onkeydown = (e) => {
+          if (e.key === "Enter") { e.preventDefault(); saqla("ArrowDown"); }
+          else if (e.key === "Tab") { e.preventDefault(); saqla(e.shiftKey ? "ArrowLeft" : "ArrowRight"); }
+          else if (e.key === "Escape") { tugadi = true; kpRenderJoyi(); }
+        };
+        inp.onblur = () => saqla(null);
+      }
+      function kpTanlaById(id, k, siljit) {
+        const td = document.querySelector(`#kp-tbl td[data-id="${id}"][data-k="${k}"]`);
+        if (!td) return;
+        kpTanla(td);
+        if (siljit) kpSiljit(siljit);
+      }
+      function kpRenderJoyi() {
+        const el = document.getElementById("kp-korinish");
+        if (!el) return;
+        el.innerHTML = kpKorinishHtml();
+        if (kp.korinish === "jadval" && kpDesk()) kpJadvalUlash();
+      }
+      async function kpPostYangila(id, ozgarish, siljit) {
+        try {
+          const d = await kpApi(`/api/kontent/postlar/${id}`, { method: "PATCH", body: ozgarish });
+          kpPostAlmashtir(d.post);
+          if (ozgarish.rubrika && kp.plan?.plan && !(kp.plan.plan.rubrikalar || []).some((r) => r.nom === ozgarish.rubrika)) {
+            kp.plan.plan.rubrikalar = [...(kp.plan.plan.rubrikalar || []), { nom: ozgarish.rubrika, izoh: "" }];
+          }
+          if (kp.sahifa === "plan" && ("format" in ozgarish || "rubrika" in ozgarish || "sana" in ozgarish)) kpRenderPlan();
+          else kpRenderJoyi();
+          if (siljit) setTimeout(() => kpTanlaById(id, Object.keys(ozgarish)[0] === "goyaHavola" ? "goya" : Object.keys(ozgarish)[0], siljit), 0);
+          return d.post;
+        } catch (e) {
+          showToast(e.message);
+          kpRenderJoyi();
+        }
+      }
+      function kpPostAlmashtir(post) {
+        if (!kp.plan) return;
+        const i = kp.plan.postlar.findIndex((x) => x.id === post.id);
+        if (i !== -1) kp.plan.postlar[i] = { ...kp.plan.postlar[i], ...post };
+      }
+      // Excel/Notion'dan nusxalangan qatorlar: ustun tartibi — jadvaldagi
+      // ko'rinadigan ustunlar tartibi (№ va Bosqich, Kimda o'tkazib yuboriladi).
+      // Sarlavha qatori bo'lsa (Mavzu/Sana so'zi), u nomlar bo'yicha moslanadi.
+      async function kpJoylash(txt) {
+        const qatorlar = txt.replace(/\r/g, "").split("\n").filter((q) => q.trim()).map((q) => q.split("\t"));
+        if (!qatorlar.length) return;
+        const S = kpSozlama();
+        let tartib = S.tartib.filter((k) => !S.yashir.includes(k));
+        const sar = qatorlar[0].map((x) => x.trim().toLowerCase());
+        const nomdan = { "№": "nomer", sana: "sana", date: "sana", bosqich: "bosqich", mavzu: "mavzu", name: "mavzu", nomi: "mavzu", format: "format", rubrika: "rubrika", "g'oya": "goya", goya: "goya", tavsif: "tavsif", izoh: "tavsif", kimda: "kimda" };
+        if (sar.some((x) => nomdan[x] === "mavzu" || nomdan[x] === "sana")) {
+          tartib = sar.map((x) => nomdan[x] || null);
+          qatorlar.shift();
+        } else if (qatorlar[0].length === 1) tartib = ["mavzu"];
+        const postlar = qatorlar.map((q) => {
+          const o = {};
+          tartib.forEach((k, i) => {
+            const v = (q[i] || "").trim();
+            if (!k || !v || ["nomer", "bosqich", "kimda"].includes(k)) return;
+            o[k === "goya" ? "goyaHavola" : k] = v;
+          });
+          return o;
+        }).filter((o) => o.mavzu);
+        if (!postlar.length) return showToast("Nusxada mavzu topilmadi");
+        kpTasdiq(`${postlar.length} ta post qo'shilsinmi?`, `Nusxalangan qatorlar planga qo'shiladi. Ustunlar: ${tartib.filter(Boolean).map((k) => KP_USTUN.find((u) => u.k === k)?.nom).filter(Boolean).join(", ")}.`, "Qo'shish", async () => {
+          try {
+            await kpApi(`/api/kontent/plan/${encodeURIComponent(kp.slug)}/postlar`, { method: "POST", body: { davr: kp.davr, postlar, rejim: "qoshish", xatoBilan: true } });
+            showToast(`${postlar.length} ta post qo'shildi`);
+            kpYuklaPlan();
+          } catch (e) {
+            showToast(e.data?.xatolar?.length ? `${e.data.xatolar.length} ta qatorda xato: ${e.data.xatolar[0].matn || e.message}` : e.message);
+          }
+        });
+      }
+      function kpSozlashMenu(btn) {
+        const S = kpSozlama();
+        const html = () => {
+          const S2 = kpSozlama();
+          return `<div class="h">Ustunlar</div>${S2.tartib.map((k, i) => {
+            const u = KP_USTUN.find((x) => x.k === k);
+            const majburiy = k === "mavzu";
+            return `<button data-k="${k}" ${majburiy ? 'style="cursor:default"' : ""}>${kpI(u.ico)}${u.nom}
+              <span style="margin-left:auto;display:flex;gap:2px">${i ? `<span data-up="${k}" style="padding:0 4px;color:var(--t3)">↑</span>` : ""}${i < S2.tartib.length - 1 ? `<span data-dn="${k}" style="padding:0 4px;color:var(--t3)">↓</span>` : ""}</span>
+              ${majburiy ? `<span class="sw on" style="opacity:.4"></span>` : `<span class="sw ${S2.yashir.includes(k) ? "" : "on"}"></span>`}</button>`;
+          }).join("")}<hr><div class="h">Qator balandligi</div>
+            ${[["ixcham", "Ixcham"], ["orta", "O'rtacha — tavsif 2 qator"], ["keng", "Keng — to'liq matn"]].map(([v, l]) => `<button data-z="${v}">${l}${S2.zichlik === v ? `<span class="ok">${ICON.check}</span>` : ""}</button>`).join("")}
+            <hr><button data-reset="1" style="color:var(--t2)">Asl holatiga qaytarish</button>`;
+        };
+        const dd = kpDropdownQur(btn, html());
+        dd.onclick = (e) => {
+          e.stopPropagation();
+          const S2 = kpSozlama();
+          const up = e.target.closest("[data-up]")?.dataset.up;
+          const dn = e.target.closest("[data-dn]")?.dataset.dn;
+          const z = e.target.closest("[data-z]")?.dataset.z;
+          const b = e.target.closest("button[data-k]")?.dataset.k;
+          if (e.target.closest("[data-reset]")) localStorage.removeItem("kp_ustun");
+          else if (up || dn) {
+            const k = up || dn;
+            const i = S2.tartib.indexOf(k);
+            const j = up ? i - 1 : i + 1;
+            [S2.tartib[i], S2.tartib[j]] = [S2.tartib[j], S2.tartib[i]];
+            kpSozlamaYoz(S2);
+          } else if (z) {
+            S2.zichlik = z;
+            kpSozlamaYoz(S2);
+          } else if (b && b !== "mavzu") {
+            S2.yashir = S2.yashir.includes(b) ? S2.yashir.filter((x) => x !== b) : [...S2.yashir, b];
+            kpSozlamaYoz(S2);
+          } else return;
+          dd.innerHTML = html();
+          kpRenderJoyi();
+        };
+        void S;
+      }
+      // Kichik ochiluvchi ro'yxat (format, rubrika, sozlash).
+      function kpDropdownQur(anchor, html) {
+        document.querySelectorAll(".kp-dd").forEach((x) => x.remove());
+        const dd = document.createElement("div");
+        dd.className = "kp-dd";
+        dd.innerHTML = html;
+        document.body.appendChild(dd);
+        const r = anchor.getBoundingClientRect();
+        const w = Math.max(dd.offsetWidth, r.width);
+        dd.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + "px";
+        const past = r.bottom + 4 + dd.offsetHeight > window.innerHeight - 8;
+        dd.style.top = (past ? Math.max(8, r.top - dd.offsetHeight - 4) : r.bottom + 4) + "px";
+        setTimeout(() => {
+          const yop = (e) => {
+            if (dd.contains(e.target)) return;
+            dd.remove();
+            document.removeEventListener("mousedown", yop, true);
+          };
+          document.addEventListener("mousedown", yop, true);
+        }, 0);
+        return dd;
+      }
+      function kpDropdown(anchor, items, onPick, opt = {}) {
+        const chiz = (q = "") => {
+          const f = items.filter((x) => !q || String(x.v).toLowerCase().includes(q.toLowerCase()));
+          const aniq = items.some((x) => String(x.v).toLowerCase() === q.trim().toLowerCase());
+          return f.map((x) => `<button data-v="${escHtml(x.v)}">${x.l}${x.on ? `<span class="ok">${ICON.check}</span>` : ""}</button>`).join("") +
+            (opt.yangi && q.trim() && !aniq ? `<button data-yangi="1">+ «${escHtml(q.trim())}» yaratish</button>` : "") +
+            (opt.tozala ? `<hr><button data-toz="1" style="color:var(--t2)">Tozalash</button>` : "");
+        };
+        const dd = kpDropdownQur(anchor, `${opt.qidiruv ? `<input placeholder="${escHtml(opt.qidiruv)}">` : ""}<div class="ls">${chiz()}</div>`);
+        const inp = dd.querySelector("input");
+        if (inp) {
+          inp.focus();
+          inp.oninput = () => (dd.querySelector(".ls").innerHTML = chiz(inp.value));
+          inp.onkeydown = (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              const v = inp.value.trim();
+              const m = items.find((x) => String(x.v).toLowerCase() === v.toLowerCase());
+              dd.remove();
+              if (m) onPick(m.v);
+              else if (v && opt.yangi) opt.yangi(v);
+            }
+            if (e.key === "Escape") dd.remove();
+          };
+        }
+        dd.onclick = (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          dd.remove();
+          if (b.dataset.yangi) return opt.yangi(inp.value.trim());
+          if (b.dataset.toz) return opt.tozala();
+          onPick(b.dataset.v);
+        };
+      }
+
+      // ── Ro'yxat (telefon) ──────────────────────────────────────────
+      function kpRoyxatHtml() {
+        const P = kpFiltrlangan();
+        const t = kp.plan.huquq.tahrir;
+        if (!P.length) return `<div class="kp-card kp-empty">${kp.plan.postlar.length ? "Mos post yo'q" : "Plan bo'sh"}</div>${t ? `<button class="kp-btn blue lg" style="width:100%;margin-top:10px" onclick="kpYangiPost()">${kpI(KPI.plus)}Post qo'shish</button>` : ""}`;
+        return `<div class="kp-list">${P.map((p) => {
+          const m = p.bekor ? null : p.muammolar[0];
+          return `<div class="kp-card kp-li ${kpKech(p) ? "kech" : ""} ${p.bekor ? "bekor" : ""}" onclick="kpOchPost('${p.id}')">
+            <div class="kp-li-top">${p.nomer} · ${kpSana(p.sana)} · ${KP_FORMAT[p.format]}${p.rubrika ? ` · ${escHtml(p.rubrika)}` : ""}<span class="r">${p.bekor ? kpSt("bekor", "Bekor") : kpSt(p.bosqich, p.bosqichNomi)}${p.bosqich === "joylandi" || p.bekor ? "" : kpAv(p.masul)}</span></div>
+            <b>${escHtml(p.mavzu || "Mavzusiz")}</b>${m ? kpMuammoHtml(m) : ""}
+          </div>`;
+        }).join("")}</div>${t ? `<button class="kp-btn lg" style="width:100%;margin-top:10px" onclick="kpYangiPost()">${kpI(KPI.plus)}Yangi post</button>` : ""}`;
+      }
+
+      // ── Doska ──────────────────────────────────────────────────────
+      // Kartani sudrab keyingi ustunga qo'yish = topshirish; oldingi
+      // ustunga = tuzatishga qaytarish (sabab so'raladi). Bir nechta
+      // bosqichdan sakrab bo'lmaydi — yo'l ketma-ket (dizayn E2·doska).
+      function kpDoskaHtml() {
+        const P = kpFiltrlangan().filter((p) => !p.bekor);
+        const ustunlar = ["goya", "ssenariy", "syomka", "montaj", "tekshiruv", "mijozda", "joylandi"];
+        return `<div class="kp-doska" id="kp-doska">${ustunlar.map((b) => {
+          const L = P.filter((p) => p.bosqich === b || (b === "montaj" && p.bosqich === "dizayn"));
+          return `<div class="kp-dcol kp-b-${b}" data-b="${b}" ondragover="kpDragOver(event)" ondragleave="this.classList.remove('drop')" ondrop="kpDrop(event,'${b}')">
+            <div class="kp-dcol-h"><span class="ic"><svg ${SVG_ATTRS}>${KP_BOSQICH[b].ico}</svg></span><div>${KP_BOSQICH[b].nom}${b === "montaj" ? "<small>va dizayn</small>" : ""}</div><span class="n">${L.length}</span></div>
+            ${L.map((p) => {
+              const m = p.muammolar[0];
+              return `<div class="kp-dk ${kpKech(p) ? "kech" : ""}" draggable="${kp.plan.huquq.tahrir || p.masul?.username === kp.plan.men}" ondragstart="kpDragStart(event,'${p.id}')" ondragend="this.classList.remove('drag')" onclick="kpOchPost('${p.id}')">
+                <div class="kp-dk-top">${p.nomer} · ${kpSana(p.sana)}${b === "joylandi" ? "" : kpAv(p.masul)}</div>
+                <b>${escHtml(p.mavzu || "Mavzusiz")}</b>
+                <small>${KP_FORMAT[p.format]}${p.rubrika ? ` · ${escHtml(p.rubrika)}` : ""}</small>
+                ${m ? `<div style="margin-top:4px">${kpMuammoHtml(m)}</div>` : ""}
+              </div>`;
+            }).join("")}
+          </div>`;
+        }).join("")}</div>`;
+      }
+      let kpDragId = null;
+      function kpDragStart(e, id) {
+        kpDragId = id;
+        e.dataTransfer.effectAllowed = "move";
+        e.target.classList.add("drag");
+      }
+      function kpDragOver(e) {
+        if (!kpDragId) return;
+        e.preventDefault();
+        e.currentTarget.classList.add("drop");
+      }
+      function kpDrop(e, b) {
+        e.preventDefault();
+        e.currentTarget.classList.remove("drop");
+        const p = kp.plan.postlar.find((x) => x.id === kpDragId);
+        kpDragId = null;
+        if (!p) return;
+        const yol = (p.yol || []).map((y) => y.bosqich);
+        const maqsad = b === "montaj" && p.format !== "reels" ? "dizayn" : b;
+        const i = yol.indexOf(p.bosqich);
+        const j = yol.indexOf(maqsad);
+        if (j === i) return;
+        if (j < 0) return showToast(`${KP_FORMAT[p.format]} postda «${KP_BOSQICH[maqsad].nom}» bosqichi yo'q`);
+        if (j === i + 1) return kpOtkazOyna(p.id);
+        if (j < i) return kpTuzatishOyna(p.id, maqsad);
+        showToast("Post bosqichlarni ketma-ket o'tadi — avval «" + KP_BOSQICH[yol[i + 1]].nom + "»");
+      }
+
+      // ── Kalendar ───────────────────────────────────────────────────
+      function kpKalendarHtml() {
+        const d = kp.plan.davr;
+        const P = kpFiltrlangan().filter((p) => p.sana);
+        const bosh = new Date(d.start + "T00:00:00Z");
+        const oxir = new Date(d.end + "T00:00:00Z");
+        const dow = (bosh.getUTCDay() + 6) % 7;
+        const kunlar = [];
+        const c = new Date(bosh);
+        c.setUTCDate(c.getUTCDate() - dow);
+        const bugun = kpBugunISO();
+        while (c <= oxir || kunlar.length % 7) {
+          kunlar.push(c.toISOString().slice(0, 10));
+          c.setUTCDate(c.getUTCDate() + 1);
+        }
+        const wd = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"].map((x) => `<div class="wd">${x}</div>`).join("");
+        const sanasiz = kpFiltrlangan().filter((p) => !p.sana && !p.bekor);
+        return `<div class="kp-card" style="overflow:hidden"><div class="kp-kal">${wd}${kunlar.map((k) => {
+          const ich = k >= d.start && k <= d.end;
+          const L = P.filter((p) => p.sana === k);
+          return `<div class="${ich ? "" : "tash"} ${k === bugun ? "bugun" : ""}"><div class="d">${Number(k.slice(8))}</div>${L.map((p) => `<button class="kp-kal-p kp-b-${p.bekor ? "bekor" : p.bosqich}" onclick="kpOchPost('${p.id}')" title="${escHtml(p.mavzu)}"><i></i><span>${p.nomer}. ${escHtml(p.mavzu || "")}</span></button>`).join("")}</div>`;
+        }).join("")}</div></div>${sanasiz.length ? `<div class="kp-pastehint">Sanasiz: ${sanasiz.map((p) => `<button class="kp-link" onclick="kpOchPost('${p.id}')">${p.nomer}. ${escHtml(p.mavzu)}</button>`).join(", ")}</div>` : ""}`;
+      }
+
+      // ── Modal yordamchisi ──────────────────────────────────────────
+      function kpModal(sarlavha, ichi, cls = "") {
+        const ov = document.createElement("div");
+        ov.className = "overlay kp-mod";
+        ov.onclick = (e) => e.target === ov && ov.remove();
+        ov.innerHTML = `<div class="kp-modal ${cls}"><div class="kp-modal-h"><h3>${sarlavha}</h3><button class="sheet-close" onclick="this.closest('.overlay').remove()" aria-label="Yopish">×</button></div>${ichi}</div>`;
+        document.body.appendChild(ov);
+        return ov;
+      }
+      function kpTasdiq(sarlavha, matn, ok, fn, xavfli) {
+        const m = kpModal(sarlavha, `<div style="font-size:13.5px;color:var(--t5);line-height:1.5">${matn}</div>
+          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn ${xavfli ? "danger" : "blue"}" id="kp-tq-ok">${ok}</button></div>`);
+        m.querySelector("#kp-tq-ok").onclick = () => { m.remove(); fn(); };
+      }
+
+      // ── E4: Yangi post ─────────────────────────────────────────────
+      function kpYangiPost() {
+        const d = kp.plan;
+        const faol = d.postlar.filter((p) => !p.bekor).length;
+        const R = (d.plan?.rubrikalar || []).map((r) => r.nom);
+        const st = { format: "reels", rubrika: null };
+        const jamoaQator = () => {
+          const rolBor = (r) => d.jamoa.find((a) => a.rol === r);
+          const yol = st.format === "reels" ? [["smm", "G'oya, ssenariy"], ["mobilograf", "Syomka"], ["montajchi", "Montaj"]] : [["smm", "G'oya, ssenariy"], ["dizayner", "Dizayn"]];
+          return yol.map(([r, nom]) => {
+            const a = rolBor(r);
+            return `<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0">${kpAv(a)}<span style="color:var(--t3);width:110px">${nom}</span>${a ? `<b style="font-weight:600">${escHtml(a.ism)}</b>` : `<span class="kp-warn">Jamoada yo'q — keyin tanlanadi</span>`}</div>`;
+          }).join("");
+        };
+        const m = kpModal("Yangi post", `
+          ${faol >= d.reja.post ? `<div class="kp-qbanner"><svg ${SVG_ATTRS}>${KPI.warn}</svg><div>Rejada ${d.reja.post} post, planda allaqachon ${faol}. Qo'shish mumkin — joylanganda qaysi oy hisobiga yozilishi so'raladi.</div></div>` : ""}
+          <label class="l">Mavzu</label><input type="text" id="kp-yp-mavzu" placeholder="Masalan: Mijoz fikri: Dilnoza opa" maxlength="200">
+          <label class="l">Joylash sanasi</label><input type="date" id="kp-yp-sana" min="${d.davr.start}" max="${d.davr.end}">
+          <label class="l">Format</label><div class="kp-chips" id="kp-yp-f">${Object.entries(KP_FORMAT).map(([v, l]) => `<button data-v="${v}" class="${v === "reels" ? "on" : ""}">${l}</button>`).join("")}</div>
+          <label class="l">Rubrika</label><div class="kp-chips" id="kp-yp-r">${R.map((r) => `<button data-v="${escHtml(r)}">${escHtml(r)}</button>`).join("") || `<span style="font-size:12px;color:var(--t3)">Rubrika yo'q — plan sahifasida qo'shing</span>`}</div>
+          <label class="l">Tavsif</label><textarea id="kp-yp-tavsif" placeholder="Qisqacha: nima ko'rsatamiz, maqsad"></textarea>
+          <label class="l">G'oya havolasi (ixtiyoriy)</label><input type="url" id="kp-yp-havola" placeholder="https://instagram.com/reel/…">
+          <label class="l">Kim ishlaydi</label><div id="kp-yp-jamoa">${jamoaQator()}</div>
+          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-yp-ok">Qo'shish</button></div>`);
+        m.querySelector("#kp-yp-mavzu").focus();
+        m.querySelector("#kp-yp-f").onclick = (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          st.format = b.dataset.v;
+          m.querySelectorAll("#kp-yp-f button").forEach((x) => x.classList.toggle("on", x === b));
+          m.querySelector("#kp-yp-jamoa").innerHTML = jamoaQator();
+        };
+        m.querySelector("#kp-yp-r").onclick = (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          st.rubrika = st.rubrika === b.dataset.v ? null : b.dataset.v;
+          m.querySelectorAll("#kp-yp-r button").forEach((x) => x.classList.toggle("on", x.dataset.v === st.rubrika));
+        };
+        m.querySelector("#kp-yp-ok").onclick = async (e) => {
+          const mavzu = m.querySelector("#kp-yp-mavzu").value.trim();
+          if (!mavzu) return showToast("Mavzuni yozing");
+          const b = e.currentTarget;
+          b.disabled = true;
+          try {
+            await kpApi(`/api/kontent/plan/${encodeURIComponent(kp.slug)}/postlar`, {
+              method: "POST",
+              body: { davr: kp.davr, rejim: "qoshish", postlar: [{ mavzu, sana: m.querySelector("#kp-yp-sana").value || null, format: st.format, rubrika: st.rubrika, tavsif: m.querySelector("#kp-yp-tavsif").value.trim() || null, goyaHavola: m.querySelector("#kp-yp-havola").value.trim() || null }] },
+            });
+            m.remove();
+            showToast("Post qo'shildi");
+            kpYuklaPlan();
+          } catch (err) {
+            b.disabled = false;
+            showToast(err.data?.xatolar?.[0]?.matn || err.message);
+          }
+        };
+      }
+
+      // ── E3: Post kartasi ───────────────────────────────────────────
+      // Kompyuterda — jadval ustidan o'ngdan chiqadigan panel (560px),
+      // "Kengaytirish" bilan to'liq sahifa; telefonda — to'liq ekran,
+      // orqaga — Telegram BackButton (makeSheet emas: overlay ro'yxati
+      // pageBackStack'ga avtomatik qo'shiladi, Esc ham yopadi).
+      const kpk = { id: null, d: null, toliq: localStorage.getItem("kp_toliq") === "1", ssenTimer: null };
+      async function kpOchPost(id) {
+        kpk.id = id;
+        let ov = document.getElementById("kp-pk-ov");
+        if (!ov) {
+          ov = document.createElement("div");
+          ov.id = "kp-pk-ov";
+          ov.className = "overlay kp-ov";
+          ov.onclick = (e) => e.target === ov && kpYopPost();
+          ov.innerHTML = `<div class="kp-pk ${kpk.toliq ? "toliq" : ""}" id="kp-pk"><div class="kp-pk-hdr"><span class="crumb">Yuklanmoqda…</span><button class="sheet-close" onclick="kpYopPost()">×</button></div><div class="kp-pk-body">${kpSkeleton()}</div></div>`;
+          document.body.appendChild(ov);
+        }
+        try {
+          const d = await kpApi(`/api/kontent/postlar/${id}`);
+          if (kpk.id !== id) return;
+          kpk.d = d;
+          kpRenderPost();
+        } catch (e) {
+          document.querySelector("#kp-pk .kp-pk-body").innerHTML = d4ErrHtml(`kpOchPost('${id}')`, e.message);
+        }
+      }
+      function kpYopPost() {
+        kpSsenSaqlaHozir();
+        document.getElementById("kp-pk-ov")?.remove();
+        kpk.id = null;
+        kpk.d = null;
+      }
+      function kpKengay() {
+        kpk.toliq = !kpk.toliq;
+        localStorage.setItem("kp_toliq", kpk.toliq ? "1" : "0");
+        document.getElementById("kp-pk")?.classList.toggle("toliq", kpk.toliq);
+        kpRenderPost();
+      }
+      // Kartada nima o'zgarsa — ostidagi plan/umumiy ham yangilanadi.
+      function kpPostKeldi(post) {
+        if (kpk.d && kpk.d.post.id === post.id) kpk.d.post = post;
+        if (kp.plan) {
+          kpPostAlmashtir(post);
+          if (kp.sahifa === "plan" && activeTab === "kontent") kpRenderPlan();
+        }
+        if (kp.sahifa === "umumiy" && activeTab === "kontent") kpYuklaUmumiy();
+        if (activeTab === "today") kpBugunKarta();
+      }
+      async function kpPostQayta() {
+        if (!kpk.id) return;
+        try {
+          const d = await kpApi(`/api/kontent/postlar/${kpk.id}`);
+          kpk.d = d;
+          kpRenderPost();
+          kpPostKeldi(d.post);
+        } catch (e) {}
+      }
+      function kpYolHtml(p, t) {
+        const bugun = kpBugunISO();
+        return `<div class="kp-yol">${p.yol.map((y) => {
+          const kech = y.holat === "hozir" && y.muddat && y.muddat < bugun && p.bosqich !== "joylandi";
+          const ico = y.holat === "otdi" ? KPI.check : KP_BOSQICH[y.bosqich].ico;
+          const ms = y.masul ? kpHarf(y.masul) : "—";
+          const qat = `<span class="c"><svg ${SVG_ATTRS}>${ico}</svg></span><span class="nm">${KP_BOSQICH[y.bosqich].nom}</span>
+            <span class="ms ${y.masul ? "" : "yoq"}" title="${escHtml(y.masul?.toliqIsm || "Mas'ul yo'q")}">${ms}${y.zamena ? "*" : ""}</span>
+            <span class="ms" ${kech ? 'style="color:var(--red);font-weight:600"' : ""}>${y.muddat ? (y.muddat === bugun ? "bugun" : kpSana(y.muddat)) : ""}</span>`;
+          return `<div class="kp-yq kp-b-${y.bosqich} ${y.holat} ${kech ? "kech" : ""}">${t && y.bosqich !== "joylandi" ? `<button onclick="kpBosqichOyna('${y.bosqich}')" title="Mas'ul va muddat">${qat}</button>` : qat}</div>`;
+        }).join("")}</div>`;
+      }
+      function kpRenderPost() {
+        const D = kpk.d;
+        const el = document.getElementById("kp-pk");
+        if (!D || !el) return;
+        const p = D.post;
+        const h = D.huquq;
+        const t = h.tahrir;
+        const i = D.plandagi.indexOf(p.id);
+        const nav = `<button class="kp-btn kp-ibtn ghost" ${i > 0 ? "" : "disabled"} onclick="kpOchPost('${D.plandagi[i - 1]}')" aria-label="Oldingi">${kpI(KPI.left)}</button><button class="kp-btn kp-ibtn ghost" ${i < D.plandagi.length - 1 ? "" : "disabled"} onclick="kpOchPost('${D.plandagi[i + 1]}')" aria-label="Keyingi">${kpI(KPI.right)}</button>`;
+        const hdr = `<div class="kp-pk-hdr"><span class="crumb">${escHtml(D.loyiha.label)} · Post ${p.nomer}</span>${nav}
+          <button class="kp-btn kp-ibtn ghost kp-desk" onclick="kpKengay()" title="${kpk.toliq ? "Panel" : "To'liq sahifa"}">${kpI(kpk.toliq ? KPI.tor : KPI.kengay)}</button>
+          ${t || h.ozi ? `<button class="kp-btn kp-ibtn ghost" onclick="kpPostMenu(this)" aria-label="Yana">${kpI(KPI.more)}</button>` : ""}
+          <button class="sheet-close kp-desk" onclick="kpYopPost()" aria-label="Yopish">×</button></div>`;
+        const kech = kpKech(p);
+        const holatMatn = p.bekor ? "Bekor qilindi" : p.holatNomi;
+        const muammo = p.bekor ? [] : p.muammolar.filter((m) => m.tur !== "qaytarildi");
+        const hozir = p.yol.find((y) => y.holat === "hozir");
+        const men = p.masul && p.masul.username === kp.plan?.men;
+        const kim = p.bekor || p.bosqich === "joylandi" ? "" : `<div class="kp-kim">${kpAv(p.masul, "lg")}<div style="min-width:0">
+            <b>${p.masul ? escHtml(p.masul.toliqIsm) + (h.ozi ? " (siz)" : "") : "Mas'ul yo'q"}${hozir ? ` · ${escHtml(KP_BOSQICH[p.bosqich].rol.toLowerCase())}` : ""}${hozir?.zamena ? ` <span class="kp-tag" style="height:18px;font-size:10.5px">zamena</span>` : ""}</b>
+            <small>${p.bosqich === "syomka" && (p.syomkaVaqt || p.syomkaJoy) ? `Syomka: ${escHtml([p.syomkaVaqt, p.syomkaJoy].filter(Boolean).join(" · "))}` : p.muddat ? `Muddat: ${kpSana(p.muddat)}` : ""}</small></div>
+            ${t ? `<button class="kp-btn alm" style="height:32px" onclick="kpMasulOyna('${p.bosqich}')">${kpI(KPI.swap)}Almashtirish</button>` : ""}</div>`;
+        const holat = `<div class="kp-card kp-pk-holat ${kech ? "kech" : ""}">
+            <h2>${escHtml(holatMatn)}</h2>
+            ${muammo.map(kpMuammoHtml).join("<br>")}
+            ${p.bosqich === "joylandi" && p.katak ? `<div class="kp-warn kok" style="color:var(--st-ahead)">${p.katak.kutilmoqda ? "Davr ochilganda trekerga yoziladi" : `Trekerda ${p.katak.seq}-post katagi belgilandi`}${p.hisob === "keyingi" ? " · keyingi oy hisobiga" : ""}</div>` : ""}
+            ${kpYolHtml(p, t)}
+            ${kim}
+          </div>`;
+        const qaytdi = p.qaytarilgan && !p.bekor ? `<div class="kp-qbanner"><svg ${SVG_ATTRS}>${KPI.undo}</svg><div><b>Tuzatishga qaytarildi</b><br>${escHtml(p.qaytarishSababi || "")}</div></div>` : "";
+        const mijozda = p.bosqich === "mijozda" && !p.bekor ? `<div class="kp-qbanner" style="background:var(--kp-mijozda-bg);color:var(--kp-mijozda-ink)"><svg ${SVG_ATTRS}>${KPI.bell}</svg><div>Mijoz ko'rib chiqyapti${p.bosqichVaqti ? ` — ${kpSana(p.bosqichVaqti.slice(0, 10))} dan beri` : ""}. Tasdiqlagach «Joylandi»ni bosing; o'zgartirish so'rasa — «Tuzatishga qaytarish».</div></div>` : "";
+        const sar = `<div><div class="kp-pk-meta" style="margin-bottom:4px">${kpPmark(D.loyiha, "sm")}<span style="font-size:12.5px;color:var(--t3);align-self:center">${escHtml(D.loyiha.label)}</span></div>
+            <h1>${p.nomer}. ${t ? `<span class="kp-edit" onclick="kpMavzuTahrir(this)">${escHtml(p.mavzu || "Mavzusiz")}</span>` : escHtml(p.mavzu || "Mavzusiz")}</h1>
+            <div class="kp-pk-meta">
+              <button onclick="${t ? "kpMetaSana(this)" : ""}"><span class="kp-tag">${p.sana ? kpSana(p.sana) : "Sana yo'q"}</span></button>
+              <button onclick="${t && p.bosqich !== "joylandi" ? "kpMetaFormat(this)" : ""}"><span class="kp-tag">${KP_FORMAT[p.format]}</span></button>
+              <button onclick="${t ? "kpMetaRubrika(this)" : ""}"><span class="kp-tag kp-rub">${escHtml(p.rubrika || "Rubrika")}</span></button>
+              ${p.goyaHavola ? `<a class="kp-tag" href="${escHtml(p.goyaHavola)}" target="_blank" rel="noopener" style="text-decoration:none;gap:4px">${kpI(KPI.link)}G'oya</a>` : ""}
+            </div>
+            ${p.tavsif ? `<div style="font-size:13px;color:var(--t2);margin-top:8px;white-space:pre-wrap">${escHtml(p.tavsif)}</div>` : ""}</div>`;
+        const mazmunTahrir = t || h.ozi;
+        const g = p.goya || {};
+        const maydon = (k, l, ph) => `<div class="kp-fl">${l}</div><div class="kp-fv ${g[k] ? "" : "bo"} ${mazmunTahrir ? "kp-edit" : ""}" ${mazmunTahrir ? `onclick="kpGoyaTahrir(this,'${k}')"` : ""}>${g[k] ? escHtml(g[k]) : mazmunTahrir ? ph : "—"}</div>`;
+        const refs = (g.referenslar || []).map((r, ri) => {
+          const tt = /tiktok/i.test(r.url);
+          return `<div class="kp-ref"><span class="th ${tt ? "tt" : ""}">${tt ? "TT" : "IG"}</span><a href="${escHtml(r.url)}" target="_blank" rel="noopener" style="flex:1;min-width:0;text-decoration:none;color:inherit"><span style="display:block">${escHtml(r.url.replace(/^https?:\/\/(www\.)?/, ""))}</span><small>${escHtml(r.izoh || "")}</small></a>${mazmunTahrir ? `<button class="kp-btn kp-ibtn ghost" onclick="kpRefOchir(${ri})" aria-label="O'chirish">×</button>` : ""}</div>`;
+        }).join("");
+        const goya = `<div class="kp-card kp-sec kp-b-goya"><div class="kp-sec-h"><span class="ic"><svg ${SVG_ATTRS}>${KP_BOSQICH.goya.ico}</svg></span><h3>G'oya</h3></div>
+            ${maydon("qisqacha", "Qisqacha", "Post nima haqida — 1–2 gap")}${maydon("maqsad", "Maqsad", "Nimaga erishamiz")}${maydon("hook", "Hook", "Birinchi 3 soniya")}
+            <div class="kp-fl">Referenslar</div>${refs || (mazmunTahrir ? "" : `<div class="kp-fv bo">—</div>`)}
+            ${mazmunTahrir ? `<button class="kp-link" style="margin-top:6px" onclick="kpRefQosh()">+ Referens qo'shish</button>` : ""}</div>`;
+        const ssen = `<div class="kp-card kp-sec kp-b-ssenariy"><div class="kp-sec-h"><span class="ic"><svg ${SVG_ATTRS}>${KP_BOSQICH.ssenariy.ico}</svg></span><h3>Ssenariy</h3><small id="kp-ssen-st"></small></div>
+            ${mazmunTahrir ? `<div class="kp-ssen-tb"><button onmousedown="event.preventDefault();document.execCommand('bold')" title="Qalin">B</button><button onmousedown="event.preventDefault();document.execCommand('formatBlock',false,'h3')" title="Sarlavha">H</button><button onmousedown="event.preventDefault();document.execCommand('insertOrderedList')" title="Raqamli ro'yxat">1.</button><button onmousedown="event.preventDefault();document.execCommand('insertUnorderedList')" title="Ro'yxat">•</button><button onmousedown="event.preventDefault();document.execCommand('formatBlock',false,'p')" title="Oddiy matn">¶</button></div>` : ""}
+            <div class="kp-ssen ${mazmunTahrir ? "" : "ro"}" id="kp-ssen" ${mazmunTahrir ? 'contenteditable="true"' : ""} data-ph="Kadrlar, matn, ovoz…" oninput="kpSsenOzgardi()">${kpTozaHtml(p.ssenariy || "")}</div></div>`;
+        const syomka = p.format === "reels" ? `<div class="kp-card kp-sec kp-b-syomka"><div class="kp-sec-h"><span class="ic"><svg ${SVG_ATTRS}>${KP_BOSQICH.syomka.ico}</svg></span><h3>Syomka</h3></div>
+            <div class="kp-fl">Vaqt</div><div class="kp-fv ${p.syomkaVaqt ? "" : "bo"} ${mazmunTahrir ? "kp-edit" : ""}" ${mazmunTahrir ? `onclick="kpMaydonTahrir(this,'syomkaVaqt','Masalan: 14-dek 11:00')"` : ""}>${escHtml(p.syomkaVaqt || (mazmunTahrir ? "Masalan: 14-dek 11:00" : "—"))}</div>
+            <div class="kp-fl">Joy</div><div class="kp-fv ${p.syomkaJoy ? "" : "bo"} ${mazmunTahrir ? "kp-edit" : ""}" ${mazmunTahrir ? `onclick="kpMaydonTahrir(this,'syomkaJoy','Manzil')"` : ""}>${escHtml(p.syomkaJoy || (mazmunTahrir ? "Manzil" : "—"))}</div></div>` : "";
+        const fayl = `<div class="kp-card kp-sec kp-b-montaj"><div class="kp-sec-h"><span class="ic"><svg ${SVG_ATTRS}>${KPI.fayl}</svg></span><h3>${p.format === "reels" ? "Fayl (xom material / tayyor video)" : "Tayyor fayl"}</h3></div>
+            ${p.faylHavola ? `<div class="kp-file"><span class="ic"><svg ${SVG_ATTRS}>${KPI.fayl}</svg></span><div style="min-width:0"><b>${escHtml(p.faylHavola.replace(/^https?:\/\//, "").slice(0, 48))}</b><small>${escHtml(p.faylIzoh || "")}</small></div><a class="kp-btn" style="height:30px" href="${escHtml(p.faylHavola)}" target="_blank" rel="noopener">Ochish</a></div>` : `<div class="kp-fv bo">Hali yuklanmagan</div>`}
+            ${mazmunTahrir ? `<button class="kp-link" style="margin-top:8px" onclick="kpFaylOyna()">${p.faylHavola ? "O'zgartirish" : "+ Havola qo'shish"}</button>` : ""}</div>`;
+        const TX = { otdi: "o'tkazdi", qaytdi: "tuzatishga qaytardi", masul: "mas'ulni o'zgartirdi", bekor: "bekor qildi", tiklandi: "tikladi", joylanmagan: "«Joylanmagan» deb qaytardi", yaratildi: "yaratdi" };
+        const tarix = [...D.tarix].reverse().map((x) => {
+          const vaqt = new Date(x.vaqt);
+          const v = `${kpSana(new Date(vaqt.getTime() + 5 * 3600e3).toISOString().slice(0, 10))} ${fmtTime(vaqt)}`;
+          const kimi = x.kim ? escHtml(x.kim.ism) : "Tizim";
+          if (x.tur === "izoh") return `<div class="kp-tx">${kpAv(x.kim)}<div style="flex:1;min-width:0"><b>${kimi}</b><small>${v}</small><div class="izoh">${escHtml(x.matn)}</div></div></div>`;
+          const yo = x.bosqichdan && x.bosqichga ? ` ${KP_BOSQICH[x.bosqichdan]?.nom || ""} → ${KP_BOSQICH[x.bosqichga]?.nom || ""}` : "";
+          return `<div class="kp-tx">${kpAv(x.kim)}<div style="flex:1;min-width:0"><b>${kimi}</b> ${TX[x.tur] || escHtml(x.tur)}${yo}${x.matn ? `: «${escHtml(x.matn)}»` : ""}<small>${v}</small></div></div>`;
+        }).join("");
+        const izoh = `<div class="kp-card kp-sec"><div class="kp-sec-h"><h3>Izohlar va tarix</h3></div><div class="kp-tarix">${tarix || `<div class="kp-fv bo">Hali yo'q</div>`}</div>
+            <div class="kp-izoh-in"><input id="kp-izoh" placeholder="Izoh yozing…" onkeydown="if(event.key==='Enter')kpIzohYoz()"><button class="kp-btn blue kp-ibtn" onclick="kpIzohYoz()" aria-label="Yuborish">${kpI(KPI.send)}</button></div></div>`;
+        // Pastdagi bitta tugma — hozirgi bosqich egasi (yoki SMM/admin).
+        let foot = "";
+        if (!p.bekor && p.bosqich !== "joylandi" && h.topshirish) {
+          const kKey = p.keyingi;
+          const kMasul = p.yol.find((y) => y.bosqich === kKey)?.masul;
+          const tuz = ["tekshiruv", "mijozda"].includes(p.bosqich);
+          foot = `<div class="kp-pk-foot"><div class="kim">${kKey === "joylandi" ? "Joylangach trekerda post katagi o'zi belgilanadi" : kMasul ? `${escHtml(kMasul.ism)}ga o'tadi${p.yol.find((y) => y.bosqich === kKey)?.muddat ? " · " + kpSana(p.yol.find((y) => y.bosqich === kKey).muddat) : ""}` : `<span style="color:var(--red)">Keyingi bosqichga mas'ul yo'q — avval tanlang</span>`}</div>
+            <div class="row">${tuz ? `<button class="kp-btn lg" onclick="kpTuzatishOyna('${p.id}')">${kpI(KPI.undo)}Tuzatishga qaytarish</button>` : ""}
+            <button class="kp-btn blue lg" onclick="kpOtkazOyna('${p.id}')">${kpI(KPI.check)}${escHtml(p.keyingiTugma)}</button></div></div>`;
+        } else if (!p.bekor && p.bosqich !== "joylandi" && p.masul) {
+          foot = `<div class="kp-pk-foot"><div class="kim" style="margin:0;display:flex;align-items:center;justify-content:center;gap:6px">${kpI(KPI.eye)}Hozir ${escHtml(p.masul.ism)}da. Siz kuzatasiz.</div></div>`;
+        } else if (p.bosqich === "joylandi" && (t || h.ozi)) {
+          foot = `<div class="kp-pk-foot"><div class="row"><button class="kp-btn lg" onclick="kpJoylanmagan('${p.id}')">${kpI(KPI.undo)}Joylanmagan — qaytarish</button></div></div>`;
+        }
+        const asosiy = `${sar}${holat}${qaytdi}${mijozda}${goya}${ssen}${syomka}${fayl}`;
+        el.innerHTML = hdr + (kpk.toliq && kpDesk()
+          ? `<div class="kp-pk-body"><div class="kp-pk-wrap"><div style="display:flex;flex-direction:column;gap:12px">${asosiy}</div><div class="kp-pk-side">${izoh}</div></div></div>`
+          : `<div class="kp-pk-body">${asosiy}${izoh}</div>`) + foot;
+        void men;
+      }
+      // Ssenariy — oddiy HTML (b, h3, p, ol, ul, li, br). Boshqa teglar
+      // (nusxalangan sahifadan kelgan style, script…) olib tashlanadi.
+      function kpTozaHtml(html) {
+        const d = document.createElement("div");
+        d.innerHTML = String(html || "");
+        const RUX = ["B", "STRONG", "H3", "P", "OL", "UL", "LI", "BR", "DIV", "I", "EM"];
+        const tozala = (n) => {
+          [...n.childNodes].forEach((c) => {
+            if (c.nodeType === 1) {
+              if (!RUX.includes(c.tagName)) {
+                tozala(c);
+                c.replaceWith(...c.childNodes);
+                return;
+              }
+              [...c.attributes].forEach((a) => c.removeAttribute(a.name));
+              tozala(c);
+            } else if (c.nodeType !== 3) c.remove();
+          });
+        };
+        tozala(d);
+        return d.innerHTML;
+      }
+      function kpSsenOzgardi() {
+        const st = document.getElementById("kp-ssen-st");
+        if (st) st.textContent = "Yozilmoqda…";
+        clearTimeout(kpk.ssenTimer);
+        kpk.ssenTimer = setTimeout(kpSsenSaqlaHozir, 900);
+      }
+      async function kpSsenSaqlaHozir() {
+        if (!kpk.ssenTimer) return;
+        clearTimeout(kpk.ssenTimer);
+        kpk.ssenTimer = null;
+        const el = document.getElementById("kp-ssen");
+        if (!el || !kpk.d) return;
+        const html = kpTozaHtml(el.innerHTML);
+        try {
+          const d = await kpApi(`/api/kontent/postlar/${kpk.d.post.id}`, { method: "PATCH", body: { ssenariy: html } });
+          if (kpk.d) kpk.d.post.ssenariy = d.post.ssenariy;
+          const st = document.getElementById("kp-ssen-st");
+          if (st) st.textContent = "Saqlandi";
+        } catch (e) {
+          showToast("Ssenariy saqlanmadi — " + e.message);
+        }
+      }
+      async function kpPostPatch(ozgarish) {
+        try {
+          const d = await kpApi(`/api/kontent/postlar/${kpk.d.post.id}`, { method: "PATCH", body: ozgarish });
+          kpk.d.post = { ...kpk.d.post, ...d.post };
+          kpRenderPost();
+          kpPostKeldi(kpk.d.post);
+        } catch (e) {
+          showToast(e.message);
+          kpRenderPost();
+        }
+      }
+      function kpInlineTahrir(el, qiymat, ph, saqla, kopQator) {
+        if (el.querySelector("textarea,input")) return;
+        el.classList.remove("bo");
+        el.innerHTML = kopQator ? `<textarea class="kp-ta" rows="3" placeholder="${escHtml(ph)}">${escHtml(qiymat || "")}</textarea>` : `<input class="kp-ta" placeholder="${escHtml(ph)}" value="${escHtml(qiymat || "")}">`;
+        const f = el.firstElementChild;
+        f.focus();
+        let tugadi = false;
+        f.onkeydown = (e) => {
+          if (e.key === "Enter" && (!kopQator || !e.shiftKey)) { e.preventDefault(); f.blur(); }
+          if (e.key === "Escape") { tugadi = true; kpRenderPost(); }
+        };
+        f.onblur = () => {
+          if (tugadi) return;
+          tugadi = true;
+          const v = f.value.trim();
+          if (v === (qiymat || "")) return kpRenderPost();
+          saqla(v);
+        };
+      }
+      function kpMavzuTahrir(el) {
+        kpInlineTahrir(el, kpk.d.post.mavzu, "Mavzu", (v) => (v ? kpPostPatch({ mavzu: v }) : kpRenderPost()));
+      }
+      function kpGoyaTahrir(el, k) {
+        const g = kpk.d.post.goya || {};
+        kpInlineTahrir(el, g[k], "", (v) => kpPostPatch({ goya: { ...g, [k]: v } }), true);
+      }
+      function kpMaydonTahrir(el, k, ph) {
+        kpInlineTahrir(el, kpk.d.post[k], ph, (v) => kpPostPatch({ [k]: v || null }));
+      }
+      function kpRefQosh() {
+        const m = kpModal("Referens", `<label class="l">Havola</label><input type="url" id="kp-rf-u" placeholder="https://instagram.com/reel/…">
+          <label class="l">Izoh (ixtiyoriy)</label><input type="text" id="kp-rf-i" placeholder="Nimasi yoqdi">
+          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-rf-ok">Qo'shish</button></div>`);
+        m.querySelector("#kp-rf-u").focus();
+        m.querySelector("#kp-rf-ok").onclick = () => {
+          const url = m.querySelector("#kp-rf-u").value.trim();
+          if (!/^https?:\/\//i.test(url)) return showToast("Havola https:// bilan boshlansin");
+          const g = kpk.d.post.goya || {};
+          m.remove();
+          kpPostPatch({ goya: { ...g, referenslar: [...(g.referenslar || []), { url, izoh: m.querySelector("#kp-rf-i").value.trim() }] } });
+        };
+      }
+      function kpRefOchir(i) {
+        const g = kpk.d.post.goya || {};
+        const r = [...(g.referenslar || [])];
+        r.splice(i, 1);
+        kpPostPatch({ goya: { ...g, referenslar: r } });
+      }
+      function kpFaylOyna(keyin) {
+        const p = kpk.d.post;
+        const m = kpModal("Fayl havolasi", `<label class="l">Havola (Telegram, Google Drive…)</label><input type="url" id="kp-fl-u" value="${escHtml(p.faylHavola || "")}" placeholder="https://t.me/c/…">
+          <label class="l">Izoh (ixtiyoriy)</label><input type="text" id="kp-fl-i" value="${escHtml(p.faylIzoh || "")}" placeholder="Masalan: 14 fayl, 2-dubl yaxshi">
+          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-fl-ok">Saqlash</button></div>`);
+        m.querySelector("#kp-fl-u").focus();
+        m.querySelector("#kp-fl-ok").onclick = async () => {
+          const u = m.querySelector("#kp-fl-u").value.trim();
+          if (u && !/^https?:\/\//i.test(u)) return showToast("Havola https:// bilan boshlansin");
+          m.remove();
+          await kpPostPatch({ faylHavola: u || null, faylIzoh: m.querySelector("#kp-fl-i").value.trim() || null });
+          keyin?.();
+        };
+      }
+      function kpMetaSana(btn) {
+        const p = kpk.d.post;
+        const m = kpModal("Joylash sanasi", `<input type="date" id="kp-ms" value="${p.sana || ""}"><div class="kp-pastehint">Bosqich muddatlari shu sanadan orqaga hisoblanadi (qo'lda o'zgartirilganlaridan tashqari).</div>
+          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-ms-ok">Saqlash</button></div>`);
+        m.querySelector("#kp-ms-ok").onclick = () => { const v = m.querySelector("#kp-ms").value; m.remove(); kpPostPatch({ sana: v || null }); };
+        void btn;
+      }
+      function kpMetaFormat(btn) {
+        const p = kpk.d.post;
+        kpDropdown(btn, Object.entries(KP_FORMAT).map(([v, l]) => ({ v, l, on: p.format === v })), (v) => v !== p.format && kpPostPatch({ format: v }));
+      }
+      function kpMetaRubrika(btn) {
+        const p = kpk.d.post;
+        const R = (kp.plan?.plan?.rubrikalar || []).map((r) => r.nom);
+        kpDropdown(btn, R.map((r) => ({ v: r, l: `<span class="kp-tag kp-rub">${escHtml(r)}</span>`, on: p.rubrika === r })), (v) => kpPostPatch({ rubrika: v }), {
+          qidiruv: "Tanlang yoki yangisini yozing",
+          yangi: (v) => kpPostPatch({ rubrika: v }),
+          tozala: p.rubrika ? () => kpPostPatch({ rubrika: null }) : null,
+        });
+      }
+      async function kpIzohYoz() {
+        const inp = document.getElementById("kp-izoh");
+        const matn = inp?.value.trim();
+        if (!matn) return;
+        inp.disabled = true;
+        try {
+          await kpApi(`/api/kontent/postlar/${kpk.d.post.id}/izoh`, { method: "POST", body: { matn } });
+          await kpPostQayta();
+        } catch (e) {
+          showToast(e.message);
+          inp.disabled = false;
+        }
+      }
+      function kpPostMenu(btn) {
+        const p = kpk.d.post;
+        const t = kpk.d.huquq.tahrir;
+        const items = [];
+        if (t && p.bosqich !== "joylandi") items.push({ v: "bekor", l: p.bekor ? "Postni tiklash" : "Postni bekor qilish" });
+        if (t && p.bosqich === "goya" && !p.katak && !p.bekor) items.push({ v: "ochir", l: `<span style="color:var(--red)">O'chirish</span>` });
+        if (t && !p.bekor && p.bosqich !== "joylandi") items.push({ v: "muddat", l: "Bosqich muddatlari" });
+        if (!items.length) return showToast("Bu post uchun amal yo'q");
+        kpDropdown(btn, items, (v) => {
+          if (v === "bekor") return kpBekor(p);
+          if (v === "ochir") return kpTasdiq("Post o'chirilsinmi?", "Post plandan butunlay o'chiriladi. Buni qaytarib bo'lmaydi.", "O'chirish", async () => {
+            try {
+              await kpApi(`/api/kontent/postlar/${p.id}`, { method: "DELETE" });
+              kpYopPost();
+              showToast("Post o'chirildi");
+              if (kp.sahifa === "plan") kpYuklaPlan();
+            } catch (e) { showToast(e.message); }
+          }, true);
+          if (v === "muddat") return kpBosqichOyna(p.bosqich);
+        });
+      }
+      function kpBekor(p) {
+        const bekor = !p.bekor;
+        const ishla = async (sabab) => {
+          try {
+            const d = await kpApi(`/api/kontent/postlar/${p.id}/bekor`, { method: "POST", body: { bekor, sabab } });
+            kpk.d.post = d.post;
+            await kpPostQayta();
+            showToast(bekor ? "Post bekor qilindi" : "Post tiklandi");
+          } catch (e) { showToast(e.message); }
+        };
+        if (!bekor) return ishla("");
+        const m = kpModal("Post bekor qilinsinmi?", `<div style="font-size:13px;color:var(--t5)">Post rejadan chiqadi va sanoqqa kirmaydi. Keyin tiklasa bo'ladi.</div>
+          <label class="l">Sabab (ixtiyoriy)</label><input type="text" id="kp-bk-s" placeholder="Masalan: mijoz aksiyani bekor qildi">
+          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Yo'q</button><button class="kp-btn danger" id="kp-bk-ok">Bekor qilish</button></div>`);
+        m.querySelector("#kp-bk-ok").onclick = () => { const s = m.querySelector("#kp-bk-s").value.trim(); m.remove(); ishla(s); };
+      }
+
+      // ── Topshirish ─────────────────────────────────────────────────
+      // Dizayn: "Montajga o'tkazish" oynasi — kimdan → kimga, muddat,
+      // xom material havolasi va izoh (ixtiyoriy). Joylandi uchun —
+      // reja to'lgan bo'lsa server KP_HISOB qaytaradi: qaysi oy hisobiga.
+      async function kpPostOl(id) {
+        if (kpk.d && kpk.d.post.id === id) return kpk.d;
+        return kpApi(`/api/kontent/postlar/${id}`);
+      }
+      async function kpOtkazOyna(id) {
+        let D;
+        try { D = await kpPostOl(id); } catch (e) { return showToast(e.message); }
+        const p = D.post;
+        if (!p.keyingi) return;
+        const kY = p.yol.find((y) => y.bosqich === p.keyingi);
+        const hY = p.yol.find((y) => y.bosqich === p.bosqich);
+        if (!kY.masul && p.keyingi !== "joylandi") {
+          return kpTasdiq(`${KP_BOSQICH[p.keyingi].nom}ga mas'ul yo'q`, `Bu loyihada ${KP_BOSQICH[p.keyingi].rol.toLowerCase()} biriktirilmagan. Avval kim qilishini tanlang.`, "Tanlash", () => { if (!kpk.d || kpk.d.post.id !== id) kpOchPost(id).then(() => kpMasulOyna(p.keyingi)); else kpMasulOyna(p.keyingi); });
+        }
+        const faylKerak = ["syomka", "montaj", "dizayn"].includes(p.bosqich);
+        const shaxs = (o, b, mud) => `<div style="min-width:0"><small>${KP_BOSQICH[b].nom}${mud ? " · " + kpSana(mud) : ""}</small><b>${o ? escHtml(o.ism) : "—"}</b></div>`;
+        const m = kpModal(escHtml(p.keyingiTugma), `
+          <div class="kp-otk">${kpAv(hY?.masul)}${shaxs(hY?.masul, p.bosqich)}<span class="ar" style="margin:0 auto">${kpI(KPI.right)}</span><div style="text-align:right">${shaxs(kY.masul, p.keyingi, kY.muddat)}</div>${kpAv(kY.masul)}</div>
+          ${p.keyingi === "joylandi" ? `<div class="kp-pastehint">Post «Joylandi» bo'ladi va loyiha trekerida post katagi o'zi belgilanadi (Ncoin ham shu bilan).</div>` : ""}
+          ${faylKerak ? `<label class="l">${p.bosqich === "syomka" ? "Xom material havolasi" : "Tayyor fayl havolasi"}</label><input type="url" id="kp-ot-f" value="${escHtml(p.faylHavola || "")}" placeholder="https://t.me/c/…">` : ""}
+          ${p.keyingi !== "joylandi" ? `<label class="l">${escHtml(KP_BOSQICH[p.keyingi].rol)}ga izoh (ixtiyoriy)</label><textarea id="kp-ot-i" placeholder="Nimaga e'tibor bersin"></textarea>` : ""}
+          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-ot-ok">${kpI(KPI.check)}${escHtml(p.keyingiTugma)}</button></div>`);
+        m.querySelector("#kp-ot-ok").onclick = async (e) => {
+          e.currentTarget.disabled = true;
+          const f = m.querySelector("#kp-ot-f")?.value.trim();
+          const izoh = m.querySelector("#kp-ot-i")?.value.trim();
+          if (f && !/^https?:\/\//i.test(f)) { e.currentTarget.disabled = false; return showToast("Havola https:// bilan boshlansin"); }
+          try {
+            if (faylKerak && f !== (p.faylHavola || "")) await kpApi(`/api/kontent/postlar/${p.id}`, { method: "PATCH", body: { faylHavola: f || null } });
+            if (izoh) await kpApi(`/api/kontent/postlar/${p.id}/izoh`, { method: "POST", body: { matn: izoh } });
+            m.remove();
+            await kpOtkaz(p, null);
+          } catch (err) {
+            e.currentTarget.disabled = false;
+            showToast(err.message);
+          }
+        };
+      }
+      async function kpOtkaz(p, hisob) {
+        try {
+          const d = await kpApi(`/api/kontent/postlar/${p.id}/otkaz`, { method: "POST", body: { bosqich: p.bosqich, hisob } });
+          kpPostKeldi(d.post);
+          if (kpk.d && kpk.d.post.id === p.id) await kpPostQayta();
+          const kim = d.post.masul ? d.post.masul.ism : null;
+          if (d.post.bosqich === "joylandi") {
+            kpUndo(`Post ${p.nomer} joylandi${d.katak?.seq ? ` · trekerda ${d.katak.seq}-katak belgilandi` : ""}`, () => kpJoylanmagan(p.id, true));
+          } else {
+            kpUndo(`Post ${p.nomer} ${KP_BOSQICH[d.post.bosqich].nom.toLowerCase()}ga o'tdi${kim ? ` — ${kim}ga xabar ketdi` : ""}`, () => kpOrtga(p.id));
+          }
+          refreshMyNcoin?.();
+        } catch (e) {
+          if (e.code === "KP_HISOB") return kpHisobOyna(p);
+          if (e.code === "KP_MASULSIZ") return kpTasdiq("Mas'ul yo'q", e.message, "Tanlash", () => kpOchPost(p.id).then(() => kpMasulOyna(e.data?.bosqich || p.keyingi)));
+          if (e.code === "KP_ESKI") { showToast(e.message); return kpPostQayta(); }
+          showToast(e.message);
+        }
+      }
+      function kpHisobOyna(p) {
+        const st = { v: "keyingi" };
+        const m = kpModal("Post qaysi oy hisobiga yozilsin?", `
+          <div style="font-size:13px;color:var(--t5);margin-bottom:12px">Bu davr rejasi to'lgan — post rejadan ortiq. Egasi qarori: ortiqcha post yo shu oyga qo'shimcha ish bo'ladi, yo keyingi oy rejasiga yoziladi.</div>
+          <button class="kp-opt" data-v="joriy"><div><b>Shu oy hisobiga</b><small>Qo'shimcha ish sifatida — foiz 100% dan oshadi</small></div><span class="rd"></span></button>
+          <button class="kp-opt on" data-v="keyingi"><div><b>Keyingi oy hisobiga</b><small>Keyingi davr rejasidagi bitta post katagi belgilanadi</small></div><span class="rd"></span></button>
+          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-hs-ok">Joylandi</button></div>`);
+        m.querySelectorAll(".kp-opt").forEach((b) => (b.onclick = () => { st.v = b.dataset.v; m.querySelectorAll(".kp-opt").forEach((x) => x.classList.toggle("on", x === b)); }));
+        m.querySelector("#kp-hs-ok").onclick = () => { m.remove(); kpOtkaz(p, st.v); };
+      }
+      let kpUndoTimer = null;
+      function kpUndo(matn, fn) {
+        document.querySelector(".kp-undo")?.remove();
+        clearTimeout(kpUndoTimer);
+        const el = document.createElement("div");
+        el.className = "kp-undo";
+        el.innerHTML = `<span>${kpI(KPI.check)}</span><span style="flex:1">${escHtml(matn)}</span><button>Qaytarish</button>`;
+        el.querySelector("button").onclick = () => { el.remove(); fn(); };
+        document.body.appendChild(el);
+        kpUndoTimer = setTimeout(() => el.remove(), 6000);
+      }
+      async function kpOrtga(id) {
+        try {
+          const d = await kpApi(`/api/kontent/postlar/${id}/ortga`, { method: "POST" });
+          kpPostKeldi(d.post);
+          if (kpk.d && kpk.d.post.id === id) await kpPostQayta();
+          showToast("Qaytarildi");
+        } catch (e) { showToast(e.message); }
+      }
+      async function kpJoylanmagan(id, tezkor) {
+        const ish = async () => {
+          try {
+            const d = await kpApi(`/api/kontent/postlar/${id}/joylanmagan`, { method: "POST" });
+            kpPostKeldi(d.post);
+            if (kpk.d && kpk.d.post.id === id) await kpPostQayta();
+            showToast("Qaytarildi — trekerdagi katak olib tashlandi");
+            refreshMyNcoin?.();
+          } catch (e) { showToast(e.message); }
+        };
+        if (tezkor) return ish();
+        kpTasdiq("Joylanmagan deb qaytarilsinmi?", "Post «Mijozda» bosqichiga qaytadi, trekerdagi post katagi va Ncoin bekor qilinadi.", "Qaytarish", ish, true);
+      }
+
+      // ── Tuzatishga qaytarish ───────────────────────────────────────
+      async function kpTuzatishOyna(id, bosqichga) {
+        let D;
+        try { D = await kpPostOl(id); } catch (e) { return showToast(e.message); }
+        const p = D.post;
+        const yol = p.yol.map((y) => y.bosqich);
+        const ishB = yol.includes("montaj") ? "montaj" : "dizayn";
+        const st = { b: bosqichga || ishB, chip: [] };
+        const oldingi = yol.slice(0, yol.indexOf(p.bosqich));
+        const m = kpModal("Tuzatishga qaytarish", `
+          <label class="l">Qaysi bosqichga</label><div class="kp-chips" id="kp-tz-b">${oldingi.map((b) => `<button data-v="${b}" class="${b === st.b ? "on" : ""}">${KP_BOSQICH[b].nom}${p.yol.find((y) => y.bosqich === b)?.masul ? " · " + escHtml(p.yol.find((y) => y.bosqich === b).masul.ism) : ""}</button>`).join("")}</div>
+          <label class="l">Nima tuzatiladi</label><div class="kp-chips" id="kp-tz-c">${KP_QAYTARISH_SABAB.map((s) => `<button data-v="${escHtml(s)}">${escHtml(s)}</button>`).join("")}</div>
+          <label class="l">Batafsil (majburiy)</label><textarea id="kp-tz-t" placeholder="Masalan: musiqa baland, oxirgi kadrda logotip yo'q"></textarea>
+          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-tz-ok">${kpI(KPI.undo)}Qaytarish</button></div>`);
+        m.querySelector("#kp-tz-b").onclick = (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          st.b = b.dataset.v;
+          m.querySelectorAll("#kp-tz-b button").forEach((x) => x.classList.toggle("on", x === b));
+        };
+        m.querySelector("#kp-tz-c").onclick = (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          b.classList.toggle("on");
+          st.chip = [...m.querySelectorAll("#kp-tz-c button.on")].map((x) => x.dataset.v);
+        };
+        m.querySelector("#kp-tz-ok").onclick = async (e) => {
+          const matn = m.querySelector("#kp-tz-t").value.trim();
+          const sabab = [st.chip.join(", "), matn].filter(Boolean).join(": ");
+          if (!matn && !st.chip.length) return showToast("Nima tuzatilishini yozing");
+          e.currentTarget.disabled = true;
+          try {
+            const d = await kpApi(`/api/kontent/postlar/${p.id}/tuzatish`, { method: "POST", body: { bosqichga: st.b, sabab } });
+            m.remove();
+            kpPostKeldi(d.post);
+            if (kpk.d && kpk.d.post.id === p.id) await kpPostQayta();
+            showToast(`${KP_BOSQICH[st.b].nom}ga qaytarildi${d.post.masul ? " — " + d.post.masul.ism + "ga xabar ketdi" : ""}`);
+          } catch (err) {
+            e.currentTarget.disabled = false;
+            showToast(err.message);
+          }
+        };
+      }
+
+      // ── Mas'ul almashtirish (zamena) ───────────────────────────────
+      // Egasi (2026-12-14): xodim zamena qilsa, keyingi bosqichga boshqa
+      // xodimni qo'lda belgilash mumkin bo'lsin. Jamoa rolidagidan boshqa
+      // odam tanlansa — sabab majburiy (Tabeldagi bilan bir xil kalitlar),
+      // u post joylanganda katakdagi zamena sababiga yoziladi.
+      function kpMasulOyna(bosqich) {
+        const D = kpk.d;
+        const p = D.post;
+        const y = p.yol.find((x) => x.bosqich === bosqich);
+        const ROLK = { syomka: "mobilograf", montaj: "montajchi", dizayn: "dizayner" };
+        const asl = D.jamoa.find((a) => a.rol === (ROLK[bosqich] || "smm"));
+        const st = { u: y?.masul?.username || null, sabab: null, izoh: "" };
+        const chiz = () => {
+          const zamena = st.u && (!asl || st.u !== asl.username);
+          return `<div style="font-size:12.5px;color:var(--t3);margin-bottom:10px">${KP_BOSQICH[bosqich].nom} · Post ${p.nomer}. Jamoada: ${asl ? escHtml(asl.ism) + " (" + KP_BOSQICH[bosqich].rol.toLowerCase() + ")" : `<span style="color:var(--red)">${KP_BOSQICH[bosqich].rol.toLowerCase()} yo'q</span>`}</div>
+            <div id="kp-ms-l">${kpOdamlarRoyxati().map((a) => `<button class="kp-opt ${st.u === a.username ? "on" : ""}" data-u="${escHtml(a.username)}">${kpAv(a)}<div><b>${escHtml(a.toliqIsm)}</b><small>${escHtml(a.lavozim || "")}${asl && a.username === asl.username ? " · jamoadagi" : ""}</small></div><span class="rd"></span></button>`).join("")}</div>
+            ${zamena ? `<label class="l">Sabab (majburiy)</label><div class="kp-chips" id="kp-ms-s">${Object.entries(KP_SABAB).map(([k, l]) => `<button data-v="${k}" class="${st.sabab === k ? "on" : ""}">${l}</button>`).join("")}</div>
+              ${st.sabab === "other" ? `<input type="text" id="kp-ms-i" style="margin-top:8px" placeholder="Sababini yozing" value="${escHtml(st.izoh)}">` : ""}` : ""}
+            <div class="kp-modal-f">${y?.masul && asl && st.u !== asl.username ? `<button class="kp-btn" id="kp-ms-asl">Jamoadagiga qaytarish</button>` : `<button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button>`}<button class="kp-btn blue" id="kp-ms-ok">Saqlash</button></div>`;
+        };
+        const m = kpModal(`${escHtml(KP_BOSQICH[bosqich].nom)}ni kim qiladi?`, `<div id="kp-ms-b"></div>`);
+        const box = m.querySelector("#kp-ms-b");
+        const ula = () => {
+          box.innerHTML = chiz();
+          box.querySelectorAll("#kp-ms-l .kp-opt").forEach((b) => (b.onclick = () => { st.u = b.dataset.u; ula(); }));
+          box.querySelectorAll("#kp-ms-s button").forEach((b) => (b.onclick = () => { st.sabab = b.dataset.v; ula(); }));
+          const iz = box.querySelector("#kp-ms-i");
+          if (iz) { iz.oninput = () => (st.izoh = iz.value); iz.focus(); }
+          const asB = box.querySelector("#kp-ms-asl");
+          if (asB) asB.onclick = () => saqla(null);
+          box.querySelector("#kp-ms-ok").onclick = () => saqla(st.u);
+        };
+        const saqla = async (username) => {
+          const zamena = username && (!asl || username !== asl.username);
+          if (zamena && !st.sabab) return showToast("Sababini tanlang");
+          if (zamena && st.sabab === "other" && !st.izoh.trim()) return showToast("Sababini yozing");
+          try {
+            const d = await kpApi(`/api/kontent/postlar/${p.id}/masul`, { method: "POST", body: { bosqich, username: zamena ? username : null, sabab: zamena ? st.sabab : null, izoh: zamena ? st.izoh.trim() : null } });
+            m.remove();
+            kpPostKeldi(d.post);
+            await kpPostQayta();
+            showToast("Mas'ul saqlandi");
+          } catch (e) { showToast(e.message); }
+        };
+        ula();
+      }
+      // Tanlov ro'yxati: avval loyiha jamoasi, keyin boshqa faol xodimlar
+      // (zamena ko'pincha boshqa loyihadagi odam bo'ladi).
+      function kpOdamlarRoyxati() {
+        const J = kpk.d.jamoa.map((a) => ({ ...a, lavozim: { smm: "SMM", mobilograf: "Mobilograf", montajchi: "Montajchi", dizayner: "Dizayner" }[a.rol] || a.rol }));
+        const bor = new Set(J.map((a) => a.username));
+        const boshqa = (staffList.length ? staffList : allUsers || [])
+          .filter((u) => u && u.username && !bor.has(u.username) && u.username !== "nasafdigital_manager" && u.isActive !== false && u.is_active !== false)
+          .map((u) => {
+            const f = u.firstName || u.first_name || "";
+            const l = u.lastName || u.last_name || "";
+            const toliq = `${f} ${l}`.trim() || u.username;
+            return { username: u.username, toliqIsm: toliq, ism: f ? `${f}${l ? " " + l[0] + "." : ""}` : u.username, avatar: u.avatarUrl || u.avatar_url || null, lavozim: POSITION_LABELS?.[u.position] || "" };
+          });
+        return [...J, ...boshqa];
+      }
+      // Stepper'dagi bosqichni bosish: mas'ul va muddat (SMM/admin).
+      function kpBosqichOyna(bosqich) {
+        const p = kpk.d.post;
+        const y = p.yol.find((x) => x.bosqich === bosqich);
+        if (!y) return;
+        const m = kpModal(`${KP_BOSQICH[bosqich].nom} bosqichi`, `
+          <div class="kp-opt" style="cursor:default">${kpAv(y.masul)}<div><b>${y.masul ? escHtml(y.masul.toliqIsm) : "Mas'ul yo'q"}</b><small>${escHtml(KP_BOSQICH[bosqich].rol)}${y.zamena ? " · zamena" : ""}</small></div><button class="kp-btn" style="margin-left:auto;height:30px" id="kp-bo-m">Almashtirish</button></div>
+          <label class="l">Muddat${y.muddatQolda ? " (qo'lda)" : " (joylash sanasidan hisoblangan)"}</label><input type="date" id="kp-bo-d" value="${y.muddat || ""}">
+          <div class="kp-modal-f">${y.muddatQolda ? `<button class="kp-btn" id="kp-bo-r">Avtomatikka qaytarish</button>` : `<button class="kp-btn" onclick="this.closest('.overlay').remove()">Yopish</button>`}<button class="kp-btn blue" id="kp-bo-ok">Saqlash</button></div>`);
+        m.querySelector("#kp-bo-m").onclick = () => { m.remove(); kpMasulOyna(bosqich); };
+        const mud = { ...(kpk.d.post.muddatlar || {}) };
+        m.querySelector("#kp-bo-ok").onclick = () => {
+          const v = m.querySelector("#kp-bo-d").value;
+          m.remove();
+          if (v && v !== y.muddat) kpPostPatch({ muddatlar: { ...mud, [bosqich]: v } });
+        };
+        const r = m.querySelector("#kp-bo-r");
+        if (r) r.onclick = () => { delete mud[bosqich]; m.remove(); kpPostPatch({ muddatlar: mud }); };
+      }
+
+      // ── E5 / E7 — keyingi bosqichda ────────────────────────────────
+      function kpNotionOyna() { kpImport(); }
+      function kpExcel() { kpEksport(); }
+      // ── E6: Bugun sahifasidagi «Mening kontentim» ──────────────────
+      // Xodim kontent ishini ilovani ochgan zahoti ko'rsin: o'zida turgan
+      // postlar, muddati va bitta tugma. Ish bo'lmasa karta chiqmaydi.
+      let kpBugunVaqt = 0;
+      async function kpBugunKarta() {
+        const el = document.getElementById("kp-bugun");
+        if (!el) return;
+        if (!kp.mening || Date.now() - kpBugunVaqt > 60000) {
+          try {
+            kp.mening = await kpApi("/api/kontent/mening");
+            kpBugunVaqt = Date.now();
+          } catch (e) {
+            return;
+          }
+        }
+        const m = kp.mening;
+        const sizda = m.loyihalar.flatMap((l) => l.sizda.map((p) => ({ ...p, loyiha: l })));
+        if (!sizda.length && !(m.planYoq || []).length) return (el.innerHTML = "");
+        sizda.sort((a, b) => (a.muddat || "9").localeCompare(b.muddat || "9"));
+        const kech = sizda.filter(kpKech).length;
+        el.innerHTML = `<div class="kp-card" style="overflow:hidden">
+          <div class="kp-sec-h" style="padding:12px 14px 0;margin:0"><span class="ic kp-b-ssenariy"><svg ${SVG_ATTRS}>${ICON.kontent.replace(/<\/?svg[^>]*>/g, "")}</svg></span><h3>Mening kontentim</h3>
+            <small>${sizda.length} ta post${kech ? ` · <span style="color:var(--red)">${kech} kechikkan</span>` : ""}</small><button class="kp-link" onclick="kp.umumiyTab='menga';kp.sahifa='umumiy';showTab('kontent')">Hammasi</button></div>
+          <div style="padding:6px 0 4px">
+          ${(m.planYoq || []).map((l) => `<div class="kp-men-r"><span class="kp-chip-w sariq">Plan yo'q</span><div class="t" onclick="kpOchPlan('${escArg(l.slug)}')"><b>${escHtml(l.label)}</b><small>Bu davr uchun kontent plan yozilmagan</small></div></div>`).join("")}
+          ${sizda.slice(0, 5).map((p) => `<div class="kp-men-r">${kpSt(p.bosqich, p.bosqichNomi)}
+            <div class="t" onclick="kpOchPost('${p.id}')"><b>${escHtml(p.loyiha.label)} · ${p.nomer}. ${escHtml(p.mavzu || "")}</b><small>${kpKech(p) ? `<span style="color:var(--red)">${escHtml(p.muammolar.find((x) => x.tur === "kechikdi").matn)}</span>` : p.muddat ? `Muddat ${kpSana(p.muddat)}` : ""}${p.qaytarilgan ? " · Tuzatishga qaytarilgan" : ""}</small></div>
+            ${p.keyingiTugma && p.bosqich !== "mijozda" ? `<button class="kp-btn" onclick="kpOtkazOyna('${p.id}')">${escHtml(p.keyingiTugma)}</button>` : ""}</div>`).join("")}
+          </div></div>`;
+      }
+
+      // ── E7: Excel ──────────────────────────────────────────────────
+      async function kpEksport() {
+        showToast("Excel tayyorlanmoqda…");
+        try {
+          const h = { "Content-Type": "application/json" };
+          const id = getInitData();
+          if (id) h["X-Telegram-Init-Data"] = id;
+          else if (getSessiya()) h["Authorization"] = `Bearer ${getSessiya()}`;
+          const r = await fetch(`${API}/api/kontent/plan/${encodeURIComponent(kp.slug)}/excel`, { method: "POST", headers: h, body: JSON.stringify({ davr: kp.davr }) });
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Excel tayyorlanmadi");
+          if ((r.headers.get("content-type") || "").includes("json")) {
+            return showToast("Fayl Telegram'da bot chatiga yuborildi");
+          }
+          // Bot chati yo'q (brauzer) — fayl shu yerda saqlanadi.
+          const blob = await r.blob();
+          const nom = decodeURIComponent((r.headers.get("content-disposition") || "").split("''")[1] || "kontent-plan.xlsx");
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = nom;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      // ── E5: Notion'dan yuklash ─────────────────────────────────────
+      // Notion "Export → CSV" yoki Excel (.xlsx). Yangi kutubxonasiz:
+      // CSV — o'zimiz o'qiymiz (qo'shtirnoq, qator ichidagi yangi qator),
+      // XLSX — ZIP ichidagi XML; siqilgan qismlarni brauzerning o'z
+      // DecompressionStream'i ochadi. Ssenariylar yuklanmaydi (dizayn
+      // qarori — Notion sahifa ichidagi matn CSV'ga chiqmaydi ham).
+      const kpi = { qadam: 1, fayl: null, sarlavha: [], qatorlar: [], map: {}, rejim: "qoshish", davr: null, xatolar: [], natija: null };
+      const KP_IMPORT_MAYDON = [
+        { k: "mavzu", nom: "Mavzu", majburiy: true, nomlar: ["mavzu", "name", "nomi", "tema", "title", "sarlavha"] },
+        { k: "sana", nom: "Sana", nomlar: ["sana", "date", "kun", "joylash", "publish"] },
+        { k: "format", nom: "Format", nomlar: ["format", "tur", "type", "turi"] },
+        { k: "rubrika", nom: "Rubrika", nomlar: ["rubrika", "rubric", "kategoriya", "category", "tag", "tags"] },
+        { k: "goyaHavola", nom: "G'oya havolasi", nomlar: ["g'oya", "goya", "idea", "havola", "link", "url", "referens"] },
+        { k: "tavsif", nom: "Tavsif", nomlar: ["tavsif", "izoh", "description", "desc", "matn", "caption"] },
+      ];
+      function kpImport() {
+        Object.assign(kpi, { qadam: 1, fayl: null, sarlavha: [], qatorlar: [], map: {}, rejim: "qoshish", davr: kp.davr, xatolar: [], natija: null });
+        const m = kpModal("Notion'dan yuklash", `<div id="kpi-b"></div>`, "kpi-modal");
+        m.querySelector(".kp-modal").style.maxWidth = "640px";
+        kpImportChiz();
+      }
+      function kpImportChiz() {
+        const box = document.getElementById("kpi-b");
+        if (!box) return;
+        const qadamlar = ["Fayl", "Qayerga", "Ustunlar", "Tekshirish"];
+        const top = kpi.natija ? "" : `<div class="kp-chips" style="margin-bottom:14px;pointer-events:none">${qadamlar.map((q, i) => `<button class="${i + 1 === kpi.qadam ? "on" : ""}">${i + 1}. ${q}</button>`).join("")}</div>`;
+        let ichi = "";
+        if (kpi.natija) {
+          ichi = `<div style="text-align:center;padding:12px 0"><div style="font:700 18px Sora,system-ui;margin-bottom:6px">Yuklandi</div>
+            <div style="font-size:13px;color:var(--t5)">${kpi.natija.soni} ta post planga qo'shildi${kpi.natija.xato ? ` · ${kpi.natija.xato} tasida sana yoki format tushunilmadi — ularni jadvalda to'g'rilang` : ""}.</div></div>
+            <div class="kp-modal-f"><button class="kp-btn blue" onclick="this.closest('.overlay').remove()">Planni ko'rish</button></div>`;
+        } else if (kpi.qadam === 1) {
+          ichi = `<label class="kp-card" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;border-style:dashed;cursor:pointer;text-align:center">
+              ${kpI(KPI.upload, "kp-ico")}<b style="font-size:14px">${kpi.fayl ? escHtml(kpi.fayl) : "CSV yoki Excel faylni tanlang"}</b>
+              <span style="font-size:12px;color:var(--t3)">Notion: ⋯ → Export → Markdown & CSV. Excel: .xlsx (birinchi varaq).</span>
+              <input type="file" accept=".csv,.tsv,.txt,.xlsx" style="display:none" onchange="kpImportFayl(this.files[0])"></label>
+            ${kpi.qatorlar.length ? `<div class="kp-pastehint">${kpi.qatorlar.length} qator, ${kpi.sarlavha.length} ustun o'qildi.</div>` : ""}
+            <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" ${kpi.qatorlar.length ? "" : "disabled"} onclick="kpi.qadam=2;kpImportChiz()">Davom etish</button></div>`;
+        } else if (kpi.qadam === 2) {
+          const d = kp.plan.davr;
+          const davrlar = [d.oldingi, d.start, d.keyingi].filter(Boolean);
+          const bor = kp.plan.postlar.filter((p) => !p.bekor).length;
+          ichi = `<label class="l">Loyiha</label><div class="kp-otk">${kpPmark(kp.plan.loyiha, "sm")}<b>${escHtml(kp.plan.loyiha.label)}</b></div>
+            <label class="l">Davr</label><div class="kp-chips" id="kpi-d">${davrlar.map((s) => `<button data-v="${s}" class="${kpi.davr === s ? "on" : ""}">${s === d.start ? kpDavrMatn(d) : kpSana(s, true) + " dan"}</button>`).join("")}</div>
+            <label class="l">Planda bor postlar bilan nima qilamiz</label>
+            <button class="kp-opt ${kpi.rejim === "qoshish" ? "on" : ""}" data-r="qoshish"><div><b>Qo'shish</b><small>Yangi qatorlar plan oxiriga qo'shiladi</small></div><span class="rd"></span></button>
+            <button class="kp-opt ${kpi.rejim === "almashtirish" ? "on" : ""}" data-r="almashtirish"><div><b>Almashtirish</b><small>Hali G'oya bosqichidagi postlar o'chiriladi; ishdagi va joylanganlari qoladi${kpi.davr === d.start && bor ? ` (planda ${bor} post)` : ""}</small></div><span class="rd"></span></button>
+            <div class="kp-modal-f"><button class="kp-btn" onclick="kpi.qadam=1;kpImportChiz()">Orqaga</button><button class="kp-btn blue" onclick="kpi.qadam=3;kpImportChiz()">Davom etish</button></div>`;
+        } else if (kpi.qadam === 3) {
+          const opts = (k) => `<option value="">— yo'q —</option>${kpi.sarlavha.map((h, i) => `<option value="${i}" ${kpi.map[k] === i ? "selected" : ""}>${escHtml(h || `${i + 1}-ustun`)}</option>`).join("")}`;
+          const namuna = (k) => (kpi.map[k] != null ? escHtml(String(kpi.qatorlar[0]?.[kpi.map[k]] || "").slice(0, 40)) : "");
+          ichi = `<div style="font-size:12.5px;color:var(--t3);margin-bottom:6px">Fayldagi ustunlarni plan maydonlariga moslang. Nomi o'xshashlari o'zi tanlandi.</div>
+            ${KP_IMPORT_MAYDON.map((f) => `<div style="display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--bd1)">
+              <b style="font-size:13px;font-weight:600">${f.nom}${f.majburiy ? ' <span style="color:var(--red)">*</span>' : ""}</b>
+              <div><select class="kp-ta" style="height:34px;padding:0 8px" onchange="kpi.map['${f.k}']=this.value===''?null:Number(this.value);kpImportChiz()">${opts(f.k)}</select>
+              ${namuna(f.k) ? `<div style="font-size:11.5px;color:var(--t3);margin-top:3px">Masalan: ${namuna(f.k)}</div>` : ""}</div></div>`).join("")}
+            <div class="kp-pastehint">Ssenariy yuklanmaydi — u post kartasida yoziladi.</div>
+            <div class="kp-modal-f"><button class="kp-btn" onclick="kpi.qadam=2;kpImportChiz()">Orqaga</button><button class="kp-btn blue" ${kpi.map.mavzu == null ? "disabled" : ""} onclick="kpImportTekshir()">Tekshirish</button></div>`;
+        } else {
+          const P = kpImportPostlar();
+          const xq = new Map();
+          kpi.xatolar.forEach((x) => xq.set(x.qator, [...(xq.get(x.qator) || []), x.matn]));
+          ichi = `<div class="${kpi.xatolar.length ? "kp-qbanner" : "kp-otk"}" style="margin-bottom:10px">${kpi.xatolar.length ? `<svg ${SVG_ATTRS}>${KPI.warn}</svg><div><b>${xq.size} ta qatorda xato</b><br>Bular sanasiz yoki Reels deb yuklanadi — keyin jadvalda to'g'rilaysiz. Yoki faylni tuzatib qayta yuklang.</div>` : `<div><b>${P.length} ta post tayyor</b><small>Xato topilmadi</small></div>`}</div>
+            <div class="kp-card" style="max-height:300px;overflow:auto"><table class="kp-tbl"><thead><tr><th style="width:36px">№</th><th style="width:90px">Sana</th><th>Mavzu</th><th style="width:96px">Format</th><th style="width:110px">Rubrika</th></tr></thead><tbody>
+            ${P.map((p, i) => `<tr style="${xq.has(i) ? "background:var(--red-bg)" : ""}"><td class="num">${i + 1}</td><td>${escHtml(p.sana || "")}</td><td><div class="cl mv"><b>${escHtml(p.mavzu)}</b>${xq.has(i) ? `<span class="kp-warn">${escHtml(xq.get(i).join(", "))}</span>` : ""}</div></td><td>${escHtml(p.format || "")}</td><td>${escHtml(p.rubrika || "")}</td></tr>`).join("")}
+            </tbody></table></div>
+            <div class="kp-modal-f"><button class="kp-btn" onclick="kpi.qadam=3;kpImportChiz()">Orqaga</button><button class="kp-btn blue" id="kpi-ok" onclick="kpImportYukla()">${P.length} ta postni yuklash</button></div>`;
+        }
+        box.innerHTML = top + ichi;
+        box.querySelectorAll("#kpi-d button").forEach((b) => (b.onclick = () => { kpi.davr = b.dataset.v; kpImportChiz(); }));
+        box.querySelectorAll(".kp-opt[data-r]").forEach((b) => (b.onclick = () => { kpi.rejim = b.dataset.r; kpImportChiz(); }));
+      }
+      async function kpImportFayl(f) {
+        if (!f) return;
+        try {
+          let jadval;
+          if (/\.xlsx$/i.test(f.name)) jadval = await kpXlsxOqi(await f.arrayBuffer());
+          else {
+            const txt = (await f.text()).replace(/^﻿/, "");
+            jadval = kpCsvOqi(txt, /\.tsv$/i.test(f.name) || (txt.split("\n")[0].includes("\t") && !txt.split("\n")[0].includes(",")) ? "\t" : txt.split("\n")[0].split(";").length > txt.split("\n")[0].split(",").length ? ";" : ",");
+          }
+          jadval = jadval.filter((q) => q.some((x) => String(x).trim()));
+          if (jadval.length < 2) throw new Error("Faylda qator topilmadi");
+          kpi.fayl = f.name;
+          kpi.sarlavha = jadval[0].map((x) => String(x).trim());
+          kpi.qatorlar = jadval.slice(1);
+          kpi.map = {};
+          const past = kpi.sarlavha.map((h) => h.toLowerCase());
+          KP_IMPORT_MAYDON.forEach((m) => {
+            const i = past.findIndex((h, j) => !Object.values(kpi.map).includes(j) && m.nomlar.some((n) => h === n || h.startsWith(n)));
+            if (i !== -1) kpi.map[m.k] = i;
+          });
+          if (kpi.map.mavzu == null) kpi.map.mavzu = 0;
+        } catch (e) {
+          showToast(e.message || "Fayl o'qilmadi");
+        }
+        kpImportChiz();
+      }
+      function kpCsvOqi(txt, sep) {
+        const out = [];
+        let q = [];
+        let v = "";
+        let ich = false;
+        for (let i = 0; i < txt.length; i++) {
+          const c = txt[i];
+          if (ich) {
+            if (c === '"' && txt[i + 1] === '"') { v += '"'; i++; }
+            else if (c === '"') ich = false;
+            else v += c;
+          } else if (c === '"') ich = true;
+          else if (c === sep) { q.push(v); v = ""; }
+          else if (c === "\n" || c === "\r") {
+            if (c === "\r" && txt[i + 1] === "\n") i++;
+            q.push(v); out.push(q); q = []; v = "";
+          } else v += c;
+        }
+        if (v || q.length) { q.push(v); out.push(q); }
+        return out;
+      }
+      async function kpXlsxOqi(buf) {
+        const u8 = new Uint8Array(buf);
+        const dv = new DataView(buf);
+        let e = u8.length - 22;
+        while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+        if (e < 0) throw new Error("Excel fayli buzilgan");
+        const n = dv.getUint16(e + 10, true);
+        let p = dv.getUint32(e + 16, true);
+        const fayllar = {};
+        for (let i = 0; i < n; i++) {
+          const usul = dv.getUint16(p + 10, true);
+          const hajm = dv.getUint32(p + 20, true);
+          const nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+          const lo = dv.getUint32(p + 42, true);
+          const nom = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+          fayllar[nom] = { usul, hajm, lo };
+          p += 46 + nl + el + cl;
+        }
+        const oqi = async (nom) => {
+          const f = fayllar[nom];
+          if (!f) return null;
+          const s = f.lo + 30 + dv.getUint16(f.lo + 26, true) + dv.getUint16(f.lo + 28, true);
+          const data = u8.subarray(s, s + f.hajm);
+          if (f.usul === 0) return new TextDecoder().decode(data);
+          if (typeof DecompressionStream === "undefined") throw new Error("Bu qurilmada .xlsx ochilmaydi — CSV yuklang");
+          const st = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+          return await new Response(st).text();
+        };
+        const xml = (t) => new DOMParser().parseFromString(t, "application/xml");
+        const ss = await oqi("xl/sharedStrings.xml");
+        const satrlar = ss ? [...xml(ss).getElementsByTagName("si")].map((si) => [...si.getElementsByTagName("t")].map((t) => t.textContent).join("")) : [];
+        const varaqNom = Object.keys(fayllar).filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0];
+        const sh = await oqi(varaqNom);
+        if (!sh) throw new Error("Excel'da varaq topilmadi");
+        const ustun = (r) => { let x = 0; for (const ch of r.replace(/\d+/g, "")) x = x * 26 + ch.charCodeAt(0) - 64; return x - 1; };
+        // Excel sanasi — 1900-01-01 dan kunlar soni (serial).
+        const sana = (v) => new Date(Date.UTC(1899, 11, 30) + Number(v) * 864e5).toISOString().slice(0, 10);
+        const stillar = await oqi("xl/styles.xml");
+        const sanaStil = new Set();
+        if (stillar) {
+          const X = xml(stillar);
+          const fmts = new Set([14, 15, 16, 17, 22]);
+          [...X.getElementsByTagName("numFmt")].forEach((f) => /[dy]/i.test(f.getAttribute("formatCode") || "") && fmts.add(Number(f.getAttribute("numFmtId"))));
+          const xfs = X.getElementsByTagName("cellXfs")[0];
+          if (xfs) [...xfs.getElementsByTagName("xf")].forEach((xf, i) => fmts.has(Number(xf.getAttribute("numFmtId"))) && sanaStil.add(i));
+        }
+        return [...xml(sh).getElementsByTagName("row")].map((row) => {
+          const q = [];
+          [...row.getElementsByTagName("c")].forEach((c) => {
+            const t = c.getAttribute("t");
+            const vEl = c.getElementsByTagName("v")[0];
+            let v = t === "inlineStr" ? [...c.getElementsByTagName("t")].map((x) => x.textContent).join("") : vEl ? vEl.textContent : "";
+            if (t === "s") v = satrlar[Number(v)] || "";
+            else if (!t && v && sanaStil.has(Number(c.getAttribute("s")))) v = sana(v);
+            q[ustun(c.getAttribute("r") || "A")] = v;
+          });
+          return Array.from(q, (x) => x ?? "");
+        });
+      }
+      function kpImportPostlar() {
+        return kpi.qatorlar.map((q) => {
+          const o = {};
+          KP_IMPORT_MAYDON.forEach((m) => {
+            if (kpi.map[m.k] != null) o[m.k] = String(q[kpi.map[m.k]] ?? "").trim();
+          });
+          // Notion'da rubrika "Sotuv, Brend" kabi multi-select — birinchisi.
+          if (o.rubrika) o.rubrika = o.rubrika.split(",")[0].trim();
+          // Notion havolasi "Nom (https://…)" ko'rinishida keladi.
+          if (o.goyaHavola) o.goyaHavola = (o.goyaHavola.match(/https?:\/\/\S+?(?=\)|\s|$)/) || [""])[0] || null;
+          return o;
+        }).filter((o) => o.mavzu);
+      }
+      async function kpImportTekshir() {
+        try {
+          const d = await kpApi(`/api/kontent/plan/${encodeURIComponent(kp.slug)}/postlar`, { method: "POST", body: { davr: kpi.davr, postlar: kpImportPostlar(), sinov: true } });
+          kpi.xatolar = d.xatolar || [];
+          kpi.qadam = 4;
+        } catch (e) {
+          showToast(e.message);
+        }
+        kpImportChiz();
+      }
+      async function kpImportYukla() {
+        const b = document.getElementById("kpi-ok");
+        if (b) b.disabled = true;
+        const P = kpImportPostlar();
+        try {
+          await kpApi(`/api/kontent/plan/${encodeURIComponent(kp.slug)}/postlar`, { method: "POST", body: { davr: kpi.davr, postlar: P, rejim: kpi.rejim, xatoBilan: true } });
+          kpi.natija = { soni: P.length, xato: new Set(kpi.xatolar.map((x) => x.qator)).size };
+          kpImportChiz();
+          if (kpi.davr !== kp.davr) kpOchPlan(kp.slug, kpi.davr);
+          else kpYuklaPlan();
+        } catch (e) {
+          if (b) b.disabled = false;
+          showToast(e.message);
+        }
+      }
+
+      // E5 (Notion import), E7 (Excel) va Bugun kartasi pastda aniqlanadi.
 
       tdndInit();
       initApp();

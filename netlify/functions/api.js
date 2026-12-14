@@ -7738,11 +7738,14 @@ async function kpOtkaz(postId, user, { kutilganBosqich = null, hisob = null } = 
     [post.id, keyingi, post.bosqich],
   );
   if (!upd.rows[0]) return { status: 409, error: "Post boshqa joyda o'zgartirildi — yangilang", code: "KP_ESKI" };
-  const yangi = upd.rows[0];
+  let yangi = upd.rows[0];
   await kpTarix(post.id, user.id, "otdi", { bosqichdan: post.bosqich, bosqichga: keyingi });
   let katak = null;
   if (keyingi === "joylandi") {
     katak = await kpKatakYoz(yangi, project, user);
+    // Katak yozilgach post qatori o'zgaradi (katak_seq / kutilmoqda) —
+    // kartada "Trekerda N-katak" darhol ko'rinsin.
+    yangi = (await db.query(`select * from kontent_posts where id = $1`, [post.id])).rows[0];
   } else {
     const m = KP.bosqichMasuli(yangi, keyingi, jamoa.rollar);
     if (m && String(m.userId) !== String(user.id)) {
@@ -7979,6 +7982,9 @@ app.post("/api/kontent/plan/:slug/postlar", auth, async (req, res) => {
         tavsif: String(x.tavsif || "").slice(0, 5000) || null,
       };
     });
+    // E5 "Tekshirish" qadami: hech narsa yozilmaydi, faqat xatolar
+    // qaytadi — odam yuklashdan oldin qaysi qator tushunilmaganini ko'radi.
+    if (req.body.sinov) return res.json({ ok: true, sinov: true, soni: tayyor.length, xatolar, tayyor });
     if (xatolar.length && !req.body.xatoBilan) return res.status(422).json({ error: "Qatorlarda xato bor", xatolar });
     const yangiIdlar = [];
     await db.withTransaction(async (c) => {
@@ -8256,6 +8262,119 @@ app.post("/api/kontent/postlar/:id/joylanmagan", auth, async (req, res) => {
     res.json({ ok: true, post: await kpPostJavob(r.rows[0], jamoa) });
   } catch (e) {
     serverError(res, e, "POST /api/kontent/postlar/:id/joylanmagan");
+  }
+});
+
+// ── POST /api/kontent/plan/:slug/excel — E7: plan Excel'da ──────────────
+// Dizayn (E7): fayl bot orqali shaxsiy chatga keladi — Telegram ichki
+// oynasi `blob:` yuklashni bloklaydi, chatdagi fayl esa telefonda ham,
+// kompyuterda ham darhol ochiladi. Bot yo'q yoki chat bog'lanmagan
+// bo'lsa (brauzer, lokal) — fayl javobning o'zida qaytadi.
+app.post("/api/kontent/plan/:slug/excel", auth, async (req, res) => {
+  try {
+    const project = await kpLoyiha(req.params.slug);
+    if (!project) return res.status(404).json({ error: "Loyiha topilmadi" });
+    const jamoa = await kpJamoa(project.id);
+    const huquq = await kpHuquq(req, project, jamoa);
+    if (!huquq.korish) return res.status(403).json({ error: "Ruxsat yo'q" });
+    const davr = await kpDavr(project, req.body.davr || null);
+    if (!davr) return res.status(400).json({ error: "Bunday davr yo'q" });
+    const plan = await kpPlanOl(project.id, davr.start);
+    const postlar = plan ? (await db.query(`select * from kontent_posts where plan_id = $1 order by nomer`, [plan.id])).rows : [];
+    const odamlar = await kpOdamlar(postlar, jamoa);
+    const S = XLSX_STYLE;
+    const hdr = (v) => ({ v, s: S.HEADER });
+    const satr = (h) => String(h || "").replace(/<\/(p|h3|li|div)>|<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\n{2,}/g, "\n").trim();
+    const rows = [
+      ["№", "Sana", "Bosqich", "Mavzu", "Format", "Rubrika", "G'oya havolasi", "Tavsif", "Kimda", "Ssenariy"].map(hdr),
+      ...postlar.map((p) => {
+        const m = KP.bosqichMasuli(p, p.bosqich, jamoa.rollar);
+        const u = m ? odamlar[String(m.userId)] : null;
+        return [
+          p.nomer,
+          p.sana || "",
+          p.bekor ? { v: "Bekor", s: S.MISSING } : KP.BOSQICH_NOMI[p.bosqich],
+          p.mavzu || "",
+          KP.FORMAT_NOMI[p.format] || p.format,
+          p.rubrika || "",
+          p.goya_havola || "",
+          p.tavsif || "",
+          p.bosqich === "joylandi" || p.bekor ? "" : u ? kpIsm(u) : "—",
+          satr(p.ssenariy),
+        ];
+      }),
+    ];
+    const pl = plan || {};
+    const oy = pl.oy_rejasi || {};
+    const reja = [
+      [hdr("Oy rejasi"), hdr("")],
+      ...[["vazifa", "Vazifa"], ["taklif", "Asosiy taklif"], ["hajm", "Hajm"], ["ritm", "Ritm"], ["mijozdan", "Mijozdan kerak"]].map(([k, l]) => [l, oy[k] || ""]),
+      [],
+      [hdr("Rubrika"), hdr("Izoh")],
+      ...(pl.rubrikalar || []).map((r) => [r.nom, r.izoh || ""]),
+      [],
+      [hdr("Nima olib chiqamiz"), hdr("Izoh")],
+      ...(pl.nimalar || []).map((r) => [r.nom, r.izoh || ""]),
+    ];
+    const buf = buildXlsx([
+      { name: "Kontent plan", widths: [5, 11, 12, 40, 11, 14, 30, 50, 14, 60], rows },
+      { name: "Oy rejasi", widths: [22, 80], rows: reja },
+    ]);
+    const nom = `${project.label.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "Loyiha"} — kontent plan ${davr.start.slice(0, 7)}.xlsx`;
+    const chat = (await db.query(`select telegram_chat_id from users where id = $1`, [req.user.id])).rows[0]?.telegram_chat_id;
+    if (chat && process.env.BOT_TOKEN && !req.body.togridan) {
+      const fd = new FormData();
+      fd.append("chat_id", String(chat));
+      fd.append("caption", `${project.label} · kontent plan · ${postlar.length} post`);
+      fd.append("document", new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), nom);
+      // Telegram yetib bo'lmasa ham odam faylsiz qolmasin — pastda
+      // fayl javobning o'zida qaytadi.
+      try {
+        const r = await fetch(TG_API("sendDocument"), { method: "POST", body: fd });
+        const d = await r.json().catch(() => ({}));
+        if (d.ok) return res.json({ ok: true, chat: true });
+        console.error("kontent excel sendDocument:", d.description || r.status);
+      } catch (e) {
+        console.error("kontent excel sendDocument:", e.message);
+      }
+    }
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(nom)}`);
+    res.send(buf);
+  } catch (e) {
+    serverError(res, e, "POST /api/kontent/plan/:slug/excel");
+  }
+});
+
+// ── POST /api/kontent/postlar/:id/ortga — 6 soniyalik "Qaytarish" ──────
+// Dizaynda (E3, "Topshirilgandan keyin") har topshirishdan keyin toast
+// chiqadi: xato bosilgan bo'lsa — "Qaytarish". Joylandi'dan qaytarish
+// katakni ham o'chiradi, shuning uchun u alohida yo'l (joylanmagan).
+// Bu yerda faqat oxirgi "otdi" bekor qilinadi — oradan boshqa amal
+// bo'lgan bo'lsa (izohdan tashqari), qaytarilmaydi.
+app.post("/api/kontent/postlar/:id/ortga", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const { post, jamoa, huquq } = x;
+    if (post.bosqich === "joylandi") return res.status(409).json({ error: "Joylangan postni «Joylanmagan» bilan qaytaring", code: "KP_JOYLANDI" });
+    const oxirgi = (await db.query(
+      `select * from kontent_tarix where post_id = $1 and tur <> 'izoh' order by created_at desc limit 1`,
+      [post.id],
+    )).rows[0];
+    if (!oxirgi || oxirgi.tur !== "otdi" || oxirgi.bosqichga !== post.bosqich) {
+      return res.status(409).json({ error: "Qaytarib bo'lmaydi — postda boshqa o'zgarish bo'lgan" });
+    }
+    const yaqindaOzi = String(oxirgi.user_id) === String(req.user.id) && Date.now() - new Date(oxirgi.created_at).getTime() < 5 * 60 * 1000;
+    if (!huquq.tahrir && !yaqindaOzi) return res.status(403).json({ error: "Qaytarish vaqti o'tdi" });
+    const r = await db.query(
+      `update kontent_posts set bosqich = $2, bosqich_vaqti = now(), updated_at = now() where id = $1 returning *`,
+      [post.id, oxirgi.bosqichdan],
+    );
+    await db.query(`delete from kontent_tarix where id = $1`, [oxirgi.id]);
+    res.json({ ok: true, post: await kpPostJavob(r.rows[0], jamoa) });
+  } catch (e) {
+    serverError(res, e, "POST /api/kontent/postlar/:id/ortga");
   }
 });
 
