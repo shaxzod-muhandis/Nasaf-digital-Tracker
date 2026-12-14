@@ -14330,13 +14330,13 @@
       .kp-tbl .yangi td:hover { color: var(--brand); }
       .kp-tbl input.kp-ci { all: unset; width: 100%; font: inherit; color: var(--ink); }
       .kp-tbl .date-field { height: 28px; border: 0; background: transparent; padding: 0 4px; margin: 0 -4px; font-size: inherit; border-radius: 6px; gap: 6px; width: auto; }
-      .kp-tbl .date-field:hover, .kp-tbl .date-field:focus { background: var(--surf); outline: none; box-shadow: inset 0 0 0 1px var(--bd3); }
+      .kp-tbl .date-field:hover, .kp-tbl .date-field:focus { background: var(--chip); outline: none; }
       .kp-tbl .date-field .date-field-ico svg { width: 14px; height: 14px; }
       .kp-tbl .date-field > span { white-space: nowrap; }
       .kp-rub-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; min-height: 40px; width: 100%; padding: 0 12px; border: 1px solid var(--bd4); border-radius: 11px; background: var(--surf); cursor: pointer; font-size: 13.5px; }
       .kp-rub-btn .ph { color: var(--t4); }
       .kp-rub-btn.kp-ci-b { min-height: 28px; border: 0; padding: 0 4px; margin: 0 -4px; border-radius: 6px; background: transparent; width: auto; font-size: inherit; }
-      .kp-rub-btn.kp-ci-b:hover, .kp-rub-btn.kp-ci-b:focus { background: var(--surf); box-shadow: inset 0 0 0 1px var(--bd3); }
+      .kp-rub-btn.kp-ci-b:hover, .kp-rub-btn.kp-ci-b:focus { background: var(--chip); outline: none; }
       /* Loyiha logosi: belgining shakli va o'lchami o'zgarmaydi, ichida
          rasm; oq fon — logolar odatda oq fonga chizilgan. */
       .pj-has-logo { overflow: hidden; padding: 0 !important; box-shadow: inset 0 0 0 1px var(--bd2); }
@@ -14359,6 +14359,14 @@
       .kp-dd { position: fixed; z-index: 900; background: var(--surf); border: 1px solid var(--bd3); border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,.16);
         padding: 6px; min-width: 200px; max-height: 320px; overflow: auto; font: 13px Onest, system-ui, sans-serif; }
       .kp-dd input { all: unset; display: block; box-sizing: border-box; width: 100%; height: 32px; padding: 0 8px; border-bottom: 1px solid var(--bd2); margin-bottom: 4px; color: var(--ink); }
+      .kp-dd label.q { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 10px; margin: -2px -2px 6px; border-bottom: 1px solid var(--bd2); color: var(--t3); }
+      .kp-dd label.q svg { width: 15px; height: 15px; flex: none; }
+      .kp-dd label.q input { height: 100%; padding: 0; margin: 0; border: 0; flex: 1; min-width: 0; font-size: 13px; text-overflow: ellipsis; }
+      .kp-dd label.q input::placeholder { color: var(--t4); }
+      .kp-dd .bosh { padding: 8px; font-size: 12.5px; color: var(--t3); }
+      .kp-dd button.toz { color: var(--t3); font-size: 12.5px; }
+      .kp-dd-rub { min-width: 240px; }
+      .kp-dd-rub .ls { max-height: 260px; overflow-y: auto; }
       .kp-dd .h { font-size: 11px; color: var(--t3); padding: 4px 8px; }
       .kp-dd button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 8px; color: var(--ink); }
       .kp-dd button:hover, .kp-dd button.hl { background: var(--chip); }
@@ -35688,21 +35696,25 @@
       async function kpRubTanla(anchor, joriy, onPick) {
         const R = await kpRubYukla();
         kpDropdown(anchor, R.map((r) => ({ v: r, l: `<span class="kp-tag kp-rub">${escHtml(r)}</span>`, on: joriy === r })), (v) => onPick(v), {
-          qidiruv: "Qidiring yoki yangisini yozing",
+          cls: "kp-dd-rub",
+          qidiruv: "Qidirish yoki yangi rubrika",
+          bosh: "Mos rubrika yo'q",
+          tozalaMatn: "Rubrikani olib tashlash",
           yangi: (v) => { kpRubQosh(v); onPick(v); },
           tozala: joriy ? () => onPick(null) : null,
         });
       }
       // Kichik ochiluvchi ro'yxat (format, rubrika, sozlash).
-      function kpDropdownQur(anchor, html) {
+      function kpDropdownQur(anchor, html, cls = "") {
         document.querySelectorAll(".kp-dd").forEach((x) => x.remove());
         const dd = document.createElement("div");
-        dd.className = "kp-dd";
+        dd.className = "kp-dd " + cls;
         dd.innerHTML = html;
         document.body.appendChild(dd);
         const r = anchor.getBoundingClientRect();
         // Ro'yxat bosilgan maydondan tor bo'lmasin (rubrika maydoni).
-        dd.style.minWidth = Math.min(r.width, window.innerWidth - 16) + "px";
+        // CSS'dagi eng kichik kenglik (masalan rubrika ro'yxati 240px) ham saqlanadi.
+        dd.style.minWidth = Math.min(Math.max(r.width, dd.offsetWidth), window.innerWidth - 16) + "px";
         const w = Math.max(dd.offsetWidth, r.width);
         dd.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + "px";
         const past = r.bottom + 4 + dd.offsetHeight > window.innerHeight - 8;
@@ -35723,9 +35735,10 @@
           const aniq = items.some((x) => String(x.v).toLowerCase() === q.trim().toLowerCase());
           return f.map((x) => `<button data-v="${escHtml(x.v)}">${x.l}${x.on ? `<span class="ok">${ICON.check}</span>` : ""}</button>`).join("") +
             (opt.yangi && q.trim() && !aniq ? `<button data-yangi="1">+ «${escHtml(q.trim())}» yaratish</button>` : "") +
-            (opt.tozala ? `<hr><button data-toz="1" style="color:var(--t2)">Tozalash</button>` : "");
+            (!f.length && !(opt.yangi && q.trim()) && opt.bosh ? `<div class="bosh">${opt.bosh}</div>` : "") +
+            (opt.tozala ? `<hr><button data-toz="1" class="toz">${opt.tozalaMatn || "Tozalash"}</button>` : "");
         };
-        const dd = kpDropdownQur(anchor, `${opt.qidiruv ? `<input placeholder="${escHtml(opt.qidiruv)}">` : ""}<div class="ls">${chiz()}</div>`);
+        const dd = kpDropdownQur(anchor, `${opt.qidiruv ? `<label class="q"><svg ${SVG_ATTRS}><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="${escHtml(opt.qidiruv)}"></label>` : ""}<div class="ls">${chiz()}</div>`, opt.cls || "");
         const inp = dd.querySelector("input");
         if (inp) {
           inp.focus();
