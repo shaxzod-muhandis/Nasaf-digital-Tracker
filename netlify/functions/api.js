@@ -6756,6 +6756,50 @@ app.post("/api/projects/:slug/restore", auth, async (req, res) => {
 });
 
 // ── CHECKS — post/stories belgisini yoqish/o'chirish ────────────────
+// Post uchun Ncoin oluvchilar. Qo'lda belgilash (PATCH /api/checks) va
+// Kontent plan'dagi "Joylandi" (2026-12-14) BIR XIL qoidani ishlatishi
+// shart — shuning uchun alohida funksiya. Video post: video olgan +1,
+// montaj qilgan +1, SMM +1; dizayn post: dizayner +1, SMM +1.
+function postNcoinOluvchilari(project, { isDesignPost, designerUserId, videographerUserId, editorUserId, smmRows }) {
+  const recipients = [];
+  const nom = escHtmlTg(project.label);
+  if (isDesignPost) {
+    if (designerUserId) {
+      recipients.push({
+        userId: designerUserId,
+        amount: 1,
+        reason: "post_design",
+        text: `"${nom}" loyihasida dizayn post (karusel) tayyorlaganingiz uchun 1 Ncoin qo'shildi.`,
+      });
+    }
+  } else {
+    if (videographerUserId) {
+      recipients.push({
+        userId: videographerUserId,
+        amount: 1,
+        reason: "post_video",
+        text: `"${nom}" loyihasida post uchun video olganingiz uchun 1 Ncoin qo'shildi.`,
+      });
+    }
+    if (editorUserId) {
+      recipients.push({
+        userId: editorUserId,
+        amount: 1,
+        reason: "post_edit",
+        text: `"${nom}" loyihasida post uchun video montaj qilganingiz uchun 1 Ncoin qo'shildi.`,
+      });
+    }
+  }
+  (smmRows || []).forEach((r) =>
+    recipients.push({
+      userId: r.user_id,
+      amount: 1,
+      reason: "post_smm",
+      text: `"${nom}" loyihasida yangi post chiqdi — 1 Ncoin qo'shildi.`,
+    }),
+  );
+  return recipients;
+}
 // Bitta davrda bir tur bo'yicha nechta qo'shimcha ish qo'shish mumkin.
 const QOSHIMCHA_CHEGARA = 50;
 app.patch("/api/checks", auth, async (req, res) => {
@@ -6877,6 +6921,40 @@ app.patch("/api/checks", auth, async (req, res) => {
       }
       if (seq > Math.max(targetCount, eng_katta) + 1) {
         return res.status(400).json({ error: "Qo'shimchalar ketma-ket qo'shiladi", code: "EXTRA_GAP" });
+      }
+    }
+
+    // KONTENT PLAN (2026-12-14, egasi): plani bor davrda post katagi
+    // qo'lda belgilanmaydi — post Kontent plan'da "Joylandi" bo'lganda
+    // o'zi belgilanadi (kim oldi, kim montaj qildi — postdan). Plani yo'q
+    // loyihalarda qo'lda belgilash vaqtincha ochiq (asta-sekin hamma
+    // loyihaga plan majburiy bo'ladi). Kontent post qo'ygan katakni esa
+    // hech kim qo'lda olib tashlamaydi — postning o'zida "Joylanmagan"
+    // deb qaytariladi, aks holda post va katak bir-biridan ajrab qoladi.
+    if (type === "k") {
+      const kpBog = await db.query(
+        `select id from kontent_posts where katak_cycle_id = $1 and katak_seq = $2 limit 1`,
+        [cycle.id, seq],
+      );
+      if (kpBog.rows[0]) {
+        return res.status(409).json({
+          error: "Bu post Kontent plan orqali belgilangan. Uni postning o'zida «Joylanmagan» deb qaytaring",
+          code: "KONTENT_POST",
+        });
+      }
+      if (checked) {
+        const kpBor = await db.query(
+          `select 1 from kontent_plans pl
+             join kontent_posts p on p.plan_id = pl.id and not p.bekor
+            where pl.project_id = $1 and pl.period_start = $2 limit 1`,
+          [project.id, cycle.period_start],
+        );
+        if (kpBor.rows[0]) {
+          return res.status(409).json({
+            error: "Bu loyihada post Kontent plan orqali qo'shiladi: post «Joylandi» bo'lganda katak o'zi belgilanadi",
+            code: "KONTENT_PLAN",
+          });
+        }
       }
     }
 
@@ -7057,50 +7135,13 @@ app.patch("/api/checks", auth, async (req, res) => {
         type === "k" || storyKind !== "atmospheric"
           ? (await db.query(`select user_id from permissions where project_id = $1 and role = 'smm'`, [project.id])).rows
           : [];
-      const recipients = [];
-      if (type === "k" && isDesignPost) {
-        if (designerUserId) {
-          recipients.push({
-            userId: designerUserId,
-            amount: 1,
-            reason: "post_design",
-            text: `"${escHtmlTg(project.label)}" loyihasida dizayn post (karusel) tayyorlaganingiz uchun 1 Ncoin qo'shildi.`,
-          });
-        }
-        smmRows.forEach((r) =>
-          recipients.push({
-            userId: r.user_id,
-            amount: 1,
-            reason: "post_smm",
-            text: `"${escHtmlTg(project.label)}" loyihasida yangi post chiqdi — 1 Ncoin qo'shildi.`,
-          }),
-        );
-      } else if (type === "k") {
-        if (videographerUserId) {
-          recipients.push({
-            userId: videographerUserId,
-            amount: 1,
-            reason: "post_video",
-            text: `"${escHtmlTg(project.label)}" loyihasida post uchun video olganingiz uchun 1 Ncoin qo'shildi.`,
-          });
-        }
-        if (editorUserId) {
-          recipients.push({
-            userId: editorUserId,
-            amount: 1,
-            reason: "post_edit",
-            text: `"${escHtmlTg(project.label)}" loyihasida post uchun video montaj qilganingiz uchun 1 Ncoin qo'shildi.`,
-          });
-        }
-        smmRows.forEach((r) =>
-          recipients.push({
-            userId: r.user_id,
-            amount: 1,
-            reason: "post_smm",
-            text: `"${escHtmlTg(project.label)}" loyihasida yangi post chiqdi — 1 Ncoin qo'shildi.`,
-          }),
-        );
-      } else if (storyKind === "atmospheric") {
+      const recipients =
+        type === "k"
+          ? postNcoinOluvchilari(project, { isDesignPost, designerUserId, videographerUserId, editorUserId, smmRows })
+          : [];
+      // Post oluvchilari — postNcoinOluvchilari (Kontent plan'dagi
+      // "Joylandi" ham shuni ishlatadi). Quyida faqat stories.
+      if (type === "s" && storyKind === "atmospheric") {
         if (videographerUserId) {
           recipients.push({
             userId: videographerUserId,
@@ -7117,7 +7158,7 @@ app.patch("/api/checks", auth, async (req, res) => {
             text: `"${escHtmlTg(project.label)}" loyihasida atmosferali stories uchun video montaj qilganingiz uchun 0.1 Ncoin qo'shildi.`,
           });
         }
-      } else {
+      } else if (type === "s") {
         smmRows.forEach((r) =>
           recipients.push({
             userId: r.user_id,
@@ -7262,6 +7303,1012 @@ app.patch("/api/checks", auth, async (req, res) => {
     res.json({ ok: true, checked: !!checked, doneK, doneS, cycleStatus: cycle.status, isDebt: cycle.is_debt });
   } catch (e) {
     serverError(res, e, "PATCH /api/checks");
+  }
+});
+
+// ── KONTENT PLAN (2026-12-14, egasi) ─────────────────────────────────
+// Loyihaning oylik kontent plani (Notion o'rniga) va har postning
+// "yetkazib berish" yo'li. Qoidalar — lib/kontent.js; migratsiya — 0044.
+//
+// Huquq:
+//   - planni yozish/tahrirlash, mas'ul almashtirish, bekor qilish —
+//     admin va loyihaning SMM'i;
+//   - bosqichni topshirish — hozirgi bosqich mas'uli (yoki SMM/admin);
+//   - ko'rish va izoh — loyiha jamoasi (permissions) va adminlar.
+// Post "joylandi" bo'lganda loyihaning post katagi (checks) o'zi
+// belgilanadi — Ncoin va Tabel qo'lda belgilashdagi bilan BIR XIL
+// (postNcoinOluvchilari), kim oldi / kim montaj qildi — bosqich
+// mas'ullaridan.
+const KP = require("./lib/kontent");
+
+function kpIsm(u) {
+  if (!u) return null;
+  const f = String(u.first_name || "").trim();
+  const l = String(u.last_name || "").trim();
+  if (!f) return "@" + u.username;
+  return l ? `${f} ${l.slice(0, 1).toUpperCase()}.` : f;
+}
+function kpOdam(u) {
+  if (!u) return null;
+  return { username: u.username, ism: kpIsm(u), toliqIsm: [u.first_name, u.last_name].filter(Boolean).join(" ") || u.username, avatar: u.avatar_url || null };
+}
+
+// Loyiha jamoasi: { rollar: {smm: user, mobilograf: user, …}, azolar: [user…] }.
+// Har roldan birinchi FAOL xodim olinadi (bir rolda ikki kishi bo'lsa —
+// qolganlari postda qo'lda tanlanadi).
+async function kpJamoa(projectId) {
+  const r = await db.query(
+    `select u.id, u.username, u.first_name, u.last_name, u.avatar_url, p.role
+       from permissions p join users u on u.id = p.user_id
+      where p.project_id = $1 and u.is_active and u.access_status = 'active'
+      order by p.created_at nulls last, u.username`,
+    [projectId],
+  );
+  const rollar = {};
+  r.rows.forEach((x) => {
+    if (x.role && !rollar[x.role]) rollar[x.role] = x;
+  });
+  return { rollar, azolar: r.rows };
+}
+
+async function kpFoydalanuvchilar(ids) {
+  const toza = [...new Set(ids.filter(Boolean).map(String))];
+  if (!toza.length) return {};
+  const r = await db.query(
+    `select id, username, first_name, last_name, avatar_url from users where id = any($1::uuid[])`,
+    [toza],
+  );
+  const m = {};
+  r.rows.forEach((u) => (m[String(u.id)] = u));
+  return m;
+}
+
+// Foydalanuvchining shu loyihadagi huquqi.
+async function kpHuquq(req, project, jamoa) {
+  const admin = isAdminRole(req.user.role);
+  const azo = jamoa.azolar.find((a) => String(a.id) === String(req.user.id));
+  const smm = !!azo && azo.role === "smm";
+  return { admin, smm, azo: !!azo, tahrir: admin || smm, korish: admin || !!azo };
+}
+
+async function kpLoyiha(slug) {
+  const r = await db.query(`select * from projects where slug = $1`, [slug]);
+  return r.rows[0] || null;
+}
+
+// Davr: joriy davr yoki `davr` (YYYY-MM-DD, davr boshi). Keyingi davr
+// oldindan yoziladi (yanvar plani dekabrda), u hali project_cycles'da
+// bo'lmaydi — sanalari hisoblab olinadi.
+async function kpDavr(project, davrBoshi) {
+  const { cycle } = await ensureCurrentCycle(db, project);
+  const joriy = { start: cycle.period_start, end: cycle.period_end, cycleId: cycle.id, cycle };
+  if (!davrBoshi || davrBoshi === joriy.start) return { ...joriy, joriy: true };
+  const r = await db.query(`select * from project_cycles where project_id = $1 and period_start = $2`, [project.id, davrBoshi]);
+  if (r.rows[0]) {
+    const c = r.rows[0];
+    return { start: c.period_start, end: c.period_end, cycleId: c.id, cycle: c, joriy: false };
+  }
+  // Hali ochilmagan davr: faqat joriydan KEYINGI bittasi (oldindan yozish)
+  // yoki keyingisidan keyingisi — uzoq kelajak emas.
+  let s = addDays(joriy.end, 1);
+  for (let i = 0; i < 3; i++) {
+    const e = addDays(addMonthsClamped(s, 1), -1);
+    if (s === davrBoshi) return { start: s, end: e, cycleId: null, cycle: null, joriy: false };
+    s = addDays(e, 1);
+  }
+  return null;
+}
+
+async function kpQoshniDavrlar(project, davr) {
+  const oldR = await db.query(
+    `select period_start from project_cycles where project_id = $1 and period_end < $2 order by period_start desc limit 1`,
+    [project.id, davr.start],
+  );
+  const keyingi = addDays(davr.end, 1);
+  // Kelajakka faqat 2 davr oldinga (joriy + 2).
+  const { cycle } = await ensureCurrentCycle(db, project);
+  const chegara = addDays(addMonthsClamped(addDays(cycle.period_end, 1), 2), -1);
+  return {
+    oldingi: oldR.rows[0]?.period_start || null,
+    keyingi: keyingi <= chegara ? keyingi : null,
+  };
+}
+
+async function kpPlanOl(projectId, davrStart) {
+  const r = await db.query(`select * from kontent_plans where project_id = $1 and period_start = $2`, [projectId, davrStart]);
+  return r.rows[0] || null;
+}
+
+async function kpPlanYarat(project, davr, userId) {
+  const r = await db.query(
+    `insert into kontent_plans (project_id, period_start, period_end, cycle_id, created_by, rubrikalar)
+     values ($1, $2, $3, $4, $5,
+             -- Rubrikalar o'tgan oydan olinadi (dizayn: "rubrikalar o'tgan oydan").
+             coalesce((select rubrikalar from kontent_plans where project_id = $1 and period_start < $2
+                        order by period_start desc limit 1), '[]'::jsonb))
+     on conflict (project_id, period_start) do update set updated_at = kontent_plans.updated_at
+     returning *`,
+    [project.id, davr.start, davr.end, davr.cycleId, userId],
+  );
+  return r.rows[0];
+}
+
+// Postni frontend shakliga keltiradi.
+function kpPostShakl(p, jamoa, odamlar, bugun, toliq) {
+  const yol = KP.yol(p.format);
+  const joriyI = yol.indexOf(p.bosqich);
+  const yolQadamlar = yol.map((b, i) => {
+    const m = KP.bosqichMasuli(p, b, jamoa.rollar);
+    const u = m ? odamlar[String(m.userId)] : null;
+    return {
+      bosqich: b,
+      nom: KP.BOSQICH_NOMI[b],
+      rol: KP.BOSQICH_ROLI[b],
+      masul: u ? kpOdam(u) : null,
+      zamena: m ? m.zamena : false,
+      muddat: KP.bosqichMuddati(p, b),
+      muddatQolda: !!(p.muddatlar || {})[b],
+      holat: p.bekor ? "bekor" : i < joriyI || p.bosqich === "joylandi" ? "otdi" : i === joriyI ? "hozir" : "kutilmoqda",
+    };
+  });
+  const hozir = yolQadamlar[joriyI] || null;
+  const keyingi = KP.keyingiBosqich(p.format, p.bosqich);
+  const out = {
+    id: p.id,
+    nomer: p.nomer,
+    sana: p.sana,
+    mavzu: p.mavzu,
+    format: p.format,
+    rubrika: p.rubrika,
+    goyaHavola: p.goya_havola,
+    tavsif: p.tavsif,
+    bosqich: p.bosqich,
+    bosqichNomi: KP.BOSQICH_NOMI[p.bosqich],
+    holatNomi: p.bekor ? "Bekor qilindi" : KP.BOSQICH_HOLATI[p.bosqich],
+    bosqichVaqti: p.bosqich_vaqti,
+    masul: hozir ? hozir.masul : null,
+    muddat: hozir ? hozir.muddat : null,
+    keyingi,
+    keyingiTugma: keyingi ? KP.OTKAZISH[keyingi] : null,
+    yol: yolQadamlar,
+    muammolar: KP.postMuammolari(p, jamoa.rollar, bugun),
+    qaytarilgan: p.qaytarilgan,
+    qaytarishSababi: p.qaytarish_sababi,
+    bekor: p.bekor,
+    hisob: p.hisob,
+    joylandiAt: p.joylandi_at,
+    katak: p.katak_seq ? { seq: p.katak_seq, kutilmoqda: p.katak_kutilmoqda } : p.katak_kutilmoqda ? { kutilmoqda: true } : null,
+    syomkaVaqt: p.syomka_vaqt,
+    syomkaJoy: p.syomka_joy,
+    faylHavola: p.fayl_havola,
+    faylIzoh: p.fayl_izoh,
+  };
+  if (toliq) {
+    out.goya = p.goya || {};
+    out.ssenariy = p.ssenariy || "";
+    out.muddatlar = p.muddatlar || {};
+    out.masullar = p.masullar || {};
+  } else {
+    out.ssenariyBor = !!(p.ssenariy && String(p.ssenariy).replace(/<[^>]*>/g, "").trim());
+  }
+  return out;
+}
+
+// Bir nechta post uchun kerakli odamlar (jamoa + qo'lda tanlanganlar).
+async function kpOdamlar(postlar, jamoa) {
+  const ids = jamoa.azolar.map((a) => a.id);
+  postlar.forEach((p) => Object.values(p.masullar || {}).forEach((m) => m && m.userId && ids.push(m.userId)));
+  const m = await kpFoydalanuvchilar(ids);
+  jamoa.azolar.forEach((a) => (m[String(a.id)] = m[String(a.id)] || a));
+  return m;
+}
+
+// Post katagi qaysi davrga yoziladi: plan davri, rejadan ortiq post
+// "keyingi" deb belgilangan bo'lsa — keyingi davr (egasi, 2026-12-14).
+async function kpKatakDavri(post) {
+  const pl = (await db.query(`select * from kontent_plans where id = $1`, [post.plan_id])).rows[0];
+  const start = post.hisob === "keyingi" ? addDays(pl.period_end, 1) : pl.period_start;
+  const c = (await db.query(`select * from project_cycles where project_id = $1 and period_start = $2`, [post.project_id, start])).rows[0];
+  return { plan: pl, start, cycle: c || null };
+}
+
+// "Joylandi" → loyihaning post katagini belgilaydi. Davr hali ochilmagan
+// bo'lsa — post `katak_kutilmoqda`, davr ochilganda kpKutilganKataklar yozadi.
+async function kpKatakYoz(post, project, actorUser) {
+  const { cycle } = await kpKatakDavri(post);
+  if (!cycle) {
+    await db.query(`update kontent_posts set katak_kutilmoqda = true where id = $1`, [post.id]);
+    return { kutilmoqda: true };
+  }
+  const jamoa = await kpJamoa(project.id);
+  const R = jamoa.rollar;
+  const video = post.format === "reels";
+  const masulId = (b) => (KP.yol(post.format).includes(b) ? KP.bosqichMasuli(post, b, R)?.userId || null : null);
+  const sababi = (b) => {
+    const m = KP.yol(post.format).includes(b) ? KP.bosqichMasuli(post, b, R) : null;
+    return m && m.zamena ? { reason: m.sabab || "other", note: m.sabab === "other" || !m.sabab ? m.izoh || "Kontent plan'da almashtirilgan" : null } : null;
+  };
+  const videographerUserId = video ? masulId("syomka") : null;
+  const editorUserId = video ? masulId("montaj") : null;
+  const designerUserId = video ? null : masulId("dizayn");
+  const assigneeId = R.smm?.id || null;
+  const performerId = masulId("joylandi") || actorUser.id;
+  const smmSabab = assigneeId && String(performerId) !== String(assigneeId) ? sababi("joylandi") || { reason: "other", note: "Kontent plan'da almashtirilgan" } : null;
+  const mobSabab = video ? sababi("syomka") : null;
+  const monSabab = video ? sababi("montaj") : null;
+
+  // Bo'sh katak: rejadagi birinchi bo'sh raqam, reja to'lgan bo'lsa —
+  // qo'shimcha ish (ketma-ket). Bir vaqtda ikki post joylansa,
+  // `on conflict do nothing` bo'sh qaytaradi va keyingi raqam olinadi.
+  let seq = null;
+  for (let urinish = 0; urinish < 5 && !seq; urinish++) {
+    const band = (await db.query(`select seq_number from checks where cycle_id = $1 and type = 'k'`, [cycle.id])).rows.map((r) => r.seq_number);
+    const bandSet = new Set(band);
+    let s = 1;
+    while (s <= cycle.posts_target && bandSet.has(s)) s++;
+    if (s > cycle.posts_target) s = Math.max(cycle.posts_target, ...band, 0) + 1;
+    const ins = await db.query(
+      `insert into checks (cycle_id, type, seq_number, done_by, work_date, editor_user_id, videographer_user_id,
+                           assignee_id, performer_id, substitution_reason, substitution_note, marked_by,
+                           mobilograf_assigned_id, montajchi_assigned_id,
+                           mobilograf_reason, mobilograf_reason_note, montajchi_reason, montajchi_reason_note,
+                           post_kind, designer_user_id)
+       values ($1,'k',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+       on conflict (cycle_id, type, seq_number) do nothing
+       returning seq_number`,
+      [
+        cycle.id, s, performerId, todayTashkent(), editorUserId, videographerUserId,
+        assigneeId, performerId, smmSabab?.reason || null, smmSabab?.reason === "other" ? smmSabab.note : null, actorUser.id,
+        R.mobilograf?.id || null, R.montajchi?.id || null,
+        mobSabab?.reason || null, mobSabab?.reason === "other" ? mobSabab.note : null,
+        monSabab?.reason || null, monSabab?.reason === "other" ? monSabab.note : null,
+        video ? "video" : "design", designerUserId,
+      ],
+    );
+    if (ins.rows[0]) seq = s;
+  }
+  if (!seq) throw new Error("Bo'sh post katagi topilmadi");
+  await db.query(
+    `update kontent_posts set katak_cycle_id = $2, katak_seq = $3, katak_kutilmoqda = false where id = $1`,
+    [post.id, cycle.id, seq],
+  );
+
+  const smmRows = (await db.query(`select user_id from permissions where project_id = $1 and role = 'smm'`, [project.id])).rows;
+  const recipients = postNcoinOluvchilari(project, { isDesignPost: !video, designerUserId, videographerUserId, editorUserId, smmRows });
+  const ncoinRef = `${cycle.id}:k:${seq}`;
+  try {
+    await db.withTransaction(async (c) => {
+      for (const rcp of recipients) {
+        await awardNcoin(c, { userId: rcp.userId, amount: rcp.amount, reason: rcp.reason, referenceType: "check", referenceId: ncoinRef });
+      }
+    });
+    await Promise.allSettled(recipients.map((rcp) => notifyNcoinChange(db, rcp.userId, rcp.amount, rcp.text)));
+  } catch (e) {
+    console.error("[Kontent: Ncoin berilmadi]", ncoinRef, e.message);
+  }
+  let cyc = cycle;
+  if (cyc.status === "closed") cyc = await recomputeDebtIfClosed(db, cyc.id);
+  const { doneK, doneS } = await countDoneChecks(db, cyc.id);
+  await notifyCheckChange(db, {
+    actorUserId: actorUser.id, actorUsername: actorUser.username, project, cycle: cyc,
+    type: "k", seqNumber: seq, checked: true, doneK, doneS,
+  }).catch((e) => console.error("Bildirishnoma xatosi:", e.message));
+  return { seq, cycleId: cycle.id };
+}
+
+// "Joylanmagan" — katak va Ncoin qaytariladi.
+async function kpKatakOchir(post, project, actorUser) {
+  if (post.katak_cycle_id && post.katak_seq) {
+    const del = await db.query(
+      `delete from checks where cycle_id = $1 and type = 'k' and seq_number = $2 returning cycle_id`,
+      [post.katak_cycle_id, post.katak_seq],
+    );
+    if (del.rows[0]) {
+      await reverseNcoin(db, { referenceType: "check", referenceId: `${post.katak_cycle_id}:k:${post.katak_seq}`, reason: "check_reversed" })
+        .catch((e) => console.error("Ncoin qaytarish xatosi:", e.message));
+      let cyc = await getCycleById(db, post.katak_cycle_id);
+      if (cyc.status === "closed") cyc = await recomputeDebtIfClosed(db, cyc.id);
+      const { doneK, doneS } = await countDoneChecks(db, cyc.id);
+      await notifyCheckChange(db, {
+        actorUserId: actorUser.id, actorUsername: actorUser.username, project, cycle: cyc,
+        type: "k", seqNumber: post.katak_seq, checked: false, doneK, doneS,
+      }).catch((e) => console.error("Bildirishnoma xatosi:", e.message));
+    }
+  }
+  await db.query(`update kontent_posts set katak_cycle_id = null, katak_seq = null, katak_kutilmoqda = false where id = $1`, [post.id]);
+}
+
+// Davri hali ochilmagan paytda joylangan postlar — davr ochilgach yoziladi.
+async function kpKutilganKataklar(project) {
+  const r = await db.query(`select * from kontent_posts where project_id = $1 and katak_kutilmoqda and bosqich = 'joylandi' and not bekor`, [project.id]);
+  for (const p of r.rows) {
+    try {
+      const { cycle } = await kpKatakDavri(p);
+      if (!cycle) continue;
+      const actor = (await db.query(`select id, username from users where id = $1`, [p.created_by])).rows[0] || { id: null, username: null };
+      await kpKatakYoz(p, project, actor);
+    } catch (e) {
+      console.error("[Kontent: kutilgan katak]", p.id, e.message);
+    }
+  }
+}
+
+async function kpTarix(postId, userId, tur, { bosqichdan = null, bosqichga = null, matn = null } = {}) {
+  await db.query(
+    `insert into kontent_tarix (post_id, user_id, tur, bosqichdan, bosqichga, matn) values ($1,$2,$3,$4,$5,$6)`,
+    [postId, userId || null, tur, bosqichdan, bosqichga, matn],
+  );
+}
+
+// Yangi mas'ulga xabar: Telegram (ikki tugma: "Ochish" va keyingi
+// bosqich tugmasi — ishni botdan chiqmay topshirsa bo'ladi) + ilova ichida.
+async function kpXabar(post, project, userId, sarlavha, qatorlar = []) {
+  if (!userId) return;
+  const html = `<b>${escHtmlTg(project.label)} · Post ${post.nomer}${sarlavha ? " · " + escHtmlTg(sarlavha) : ""}</b>\n` +
+    [escHtmlTg(post.mavzu || ""), ...qatorlar.map((q) => escHtmlTg(q))].filter(Boolean).join("\n");
+  await yozBildirishnoma(db, userId, { type: "kontent", html, entityType: "kontent_post", entityId: post.id });
+  const u = (await db.query(`select telegram_chat_id from users where id = $1`, [userId])).rows[0];
+  if (!u?.telegram_chat_id || !process.env.BOT_TOKEN) return;
+  const tugmalar = [{ text: "Ochish", web_app: { url: `${APP_URL}/?kontent=${post.id}` } }];
+  const keyingi = KP.keyingiBosqich(post.format, post.bosqich);
+  if (keyingi && post.bosqich !== "mijozda") {
+    // callback_data ≤ 64 bayt: "kp:" + uuid(36) + ":" + bosqich.
+    tugmalar.push({ text: KP.OTKAZISH[keyingi], callback_data: `kp:${post.id}:${post.bosqich}` });
+  }
+  await sendMsg(db, u.telegram_chat_id, html, { replyMarkup: { inline_keyboard: [tugmalar] } })
+    .catch((e) => console.error("Kontent xabari:", e.message));
+}
+
+function kpUzunMuddat(iso) {
+  if (!iso) return "";
+  const [, m, d] = iso.split("-").map(Number);
+  const oy = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"][m - 1];
+  return `${d}-${oy}`;
+}
+
+// Postni keyingi bosqichga o'tkazish — ilova ham, bot tugmasi ham shuni
+// chaqiradi. `kutilganBosqich` — eski tugma ikki marta bosilsa post
+// ikki qadam sakrab ketmasligi uchun.
+async function kpOtkaz(postId, user, { kutilganBosqich = null, hisob = null } = {}) {
+  const post = (await db.query(`select * from kontent_posts where id = $1`, [postId])).rows[0];
+  if (!post) return { status: 404, error: "Post topilmadi" };
+  const project = (await db.query(`select * from projects where id = $1`, [post.project_id])).rows[0];
+  const jamoa = await kpJamoa(project.id);
+  const huquq = await kpHuquq({ user }, project, jamoa);
+  if (post.bekor) return { status: 409, error: "Post bekor qilingan" };
+  if (kutilganBosqich && post.bosqich !== kutilganBosqich) {
+    return { status: 409, error: `Post allaqachon «${KP.BOSQICH_NOMI[post.bosqich]}» bosqichida`, code: "KP_ESKI" };
+  }
+  const keyingi = KP.keyingiBosqich(post.format, post.bosqich);
+  if (!keyingi) return { status: 409, error: "Post allaqachon joylangan" };
+  const hozirgi = KP.bosqichMasuli(post, post.bosqich, jamoa.rollar);
+  const ozi = hozirgi && String(hozirgi.userId) === String(user.id);
+  if (!ozi && !huquq.tahrir) return { status: 403, error: "Bu bosqichni faqat uning mas'uli yoki loyiha SMM'i topshira oladi" };
+  if (keyingi !== "joylandi" && !KP.bosqichMasuli(post, keyingi, jamoa.rollar)) {
+    return { status: 422, error: `Keyingi bosqichga mas'ul yo'q — avval ${KP.ROL_NOMI[KP.BOSQICH_ROLI[keyingi]].toLowerCase()}ni tanlang`, code: "KP_MASULSIZ", bosqich: keyingi };
+  }
+  if (keyingi === "joylandi") {
+    // Rejadan ortiq post — qaysi davr hisobiga (egasi, 2026-12-14).
+    if (hisob && ["joriy", "keyingi"].includes(hisob)) {
+      await db.query(`update kontent_posts set hisob = $2 where id = $1`, [post.id, hisob]);
+      post.hisob = hisob;
+    }
+    if (!post.hisob) {
+      const { cycle } = await kpKatakDavri(post);
+      if (cycle) {
+        const band = (await db.query(`select count(*)::int as n from checks where cycle_id = $1 and type = 'k' and seq_number <= $2`, [cycle.id, cycle.posts_target])).rows[0].n;
+        if (band >= cycle.posts_target) {
+          return { status: 422, error: "Bu davr rejasi to'lgan. Post qaysi oy hisobiga yozilsin?", code: "KP_HISOB" };
+        }
+      }
+    }
+  }
+  const upd = await db.query(
+    `update kontent_posts set bosqich = $2, bosqich_vaqti = now(), qaytarilgan = false, qaytarish_sababi = null,
+            joylandi_at = case when $2 = 'joylandi' then now() else joylandi_at end, updated_at = now()
+      where id = $1 and bosqich = $3 returning *`,
+    [post.id, keyingi, post.bosqich],
+  );
+  if (!upd.rows[0]) return { status: 409, error: "Post boshqa joyda o'zgartirildi — yangilang", code: "KP_ESKI" };
+  const yangi = upd.rows[0];
+  await kpTarix(post.id, user.id, "otdi", { bosqichdan: post.bosqich, bosqichga: keyingi });
+  let katak = null;
+  if (keyingi === "joylandi") {
+    katak = await kpKatakYoz(yangi, project, user);
+  } else {
+    const m = KP.bosqichMasuli(yangi, keyingi, jamoa.rollar);
+    if (m && String(m.userId) !== String(user.id)) {
+      const muddat = KP.bosqichMuddati(yangi, keyingi);
+      await kpXabar(yangi, project, m.userId, `${KP.BOSQICH_NOMI[keyingi]} sizda`, [muddat ? `Muddat: ${kpUzunMuddat(muddat)}` : ""]);
+    }
+  }
+  return { status: 200, post: yangi, katak };
+}
+
+// Ruxsat tekshiruvi bilan postni olish (routelar uchun).
+async function kpPostVaHuquq(req, res) {
+  const post = (await db.query(`select * from kontent_posts where id = $1`, [req.params.id])).rows[0];
+  if (!post) {
+    res.status(404).json({ error: "Post topilmadi" });
+    return null;
+  }
+  const project = (await db.query(`select * from projects where id = $1`, [post.project_id])).rows[0];
+  const jamoa = await kpJamoa(project.id);
+  const huquq = await kpHuquq(req, project, jamoa);
+  if (!huquq.korish) {
+    res.status(403).json({ error: `"${project.label}" uchun ruxsat yo'q` });
+    return null;
+  }
+  return { post, project, jamoa, huquq };
+}
+
+async function kpPostJavob(post, jamoa) {
+  const odamlar = await kpOdamlar([post], jamoa);
+  return kpPostShakl(post, jamoa, odamlar, todayTashkent(), true);
+}
+
+// ── GET /api/kontent/umumiy — E1: barcha loyihalar bitta ekranda ──────
+app.get("/api/kontent/umumiy", auth, async (req, res) => {
+  try {
+    const admin = isAdminRole(req.user.role);
+    const pr = await db.query(
+      `select p.* from projects p
+        where p.is_active and p.archived_at is null and p.has_plan and not coalesce(p.task_only, false)
+          and ($1 or exists (select 1 from permissions x where x.project_id = p.id and x.user_id = $2))
+        order by p.label`,
+      [admin, req.user.id],
+    );
+    const bugun = todayTashkent();
+    const loyihalar = [];
+    let menga = 0;
+    for (const project of pr.rows) {
+      await kpKutilganKataklar(project).catch(() => {});
+      const { cycle } = await ensureCurrentCycle(db, project);
+      const jamoa = await kpJamoa(project.id);
+      const plan = await kpPlanOl(project.id, cycle.period_start);
+      const postlar = plan
+        ? (await db.query(`select * from kontent_posts where plan_id = $1 order by nomer`, [plan.id])).rows
+        : [];
+      const faol = postlar.filter((p) => !p.bekor);
+      const sanoq = { goya: 0, ssenariy: 0, ishda: 0, mijozda: 0, joylandi: 0, tekshiruv: 0 };
+      faol.forEach((p) => {
+        if (p.bosqich === "goya") sanoq.goya++;
+        else if (p.bosqich === "ssenariy") sanoq.ssenariy++;
+        else if (p.bosqich === "mijozda") sanoq.mijozda++;
+        else if (p.bosqich === "joylandi") sanoq.joylandi++;
+        else sanoq.ishda++;
+        const m = KP.bosqichMasuli(p, p.bosqich, jamoa.rollar);
+        if (p.bosqich !== "joylandi" && m && String(m.userId) === String(req.user.id)) menga++;
+      });
+      const muammo = { kechikkan: 0, mijozKun: 0, masulsiz: 0, qaytarilgan: 0 };
+      faol.forEach((p) => {
+        KP.postMuammolari(p, jamoa.rollar, bugun).forEach((m) => {
+          if (m.tur === "kechikdi") muammo.kechikkan++;
+          if (m.tur === "mijoz") muammo.mijozKun = Math.max(muammo.mijozKun, m.kun);
+          if (m.tur === "masulsiz") muammo.masulsiz++;
+          if (m.tur === "qaytarildi") muammo.qaytarilgan++;
+        });
+      });
+      // Montajchi/dizayner umuman yo'q — post yo'li to'xtab qoladi.
+      const yoqRollar = [];
+      if (faol.some((p) => p.format === "reels") && !jamoa.rollar.montajchi) yoqRollar.push("Montajchi");
+      if (faol.some((p) => p.format === "reels") && !jamoa.rollar.mobilograf) yoqRollar.push("Mobilograf");
+      if (faol.some((p) => p.format !== "reels") && !jamoa.rollar.dizayner) yoqRollar.push("Dizayner");
+      const oddiyOy = cycle.period_start.slice(8) === "01" && addDays(cycle.period_end, 1).slice(8) === "01";
+      loyihalar.push({
+        slug: project.slug,
+        label: project.label,
+        color: project.color,
+        smm: jamoa.rollar.smm ? kpOdam(jamoa.rollar.smm) : null,
+        davr: { start: cycle.period_start, end: cycle.period_end, oddiyOy },
+        qarz: cycle.period_end < bugun,
+        reja: cycle.posts_target,
+        plan: plan ? faol.length : null,
+        sanoq,
+        muammo,
+        yoqRollar,
+        yozilmagan: plan ? Math.max(0, cycle.posts_target - faol.length) : 0,
+      });
+    }
+    res.json({ loyihalar, menga });
+  } catch (e) {
+    serverError(res, e, "GET /api/kontent/umumiy");
+  }
+});
+
+// ── GET /api/kontent/plan/:slug — E2: loyiha plani ────────────────────
+app.get("/api/kontent/plan/:slug", auth, async (req, res) => {
+  try {
+    const project = await kpLoyiha(req.params.slug);
+    if (!project) return res.status(404).json({ error: "Loyiha topilmadi" });
+    const jamoa = await kpJamoa(project.id);
+    const huquq = await kpHuquq(req, project, jamoa);
+    if (!huquq.korish) return res.status(403).json({ error: `"${project.label}" uchun ruxsat yo'q` });
+    await kpKutilganKataklar(project).catch(() => {});
+    const davr = await kpDavr(project, req.query.davr || null);
+    if (!davr) return res.status(400).json({ error: "Bunday davr yo'q" });
+    const qoshni = await kpQoshniDavrlar(project, davr);
+    const plan = await kpPlanOl(project.id, davr.start);
+    const postlar = plan ? (await db.query(`select * from kontent_posts where plan_id = $1 order by nomer`, [plan.id])).rows : [];
+    const odamlar = await kpOdamlar(postlar, jamoa);
+    const bugun = todayTashkent();
+    const reja = davr.cycle ? { post: davr.cycle.posts_target, stories: davr.cycle.stories_target } : { post: project.posts_target, stories: project.stories_target };
+    res.json({
+      loyiha: { slug: project.slug, label: project.label, color: project.color },
+      davr: { start: davr.start, end: davr.end, joriy: davr.joriy, ochilgan: !!davr.cycleId, ...qoshni },
+      reja,
+      plan: plan ? { oyRejasi: plan.oy_rejasi || {}, rubrikalar: plan.rubrikalar || [], nimalar: plan.nimalar || [] } : null,
+      postlar: postlar.map((p) => kpPostShakl(p, jamoa, odamlar, bugun, false)),
+      jamoa: jamoa.azolar.map((a) => ({ ...kpOdam(a), rol: a.role })),
+      huquq: { tahrir: huquq.tahrir, admin: huquq.admin },
+      men: req.user.username,
+    });
+  } catch (e) {
+    serverError(res, e, "GET /api/kontent/plan/:slug");
+  }
+});
+
+// ── PUT /api/kontent/plan/:slug — oy rejasi, rubrikalar, "nimalar" ──
+app.put("/api/kontent/plan/:slug", auth, async (req, res) => {
+  try {
+    const project = await kpLoyiha(req.params.slug);
+    if (!project) return res.status(404).json({ error: "Loyiha topilmadi" });
+    const jamoa = await kpJamoa(project.id);
+    const huquq = await kpHuquq(req, project, jamoa);
+    if (!huquq.tahrir) return res.status(403).json({ error: "Planni loyiha SMM'i yoki admin yozadi" });
+    const davr = await kpDavr(project, req.body.davr || null);
+    if (!davr) return res.status(400).json({ error: "Bunday davr yo'q" });
+    const plan = await kpPlanYarat(project, davr, req.user.id);
+    const { oyRejasi, rubrikalar, nimalar } = req.body;
+    const toza = (v, n) => String(v == null ? "" : v).slice(0, n);
+    const sets = [];
+    const vals = [plan.id];
+    if (oyRejasi && typeof oyRejasi === "object") {
+      const o = {};
+      ["vazifa", "aksiya", "hajm", "ritm", "mijozdan"].forEach((k) => (o[k] = toza(oyRejasi[k], 2000)));
+      vals.push(JSON.stringify(o));
+      sets.push(`oy_rejasi = $${vals.length}::jsonb`);
+    }
+    if (Array.isArray(rubrikalar)) {
+      const r = rubrikalar.slice(0, 30).map((x) => ({ nom: toza(x.nom, 60).trim(), tavsif: toza(x.tavsif, 300) })).filter((x) => x.nom);
+      vals.push(JSON.stringify(r));
+      sets.push(`rubrikalar = $${vals.length}::jsonb`);
+    }
+    if (Array.isArray(nimalar)) {
+      const r = nimalar.slice(0, 30).map((x) => ({ sarlavha: toza(x.sarlavha, 120), matn: toza(x.matn, 1000) })).filter((x) => x.sarlavha || x.matn);
+      vals.push(JSON.stringify(r));
+      sets.push(`nimalar = $${vals.length}::jsonb`);
+    }
+    if (sets.length) await db.query(`update kontent_plans set ${sets.join(", ")}, updated_at = now() where id = $1`, vals);
+    const yangi = await kpPlanOl(project.id, davr.start);
+    res.json({ ok: true, plan: { oyRejasi: yangi.oy_rejasi, rubrikalar: yangi.rubrikalar, nimalar: yangi.nimalar } });
+  } catch (e) {
+    serverError(res, e, "PUT /api/kontent/plan/:slug");
+  }
+});
+
+// Notion "December 2, 2026", "2/12/2026", "2.12.2026", "2026-12-02",
+// "2-dekabr" — hammasi YYYY-MM-DD ga.
+function kpSanaTushun(v, davr) {
+  const s = String(v || "").trim();
+  if (!s) return null;
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  m = s.match(/^(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?$/);
+  if (m) {
+    const y = m[3] ? (m[3].length === 2 ? "20" + m[3] : m[3]) : davr.start.slice(0, 4);
+    return `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  }
+  const OY = { jan: 1, yan: 1, feb: 2, fev: 2, mar: 3, apr: 4, may: 5, jun: 6, iyn: 6, iyun: 6, jul: 7, iyl: 7, iyul: 7, aug: 8, avg: 8, sep: 9, sen: 9, oct: 10, okt: 10, nov: 11, noy: 11, dec: 12, dek: 12 };
+  m = s.toLowerCase().match(/^([a-z']+)\.?\s+(\d{1,2}),?\s*(\d{4})?/);
+  if (m && OY[m[1].slice(0, 3)] ) {
+    const y = m[3] || davr.start.slice(0, 4);
+    return `${y}-${String(OY[m[1].slice(0, 3)]).padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  }
+  m = s.toLowerCase().match(/^(\d{1,2})[-\s]*([a-z']+)\.?(?:\s+(\d{4}))?/);
+  if (m && OY[m[2].slice(0, 3)]) {
+    const y = m[3] || davr.start.slice(0, 4);
+    return `${y}-${String(OY[m[2].slice(0, 3)]).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  }
+  return "xato";
+}
+function kpFormatTushun(v) {
+  const s = String(v || "").toLowerCase().trim();
+  if (!s) return "reels";
+  if (/karus|carous/.test(s)) return "karusel";
+  if (/dizayn|design|banner|post|rasm|foto|photo/.test(s) && !/reel|video/.test(s)) return "dizayn";
+  if (/reel|video|rils|ролик|видео/.test(s)) return "reels";
+  return null;
+}
+
+// ── POST /api/kontent/plan/:slug/postlar — qator(lar) qo'shish ────────
+// Bitta "+ Yangi" qatori ham, Ctrl+V bilan qo'yilgan qatorlar ham,
+// Notion importi ham shu yerga keladi. rejim: "qoshish" | "almashtirish".
+app.post("/api/kontent/plan/:slug/postlar", auth, async (req, res) => {
+  try {
+    const project = await kpLoyiha(req.params.slug);
+    if (!project) return res.status(404).json({ error: "Loyiha topilmadi" });
+    const jamoa = await kpJamoa(project.id);
+    const huquq = await kpHuquq(req, project, jamoa);
+    if (!huquq.tahrir) return res.status(403).json({ error: "Planni loyiha SMM'i yoki admin yozadi" });
+    const davr = await kpDavr(project, req.body.davr || null);
+    if (!davr) return res.status(400).json({ error: "Bunday davr yo'q" });
+    const kirish = Array.isArray(req.body.postlar) ? req.body.postlar.slice(0, 200) : [];
+    if (!kirish.length) return res.status(400).json({ error: "Qator yo'q" });
+    const plan = await kpPlanYarat(project, davr, req.user.id);
+    const xatolar = [];
+    const tayyor = kirish.map((x, i) => {
+      const sana = x.sana ? kpSanaTushun(x.sana, davr) : null;
+      const format = x.format ? kpFormatTushun(x.format) : "reels";
+      if (sana === "xato") xatolar.push({ qator: i, maydon: "sana", matn: "Sana tushunilmadi" });
+      if (!format) xatolar.push({ qator: i, maydon: "format", matn: "Noma'lum format" });
+      return {
+        sana: sana === "xato" ? null : sana,
+        mavzu: String(x.mavzu || "").slice(0, 300),
+        format: format || "reels",
+        rubrika: String(x.rubrika || "").trim().slice(0, 60) || null,
+        goyaHavola: String(x.goyaHavola || "").trim().slice(0, 1000) || null,
+        tavsif: String(x.tavsif || "").slice(0, 5000) || null,
+      };
+    });
+    if (xatolar.length && !req.body.xatoBilan) return res.status(422).json({ error: "Qatorlarda xato bor", xatolar });
+    const yangiIdlar = [];
+    await db.withTransaction(async (c) => {
+      if (req.body.rejim === "almashtirish") {
+        // Faqat hali yo'lga chiqmagan (G'oya) postlar almashtiriladi —
+        // ishdagi va joylangan postlar yo'qolmaydi.
+        await c.query(`delete from kontent_posts where plan_id = $1 and bosqich = 'goya' and katak_seq is null`, [plan.id]);
+      }
+      let nomer = (await c.query(`select coalesce(max(nomer), 0)::int as n from kontent_posts where plan_id = $1`, [plan.id])).rows[0].n;
+      for (const t of tayyor) {
+        nomer++;
+        const r = await c.query(
+          `insert into kontent_posts (plan_id, project_id, nomer, sana, mavzu, format, rubrika, goya_havola, tavsif, created_by)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+          [plan.id, project.id, nomer, t.sana, t.mavzu, t.format, t.rubrika, t.goyaHavola, t.tavsif, req.user.id],
+        );
+        yangiIdlar.push(r.rows[0].id);
+        await c.query(`insert into kontent_tarix (post_id, user_id, tur) values ($1,$2,'yaratildi')`, [r.rows[0].id, req.user.id]);
+      }
+      // Yangi rubrikalar planning ro'yxatiga qo'shiladi.
+      const bor = new Set((plan.rubrikalar || []).map((r) => r.nom.toLowerCase()));
+      const qosh = [...new Set(tayyor.map((t) => t.rubrika).filter((r) => r && !bor.has(r.toLowerCase())))];
+      if (qosh.length) {
+        await c.query(`update kontent_plans set rubrikalar = rubrikalar || $2::jsonb where id = $1`, [plan.id, JSON.stringify(qosh.map((nom) => ({ nom, tavsif: "" })))]);
+      }
+    });
+    const postlar = (await db.query(`select * from kontent_posts where id = any($1::uuid[]) order by nomer`, [yangiIdlar])).rows;
+    const odamlar = await kpOdamlar(postlar, jamoa);
+    res.json({ ok: true, postlar: postlar.map((p) => kpPostShakl(p, jamoa, odamlar, todayTashkent(), false)), xatolar });
+  } catch (e) {
+    serverError(res, e, "POST /api/kontent/plan/:slug/postlar");
+  }
+});
+
+// ── GET /api/kontent/postlar/:id — E3: post kartasi ───────────────────
+app.get("/api/kontent/postlar/:id", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const { post, project, jamoa, huquq } = x;
+    const tarixR = await db.query(
+      `select t.*, u.username, u.first_name, u.last_name, u.avatar_url
+         from kontent_tarix t left join users u on u.id = t.user_id
+        where t.post_id = $1 order by t.created_at`,
+      [post.id],
+    );
+    const pl = (await db.query(`select period_start, period_end from kontent_plans where id = $1`, [post.plan_id])).rows[0];
+    const hozirgi = KP.bosqichMasuli(post, post.bosqich, jamoa.rollar);
+    // Plan ichida oldingi/keyingi post (kartadagi ‹ 9 / 11 ›).
+    const qoshni = (await db.query(`select id, nomer from kontent_posts where plan_id = $1 order by nomer`, [post.plan_id])).rows;
+    res.json({
+      post: await kpPostJavob(post, jamoa),
+      loyiha: { slug: project.slug, label: project.label, color: project.color },
+      davr: { start: pl.period_start, end: pl.period_end },
+      tarix: tarixR.rows.map((t) => ({
+        id: t.id, tur: t.tur, bosqichdan: t.bosqichdan, bosqichga: t.bosqichga, matn: t.matn, vaqt: t.created_at,
+        kim: t.username ? kpOdam(t) : null,
+      })),
+      jamoa: jamoa.azolar.map((a) => ({ ...kpOdam(a), rol: a.role })),
+      plandagi: qoshni.map((q) => q.id),
+      huquq: {
+        tahrir: huquq.tahrir,
+        admin: huquq.admin,
+        topshirish: huquq.tahrir || (!!hozirgi && String(hozirgi.userId) === String(req.user.id)),
+        ozi: !!hozirgi && String(hozirgi.userId) === String(req.user.id),
+      },
+    });
+  } catch (e) {
+    serverError(res, e, "GET /api/kontent/postlar/:id");
+  }
+});
+
+// ── PATCH /api/kontent/postlar/:id — maydonlarni tahrirlash ───────────
+app.patch("/api/kontent/postlar/:id", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const { post, jamoa, huquq } = x;
+    const hozirgi = KP.bosqichMasuli(post, post.bosqich, jamoa.rollar);
+    const ozi = !!hozirgi && String(hozirgi.userId) === String(req.user.id);
+    const b = req.body || {};
+    // Jadval ustunlari (meta) — faqat SMM/admin. Mazmun (g'oya, ssenariy,
+    // fayl, syomka joyi) — hozirgi bosqich mas'uli ham yozadi.
+    const META = { sana: "sana", mavzu: "mavzu", format: "format", rubrika: "rubrika", goyaHavola: "goya_havola", tavsif: "tavsif", hisob: "hisob" };
+    const MAZMUN = { goya: "goya", ssenariy: "ssenariy", syomkaVaqt: "syomka_vaqt", syomkaJoy: "syomka_joy", faylHavola: "fayl_havola", faylIzoh: "fayl_izoh" };
+    const sets = [];
+    const vals = [post.id];
+    const qosh = (col, v, cast = "") => {
+      vals.push(v);
+      sets.push(`${col} = $${vals.length}${cast}`);
+    };
+    for (const [k, col] of Object.entries(META)) {
+      if (!(k in b)) continue;
+      if (!huquq.tahrir) return res.status(403).json({ error: "Bu maydonni loyiha SMM'i yoki admin o'zgartiradi" });
+      let v = b[k];
+      if (k === "sana") {
+        if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return res.status(400).json({ error: "Sana formati: YYYY-MM-DD" });
+        v = v || null;
+      }
+      if (k === "format") {
+        if (!KP.YOL[v]) return res.status(400).json({ error: "Noma'lum format" });
+        if (post.bosqich === "joylandi") return res.status(409).json({ error: "Joylangan post formatini o'zgartirib bo'lmaydi" });
+        const mos = KP.bosqichniMoslash(v, post.bosqich);
+        if (mos !== post.bosqich) qosh("bosqich", mos);
+      }
+      if (k === "hisob" && v && !["joriy", "keyingi"].includes(v)) return res.status(400).json({ error: "Noto'g'ri hisob" });
+      if (k === "mavzu") v = String(v || "").slice(0, 300);
+      if (k === "tavsif" || k === "goyaHavola" || k === "rubrika") v = String(v || "").slice(0, 5000) || null;
+      qosh(col, v);
+    }
+    for (const [k, col] of Object.entries(MAZMUN)) {
+      if (!(k in b)) continue;
+      if (!huquq.tahrir && !ozi) return res.status(403).json({ error: "Faqat hozirgi bosqich mas'uli yoki SMM yozadi" });
+      let v = b[k];
+      if (k === "goya") {
+        const g = v || {};
+        v = JSON.stringify({
+          qisqacha: String(g.qisqacha || "").slice(0, 2000),
+          maqsad: String(g.maqsad || "").slice(0, 500),
+          hook: String(g.hook || "").slice(0, 500),
+          referenslar: (Array.isArray(g.referenslar) ? g.referenslar : []).slice(0, 10).map((r) => String(r || "").slice(0, 1000)).filter(Boolean),
+        });
+        qosh(col, v, "::jsonb");
+        continue;
+      }
+      if (k === "ssenariy") v = String(v || "").slice(0, 100000);
+      else v = String(v || "").slice(0, 1000) || null;
+      qosh(col, v);
+    }
+    if ("muddatlar" in b) {
+      if (!huquq.tahrir) return res.status(403).json({ error: "Muddatni loyiha SMM'i o'zgartiradi" });
+      const m = {};
+      Object.entries(b.muddatlar || {}).forEach(([k, v]) => {
+        if (KP.BOSQICH_NOMI[k] && /^\d{4}-\d{2}-\d{2}$/.test(v)) m[k] = v;
+      });
+      qosh("muddatlar", JSON.stringify(m), "::jsonb");
+    }
+    if (!sets.length) return res.status(400).json({ error: "O'zgarish yo'q" });
+    const r = await db.query(`update kontent_posts set ${sets.join(", ")}, updated_at = now() where id = $1 returning *`, vals);
+    res.json({ ok: true, post: await kpPostJavob(r.rows[0], jamoa) });
+  } catch (e) {
+    serverError(res, e, "PATCH /api/kontent/postlar/:id");
+  }
+});
+
+// ── POST /api/kontent/postlar/:id/otkaz — keyingi bosqichga topshirish ─
+app.post("/api/kontent/postlar/:id/otkaz", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const r = await kpOtkaz(x.post.id, req.user, { kutilganBosqich: req.body.bosqich || null, hisob: req.body.hisob || null });
+    if (r.status !== 200) return res.status(r.status).json({ error: r.error, code: r.code, bosqich: r.bosqich });
+    res.json({ ok: true, post: await kpPostJavob(r.post, x.jamoa), katak: r.katak });
+  } catch (e) {
+    serverError(res, e, "POST /api/kontent/postlar/:id/otkaz");
+  }
+});
+
+// ── POST /api/kontent/postlar/:id/tuzatish — orqaga qaytarish (sabab) ──
+app.post("/api/kontent/postlar/:id/tuzatish", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const { post, project, jamoa, huquq } = x;
+    const hozirgi = KP.bosqichMasuli(post, post.bosqich, jamoa.rollar);
+    const ozi = !!hozirgi && String(hozirgi.userId) === String(req.user.id);
+    if (!huquq.tahrir && !ozi) return res.status(403).json({ error: "Qaytarishni bosqich mas'uli yoki SMM qiladi" });
+    const yol = KP.yol(post.format);
+    const bosqichga = req.body.bosqichga || KP.oldingiBosqich(post.format, post.bosqich);
+    if (post.bosqich === "joylandi") return res.status(409).json({ error: "Joylangan postni avval «Joylanmagan» deb qaytaring" });
+    if (!bosqichga || yol.indexOf(bosqichga) < 0 || yol.indexOf(bosqichga) >= yol.indexOf(post.bosqich)) {
+      return res.status(400).json({ error: "Faqat oldingi bosqichga qaytariladi" });
+    }
+    const sabab = String(req.body.sabab || "").trim().slice(0, 1000);
+    if (!sabab) return res.status(422).json({ error: "Sababini yozing" });
+    const r = await db.query(
+      `update kontent_posts set bosqich = $2, bosqich_vaqti = now(), qaytarilgan = true, qaytarish_sababi = $3, updated_at = now()
+        where id = $1 and bosqich = $4 returning *`,
+      [post.id, bosqichga, sabab, post.bosqich],
+    );
+    if (!r.rows[0]) return res.status(409).json({ error: "Post boshqa joyda o'zgartirildi — yangilang" });
+    await kpTarix(post.id, req.user.id, "qaytdi", { bosqichdan: post.bosqich, bosqichga, matn: sabab });
+    const m = KP.bosqichMasuli(r.rows[0], bosqichga, jamoa.rollar);
+    if (m && String(m.userId) !== String(req.user.id)) {
+      await kpXabar(r.rows[0], project, m.userId, "tuzatishga qaytarildi", [`Sabab: ${sabab}`]);
+    }
+    res.json({ ok: true, post: await kpPostJavob(r.rows[0], jamoa) });
+  } catch (e) {
+    serverError(res, e, "POST /api/kontent/postlar/:id/tuzatish");
+  }
+});
+
+// ── POST /api/kontent/postlar/:id/masul — bosqich mas'ulini almashtirish ─
+// Zamena (egasi, 2026-12-14): montajchi, dizayner, mobilograf kasal yoki
+// ta'tilda bo'lsa, postda boshqa xodim qo'lda tanlanadi. Sabab Tabeldagi
+// bilan bir xil kalitlar — joylanganda katakka yoziladi.
+app.post("/api/kontent/postlar/:id/masul", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const { post, project, jamoa, huquq } = x;
+    if (!huquq.tahrir) return res.status(403).json({ error: "Mas'ulni loyiha SMM'i yoki admin almashtiradi" });
+    const bosqich = req.body.bosqich;
+    if (!KP.yol(post.format).includes(bosqich)) return res.status(400).json({ error: "Noto'g'ri bosqich" });
+    const masullar = { ...(post.masullar || {}) };
+    let yangiId = null;
+    if (req.body.username) {
+      const u = (await db.query(`select id from users where username = $1 and is_active and access_status = 'active'`, [String(req.body.username).toLowerCase()])).rows[0];
+      if (!u) return res.status(404).json({ error: "Xodim topilmadi" });
+      yangiId = u.id;
+      const rolOdami = jamoa.rollar[KP.BOSQICH_ROLI[bosqich]];
+      const zamena = !!rolOdami && String(rolOdami.id) !== String(u.id);
+      const sabab = req.body.sabab || null;
+      if (sabab && !KP.SABAB_KALITLARI.includes(sabab)) return res.status(400).json({ error: "Noto'g'ri sabab" });
+      if (zamena && !sabab) return res.status(422).json({ error: "Sababini tanlang" });
+      const izoh = String(req.body.izoh || "").trim().slice(0, 200) || null;
+      if (sabab === "other" && !izoh) return res.status(422).json({ error: "«Boshqa» uchun izoh yozing" });
+      masullar[bosqich] = { userId: u.id, sabab: zamena ? sabab : null, izoh: zamena ? izoh : null };
+    } else {
+      delete masullar[bosqich]; // jamoadagi rol odamiga qaytadi
+    }
+    const r = await db.query(`update kontent_posts set masullar = $2::jsonb, updated_at = now() where id = $1 returning *`, [post.id, JSON.stringify(masullar)]);
+    const yangi = r.rows[0];
+    const m = KP.bosqichMasuli(yangi, bosqich, jamoa.rollar);
+    const u = m ? (await kpFoydalanuvchilar([m.userId]))[String(m.userId)] : null;
+    await kpTarix(post.id, req.user.id, "masul", { bosqichga: bosqich, matn: u ? kpIsm(u) : "—" });
+    if (m && post.bosqich === bosqich && String(m.userId) !== String(req.user.id)) {
+      await kpXabar(yangi, project, m.userId, `${KP.BOSQICH_NOMI[bosqich]} sizda`, []);
+    }
+    void yangiId;
+    res.json({ ok: true, post: await kpPostJavob(yangi, jamoa) });
+  } catch (e) {
+    serverError(res, e, "POST /api/kontent/postlar/:id/masul");
+  }
+});
+
+// ── POST /api/kontent/postlar/:id/bekor — bekor qilish / tiklash ──────
+app.post("/api/kontent/postlar/:id/bekor", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const { post, jamoa, huquq } = x;
+    if (!huquq.tahrir) return res.status(403).json({ error: "Postni loyiha SMM'i yoki admin bekor qiladi" });
+    const bekor = req.body.bekor !== false;
+    if (bekor && post.bosqich === "joylandi") return res.status(409).json({ error: "Joylangan postni avval «Joylanmagan» deb qaytaring" });
+    const r = await db.query(`update kontent_posts set bekor = $2, updated_at = now() where id = $1 returning *`, [post.id, bekor]);
+    await kpTarix(post.id, req.user.id, bekor ? "bekor" : "tiklandi", { matn: String(req.body.sabab || "").slice(0, 500) || null });
+    res.json({ ok: true, post: await kpPostJavob(r.rows[0], jamoa) });
+  } catch (e) {
+    serverError(res, e, "POST /api/kontent/postlar/:id/bekor");
+  }
+});
+
+// ── POST /api/kontent/postlar/:id/joylanmagan — xato "Joylandi"ni qaytarish ─
+app.post("/api/kontent/postlar/:id/joylanmagan", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const { post, project, jamoa, huquq } = x;
+    if (post.bosqich !== "joylandi") return res.status(409).json({ error: "Post joylanmagan" });
+    // 6 soniyalik "Qaytarish" — joylagan odamning o'zi ham qila oladi.
+    const oxirgi = (await db.query(
+      `select user_id, created_at from kontent_tarix where post_id = $1 and tur = 'otdi' order by created_at desc limit 1`,
+      [post.id],
+    )).rows[0];
+    const yaqindaOzi = oxirgi && String(oxirgi.user_id) === String(req.user.id) && Date.now() - new Date(oxirgi.created_at).getTime() < 5 * 60 * 1000;
+    if (!huquq.tahrir && !yaqindaOzi) return res.status(403).json({ error: "Faqat loyiha SMM'i yoki admin qaytaradi" });
+    await kpKatakOchir(post, project, req.user);
+    const oldingi = KP.oldingiBosqich(post.format, "joylandi");
+    const r = await db.query(
+      `update kontent_posts set bosqich = $2, bosqich_vaqti = now(), joylandi_at = null, updated_at = now() where id = $1 returning *`,
+      [post.id, oldingi],
+    );
+    await kpTarix(post.id, req.user.id, "joylanmagan", { bosqichdan: "joylandi", bosqichga: oldingi });
+    res.json({ ok: true, post: await kpPostJavob(r.rows[0], jamoa) });
+  } catch (e) {
+    serverError(res, e, "POST /api/kontent/postlar/:id/joylanmagan");
+  }
+});
+
+// ── POST /api/kontent/postlar/:id/izoh ─────────────────────────────────
+app.post("/api/kontent/postlar/:id/izoh", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const matn = String(req.body.matn || "").trim().slice(0, 2000);
+    if (!matn) return res.status(400).json({ error: "Izoh bo'sh" });
+    await kpTarix(x.post.id, req.user.id, "izoh", { matn });
+    res.json({ ok: true });
+  } catch (e) {
+    serverError(res, e, "POST /api/kontent/postlar/:id/izoh");
+  }
+});
+
+// ── DELETE /api/kontent/postlar/:id — faqat yo'lga chiqmagan qator ─────
+app.delete("/api/kontent/postlar/:id", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    if (!x.huquq.tahrir) return res.status(403).json({ error: "Qatorni loyiha SMM'i yoki admin o'chiradi" });
+    if (x.post.bosqich !== "goya" || x.post.katak_seq) {
+      return res.status(409).json({ error: "Ishga tushgan postni o'chirib bo'lmaydi — uni bekor qiling" });
+    }
+    await db.query(`delete from kontent_posts where id = $1`, [x.post.id]);
+    res.json({ ok: true });
+  } catch (e) {
+    serverError(res, e, "DELETE /api/kontent/postlar/:id");
+  }
+});
+
+// ── GET /api/kontent/mening — E6: menga tushgan ish ───────────────────
+// Hozirgi bosqich mas'uli men bo'lgan postlar ("Sizda") va keyingi
+// bosqichi menga tushadiganlar ("Kelayapti"), loyihalar bo'yicha.
+// SMM uchun yana: plan yo'q loyihalar.
+app.get("/api/kontent/mening", auth, async (req, res) => {
+  try {
+    const pr = await db.query(
+      `select p.*, x.role as mening_rolim from projects p
+         join permissions x on x.project_id = p.id and x.user_id = $1
+        where p.is_active and p.archived_at is null and p.has_plan and not coalesce(p.task_only, false)
+        order by p.label`,
+      [req.user.id],
+    );
+    const bugun = todayTashkent();
+    const loyihalar = [];
+    const planYoq = [];
+    for (const project of pr.rows) {
+      const { cycle } = await ensureCurrentCycle(db, project);
+      const jamoa = await kpJamoa(project.id);
+      const r = await db.query(
+        `select p.* from kontent_posts p join kontent_plans pl on pl.id = p.plan_id
+          where p.project_id = $1 and not p.bekor and p.bosqich <> 'joylandi' and pl.period_end >= $2
+          order by p.sana nulls last, p.nomer`,
+        [project.id, cycle.period_start],
+      );
+      const planBor = (await kpPlanOl(project.id, cycle.period_start));
+      if (!planBor && project.mening_rolim === "smm") planYoq.push({ slug: project.slug, label: project.label, color: project.color });
+      const odamlar = await kpOdamlar(r.rows, jamoa);
+      const sizda = [];
+      const kelayapti = [];
+      r.rows.forEach((p) => {
+        const m = KP.bosqichMasuli(p, p.bosqich, jamoa.rollar);
+        const shakl = () => kpPostShakl(p, jamoa, odamlar, bugun, false);
+        if (m && String(m.userId) === String(req.user.id)) sizda.push(shakl());
+        else {
+          const k = KP.keyingiBosqich(p.format, p.bosqich);
+          const km = k ? KP.bosqichMasuli(p, k, jamoa.rollar) : null;
+          if (km && String(km.userId) === String(req.user.id) && k !== "joylandi") kelayapti.push(shakl());
+          else if (project.mening_rolim === "smm" && !m) sizda.push(shakl()); // mas'ulsiz — SMM navbatida
+        }
+      });
+      if (sizda.length || kelayapti.length) {
+        loyihalar.push({ slug: project.slug, label: project.label, color: project.color, sizda, kelayapti });
+      }
+    }
+    res.json({ loyihalar, planYoq });
+  } catch (e) {
+    serverError(res, e, "GET /api/kontent/mening");
   }
 });
 
