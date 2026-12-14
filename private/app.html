@@ -8328,7 +8328,7 @@
       }
       .datepicker-pop {
         position: fixed;
-        z-index: 850;
+        z-index: 1450; /* kalendar oynasi (.kal-ov, 1300) ustida ham */
         width: 280px;
         background: var(--surf);
         border-radius: 14px;
@@ -14599,6 +14599,11 @@
       .kp-sy-band > div { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: var(--amber-ink); margin-top: 8px; line-height: 1.4; }
       .kp-sy-band svg { width: 14px; height: 14px; flex: none; margin-top: 1px; color: var(--amber); }
       .kp-sy-f { flex-wrap: wrap; }
+      .kal-form .date-field { height: 40px; border-radius: 10px; border-color: var(--bd2); padding: 0 11px; }
+      .kal-form .date-field:focus { border-color: var(--brand); outline: none; }
+      .vaqt-sel { font-variant-numeric: tabular-nums; }
+      #kp-sy-del { margin-right: auto; }
+      .kal-form .kal-f-sel:disabled { opacity: 1; color: var(--t2); background: var(--chip); }
       .kp-sy-del { color: var(--red); margin-right: auto; }
       @media (max-width: 859px) { .kp-sy-f .kp-sy-del { order: 3; width: 100%; margin: 4px 0 0; } .kp-sy-f .kp-btn:not(.kp-sy-del) { flex: 1; } }
       .kp-chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -21964,6 +21969,17 @@
       const KAL_TZ = 5 * 60 * 60 * 1000;
       const KAL_WD = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
       const KAL_STEP = 15; // tortib ko'chirish qadami, daqiqa
+      // 24 soatlik vaqt tanlagichi. Brauzerning <input type=time> qurilma
+      // tiliga qarab «02:00 pm» ko'rsatadi — jamoa 24 soatlik vaqtda
+      // ishlaydi (egasi, 2026-12-14). 15 daqiqalik qadam; joriy qiymat
+      // qadamga tushmasa ham ro'yxatga qo'shiladi.
+      function vaqtSelectHtml(cls, qiymat, attrs = "") {
+        const v = /^\d{2}:\d{2}$/.test(qiymat || "") ? qiymat : "";
+        const ls = [];
+        for (let m = 0; m < 24 * 60; m += 15) ls.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+        if (v && !ls.includes(v)) { ls.push(v); ls.sort(); }
+        return `<select class="${cls} vaqt-sel" ${attrs}>${ls.map((x) => `<option value="${x}"${x === v ? " selected" : ""}>${x}</option>`).join("")}</select>`;
+      }
       const KAL_REMIND = [
         { v: "", t: "Yo'q" }, { v: "15", t: "15 daqiqa oldin" }, { v: "30", t: "30 daqiqa oldin" },
         { v: "60", t: "1 soat oldin" }, { v: "1440", t: "1 kun oldin" },
@@ -23354,11 +23370,11 @@
                 ${f.allDay ? "" : `
                 <div>
                   <div class="kal-f-lbl">Boshlanishi</div>
-                  <input type="time" step="900" class="kal-f-in" value="${kalMin2hhmm(f.start)}" onchange="kalTime('start',this.value)" />
+                  ${vaqtSelectHtml("kal-f-sel", kalMin2hhmm(f.start), `onchange="kalTime('start',this.value)"`)}
                 </div>
                 <div>
                   <div class="kal-f-lbl">Tugashi</div>
-                  <input type="time" step="900" class="kal-f-in" value="${kalMin2hhmm(f.end)}" onchange="kalTime('end',this.value)" />
+                  ${vaqtSelectHtml("kal-f-sel", kalMin2hhmm(f.end), `onchange="kalTime('end',this.value)"`)}
                 </div>`}
               </div>
               <div class="kal-f-grid">
@@ -36559,6 +36575,9 @@
         const x = Math.min(23 * 60 + 59, h * 60 + m + daq);
         return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`;
       }
+      // Oyna Kalendardagi «Yangi reja» oynasi bilan bir xil ko'rinishda
+      // (egasi, 2026-12-14): o'sha sinflar (.kal-form, .kal-chip…),
+      // vaqt — 24 soatlik ro'yxat.
       function kpSyomkaOyna(kunTanlandi) {
         const D = kpk.d;
         const p = D.post;
@@ -36567,58 +36586,88 @@
         const sana = kunTanlandi || S?.sana || oqi.sana || p.muddatlar?.syomka || "";
         const boshi = S?.boshi || oqi.boshi || "10:00";
         const oxiri = S?.oxiri || kpVaqtQosh(boshi, 120);
-        // Standart ishtirokchi — syomka bosqichi mas'uli (mobilograf).
         const yq = p.yol.find((y) => y.bosqich === "syomka");
         const tanlangan = new Set(S ? S.ishtirokchilar.map((o) => o.username) : yq?.masul ? [yq.masul.username] : []);
         const odamlar = [...D.jamoa];
         (S?.ishtirokchilar || []).forEach((o) => !odamlar.some((x) => x.username === o.username) && odamlar.push(o));
-        const sarlF = (sn) => sn ? (() => { const d = new Date(sn + "T00:00:00"); return `Syomka · ${d.getDate()}-${KP_OYLAR[d.getMonth()].toLowerCase()}, ${["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"][d.getDay()]}`; })() : "Syomka kunini belgilash";
-        const m = kpModal(sarlF(sana), `
-          <label class="l">Sana</label>${renderDateFieldHtml("kp-sy-sana", sana, "Sanani tanlang")}
-          <div class="kp-sy-2"><div><label class="l">Boshlanishi</label><input type="time" id="kp-sy-b" value="${boshi}" step="900"></div>
-            <div><label class="l">Tugashi</label><input type="time" id="kp-sy-o" value="${oxiri}" step="900"></div></div>
-          <label class="l">Joy</label><input type="text" id="kp-sy-j" maxlength="200" value="${escHtml(S?.joy ?? p.syomkaJoy ?? "")}" placeholder="Manzil yoki joy nomi">
-          <label class="l">Kim boradi</label><div class="kp-sy-tan">${odamlar.map((o) => `<button type="button" class="kp-sy-ch ${tanlangan.has(o.username) ? "on" : ""}" data-u="${escHtml(o.username)}" data-id="${escHtml(o.id || "")}">${kpAv(o)}${escHtml(o.ism)}</button>`).join("")}</div>
-          <div class="kp-sy-band" id="kp-sy-band"></div>
-          <label class="l">Eslatma</label><select id="kp-sy-e" class="kp-sy-sel">${KP_ESLATMA.map(([v, l]) => `<option value="${v}" ${String(S ? S.eslatma ?? "" : "60") === v ? "selected" : ""}>${l}</option>`).join("")}</select>
-          <label class="l">Izoh (ixtiyoriy)</label><input type="text" id="kp-sy-i" maxlength="400" value="${escHtml(S?.izoh || "")}" placeholder="Masalan: kiyim, rekvizit, aloqa uchun telefon">
-          <div class="kp-modal-f kp-sy-f">${S ? `<button class="kp-btn kp-sy-del" id="kp-sy-del">Kalendardan olib tashlash</button>` : ""}
-            <button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-sy-ok">${S ? "Saqlash" : "Kalendarga qo'shish"}</button></div>`, "kp-sy-mod");
-        // Kalendar formasidagi kabi: tanlanganlar shu vaqtda boshqa
-        // rejada band bo'lsa — ogohlantirish (saqlashni to'xtatmaydi).
+        const HAFTA = ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
+        const sarlF = (sn) => {
+          if (!sn) return "Syomka kunini belgilash";
+          const d = new Date(sn + "T00:00:00");
+          return `Syomka · ${d.getDate()}-${KP_OYLAR[d.getMonth()].toLowerCase()}, ${HAFTA[d.getDay()]}`;
+        };
+        const eslJoriy = S ? String(S.eslatma ?? "") : "60";
+        const ov = document.createElement("div");
+        ov.className = "kal-ov";
+        ov.id = "kp-sy-ov";
+        const yop = () => { ov.remove(); document.removeEventListener("keydown", tugma); };
+        const tugma = (e) => { if (e.key === "Escape" && !document.getElementById("dp-pop")) yop(); };
+        document.addEventListener("keydown", tugma);
+        ov.onclick = (e) => { if (e.target === ov) yop(); };
+        ov.innerHTML = `<div class="kal-form" onclick="event.stopPropagation()">
+            <div class="kal-f-hdr"><div class="kal-f-t" id="kp-sy-t">${escHtml(sarlF(sana))}</div><button class="kal-pop-x" data-yop>✕</button></div>
+            <div class="kal-f-body">
+              <div class="kal-f-grid">
+                <div><div class="kal-f-lbl">Sana</div>${renderDateFieldHtml("kp-sy-sana", sana, "Sanani tanlang")}</div>
+                <div><div class="kal-f-lbl">Boshlanishi</div>${vaqtSelectHtml("kal-f-sel", boshi, 'id="kp-sy-b"')}</div>
+                <div><div class="kal-f-lbl">Tugashi</div>${vaqtSelectHtml("kal-f-sel", oxiri, 'id="kp-sy-o"')}</div>
+              </div>
+              <div><div class="kal-f-lbl">Kim boradi</div>
+                <div class="kal-chips">${odamlar.map((o) => `<button type="button" class="kal-chip${tanlangan.has(o.username) ? " on" : ""}" data-u="${escHtml(o.username)}" data-id="${escHtml(o.id || "")}"><i style="background:${kalUserColor({ username: o.username, id: o.id })}">${escHtml(kalInit(o.toliqIsm || o.ism))}</i>${escHtml(o.ism)}</button>`).join("")}</div></div>
+              <div id="kp-sy-band"></div>
+              <div class="kal-f-grid">
+                <div><div class="kal-f-lbl">Loyiha</div><select class="kal-f-sel" disabled><option>${escHtml(D.loyiha.label)}</option></select></div>
+                <div><div class="kal-f-lbl">Eslatma</div><select class="kal-f-sel" id="kp-sy-e">${KAL_REMIND.map((r) => `<option value="${r.v}"${eslJoriy === r.v ? " selected" : ""}>${r.t}</option>`).join("")}</select></div>
+              </div>
+              <div><div class="kal-f-lbl">Joy</div><input class="kal-f-in" id="kp-sy-j" maxlength="200" value="${escHtml(S?.joy ?? p.syomkaJoy ?? "")}" placeholder="Masalan: Granix ofisi, Qarshi"></div>
+              <div><div class="kal-f-lbl">Izoh</div><textarea class="kal-f-area" id="kp-sy-i" maxlength="400" placeholder="Kiyim, rekvizit, kerakli jihozlar…">${escHtml(S?.izoh || "")}</textarea></div>
+            </div>
+            <div class="kal-f-foot">
+              ${S ? `<button class="kal-pop-btn danger" id="kp-sy-del">O'chirish</button>` : `<div class="kal-f-note">Tanlanganlarga Telegram'da xabar boradi</div>`}
+              <button class="kal-pop-btn" data-yop>Bekor qilish</button>
+              <button class="kal-pop-btn primary" id="kp-sy-ok">${S ? "Saqlash" : "Kalendarga qo'shish"}</button>
+            </div></div>`;
+        document.body.appendChild(ov);
+        const m = ov;
+        m.querySelectorAll("[data-yop]").forEach((b) => (b.onclick = yop));
+        // Kalendar formasidagi kabi: tanlanganlar shu vaqtda band bo'lsa —
+        // ogohlantirish, band odamning chipi qizil chiziqli (saqlash to'xtamaydi).
         let bandT = null;
         const bandTekshir = () => {
           clearTimeout(bandT);
           bandT = setTimeout(async () => {
             const box = m.querySelector("#kp-sy-band");
             const sn = m.querySelector("#kp-sy-sana").value, b1 = m.querySelector("#kp-sy-b").value, b2 = m.querySelector("#kp-sy-o").value;
-            const ids = [...m.querySelectorAll(".kp-sy-ch.on")].map((b) => b.dataset.id).filter(Boolean);
-            if (!box || !sn || !b1 || !b2 || b2 <= b1 || !ids.length) return box && (box.innerHTML = "");
+            const ids = [...m.querySelectorAll(".kal-chip.on")].map((b) => b.dataset.id).filter(Boolean);
+            m.querySelectorAll(".kal-chip").forEach((b) => b.classList.remove("busy"));
+            if (!box || !sn || b2 <= b1 || !ids.length) return box && (box.innerHTML = "");
             try {
               const q = new URLSearchParams({ users: ids.join(","), start: `${sn}T${b1}:00+05:00`, end: `${sn}T${b2}:00+05:00` });
               if (S) q.set("exclude", S.id);
-              const d = await (await apiFetch(`/api/events/conflicts?${q}`)).json();
-              box.innerHTML = (d.items || []).slice(0, 4).map((c) => `<div>${kpI(KPI.warn)}<span><b>${escHtml(c.user.name)}</b> shu vaqtda band: ${escHtml(c.event.title)}, ${kalHHMM(c.event.start)}–${kalHHMM(c.event.end)}</span></div>`).join("");
+              const items = (await (await apiFetch(`/api/events/conflicts?${q}`)).json()).items || [];
+              items.forEach((c) => m.querySelector(`.kal-chip[data-id="${CSS.escape(String(c.user.id))}"]`)?.classList.add("busy"));
+              box.innerHTML = items.length ? `<div class="kal-warn"><span>!</span><div>${items.slice(0, 4).map((c) => `<b>${escHtml(c.user.name)}</b> shu vaqtda band: ${escHtml(c.event.title)}, ${kalHHMM(c.event.start)}–${kalHHMM(c.event.end)}`).join("<br>")}</div></div>` : "";
             } catch (e) { /* tekshiruv ishlamasa ham saqlash ishlaydi */ }
           }, 300);
         };
-        m.querySelectorAll(".kp-sy-ch").forEach((b) => (b.onclick = () => { b.classList.toggle("on"); bandTekshir(); }));
+        m.querySelectorAll(".kal-chip").forEach((b) => (b.onclick = () => { b.classList.toggle("on"); bandTekshir(); }));
         m.querySelector("#kp-sy-sana").addEventListener("change", (e) => {
-          m.querySelector(".kp-modal-h h3").textContent = sarlF(e.target.value);
+          m.querySelector("#kp-sy-t").textContent = sarlF(e.target.value);
           bandTekshir();
         });
-        m.querySelector("#kp-sy-o").addEventListener("change", bandTekshir);
         // Boshlanish surilsa — tugash ham shuncha suriladi (davomiylik saqlanadi).
         const bEl = m.querySelector("#kp-sy-b"), oEl = m.querySelector("#kp-sy-o");
+        const min = (x) => +x.slice(0, 2) * 60 + +x.slice(3);
         let oldB = bEl.value;
         bEl.onchange = () => {
-          if (/^\d{2}:\d{2}$/.test(oldB) && /^\d{2}:\d{2}$/.test(bEl.value) && /^\d{2}:\d{2}$/.test(oEl.value)) {
-            const min = (x) => +x.slice(0, 2) * 60 + +x.slice(3);
-            oEl.value = kpVaqtQosh(bEl.value, Math.max(15, min(oEl.value) - min(oldB)));
-          }
+          const davom = Math.max(15, min(oEl.value) - min(oldB));
+          const yangi = kpVaqtQosh(bEl.value, davom);
+          if (![...oEl.options].some((o) => o.value === yangi)) oEl.insertAdjacentHTML("beforeend", `<option value="${yangi}">${yangi}</option>`);
+          oEl.value = yangi;
           oldB = bEl.value;
           bandTekshir();
         };
+        oEl.onchange = bandTekshir;
         bandTekshir();
         if (!sana) setTimeout(() => openDatePicker("kp-sy-sana"), 50);
         m.querySelector("#kp-sy-ok").onclick = async (e) => {
@@ -36627,18 +36676,18 @@
             boshi: bEl.value,
             oxiri: oEl.value,
             joy: m.querySelector("#kp-sy-j").value.trim(),
-            ishtirokchilar: [...m.querySelectorAll(".kp-sy-ch.on")].map((b) => b.dataset.u),
+            ishtirokchilar: [...m.querySelectorAll(".kal-chip.on")].map((b) => b.dataset.u),
             eslatma: m.querySelector("#kp-sy-e").value === "" ? null : +m.querySelector("#kp-sy-e").value,
             izoh: m.querySelector("#kp-sy-i").value.trim(),
           };
           if (!body.sana) return showToast("Sanani tanlang");
-          if (!body.boshi || !body.oxiri) return showToast("Vaqtni kiriting");
           if (body.oxiri <= body.boshi) return showToast("Tugash vaqti boshlanishdan keyin bo'lsin");
           if (!body.ishtirokchilar.length) return showToast("Kamida bitta odamni tanlang");
           e.target.disabled = true;
+          e.target.textContent = "Saqlanmoqda…";
           try {
             const r = await kpApi(`/api/kontent/postlar/${p.id}/syomka`, { method: "PUT", body });
-            m.remove();
+            yop();
             kpk.d.syomka = r.syomka;
             kpk.d.post = r.post;
             kpRenderPost();
@@ -36647,15 +36696,16 @@
             showToast(S ? "Syomka yangilandi" : "Syomka kalendarga qo'shildi ✓");
           } catch (err) {
             e.target.disabled = false;
+            e.target.textContent = S ? "Saqlash" : "Kalendarga qo'shish";
             showToast("⚠ " + err.message);
           }
         };
         const del = m.querySelector("#kp-sy-del");
         if (del) del.onclick = async () => {
-          if (!confirm("Syomka kalendardan olib tashlansinmi? Ishtirokchilarga bekor qilingani haqida xabar boradi.")) return;
+          if (!(await uiConfirm("Syomka o'chirilsinmi?", "Kalendardan olib tashlanadi, ishtirokchilarga bekor qilingani haqida xabar boradi.", "O'chirish"))) return;
           try {
             const r = await kpApi(`/api/kontent/postlar/${p.id}/syomka`, { method: "DELETE" });
-            m.remove();
+            yop();
             kpk.d.syomka = null;
             kpk.d.post = r.post;
             kpRenderPost();
