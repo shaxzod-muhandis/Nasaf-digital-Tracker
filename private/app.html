@@ -34485,6 +34485,28 @@
       // shuni --tg-safe-top CSS o'zgaruvchisiga yozib, .hdr/.trk-hdr/
       // .np-hdr/#sidebar shu bo'shliqni hisobga oladi (aks holda ekran
       // sarlavhasi Telegram'ning o'z tugmalari ostida yashiringan bo'lardi).
+      // iPhone'ga o'rnatilgan ilova (Bosh ekrandan ochilgan) ekranni soat/
+      // batareya qatori ostidan boshlab chizadi. Odatda bu bo'shliqni
+      // env(safe-area-inset-top) beradi, lekin egasining iPhone'ida u 0
+      // qaytib, barcha sahifalarning sarlavhasi soat ostiga kirib qoldi
+      // (2026-12-14 skrinshot). Shuning uchun qiymat o'lchanadi: 0 bo'lsa,
+      // ekran bo'yiga qarab zaxira qo'yiladi — kesik/Dynamic Island'li
+      // iPhone'larda ~50px, eski (tugmali) modellarda 20px.
+      function iosIlovaTepa() {
+        const env = "env(safe-area-inset-top, 0px)";
+        if (navigator.standalone !== true) return env;
+        let px = 0;
+        try {
+          const o = document.createElement("div");
+          o.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;padding-top:" + env;
+          document.body.appendChild(o);
+          px = parseFloat(getComputedStyle(o).paddingTop) || 0;
+          o.remove();
+        } catch (e) {}
+        if (px > 0) return env;
+        const baland = Math.max(screen.height, screen.width);
+        return (baland >= 812 ? 50 : 20) + "px";
+      }
       function applyTelegramSafeArea() {
         const t = tg();
         // Telegram'dan tashqarida (brauzer yoki telefonga o'rnatilgan ilova)
@@ -34498,7 +34520,7 @@
             st.setProperty("--tg-safe-top", "0px");
             st.setProperty("--tg-safe-bottom", "0px");
           } else {
-            st.setProperty("--tg-safe-top", "env(safe-area-inset-top, 0px)");
+            st.setProperty("--tg-safe-top", iosIlovaTepa());
             st.setProperty("--tg-safe-bottom", "max(env(safe-area-inset-bottom, 0px), 12px)");
           }
           return;
