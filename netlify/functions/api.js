@@ -7941,6 +7941,43 @@ app.get("/api/kontent/doska", auth, async (req, res) => {
   }
 });
 
+// ── GET /api/kontent/rubrikalar — hamma loyihalar uchun umumiy ro'yxat ──
+// Egasi (2026-12-14): rubrika vazifadagi teg kabi — tanlanadi yoki shu
+// yerning o'zida yangisi yoziladi, va bir loyihada qo'shilgan rubrika
+// boshqa loyihalarda ham tanlovda chiqadi. Alohida jadval o'rniga
+// hamma planlar ro'yxati va postlardagi qiymatlardan yig'iladi (katta-
+// kichik harf farqi bitta deb olinadi); ko'p ishlatilgani tepada.
+app.get("/api/kontent/rubrikalar", auth, async (req, res) => {
+  try {
+    const r = await db.query(
+      `select nom, sum(n)::int as n from (
+         select trim(rubrika) as nom, 1 as n from kontent_posts
+          where not bekor and coalesce(trim(rubrika), '') <> ''
+         union all
+         select trim(x->>'nom'), 0 from kontent_plans, jsonb_array_elements(coalesce(rubrikalar, '[]'::jsonb)) x
+          where coalesce(trim(x->>'nom'), '') <> ''
+       ) t group by nom`,
+    );
+    const by = new Map();
+    for (const row of r.rows) {
+      const k = row.nom.toLowerCase();
+      const b = by.get(k);
+      if (!b) by.set(k, { nom: row.nom, n: row.n, eng: row.n });
+      else {
+        b.n += row.n;
+        // Bir xil rubrikaning yozilishi har xil bo'lsa — ko'p ishlatilgani.
+        if (row.n > b.eng) { b.nom = row.nom; b.eng = row.n; }
+      }
+    }
+    const rubrikalar = [...by.values()]
+      .sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom))
+      .map((x) => ({ nom: x.nom, soni: x.n }));
+    res.json({ rubrikalar });
+  } catch (e) {
+    serverError(res, e, "GET /api/kontent/rubrikalar");
+  }
+});
+
 // ── GET /api/kontent/plan/:slug — E2: loyiha plani ────────────────────
 app.get("/api/kontent/plan/:slug", auth, async (req, res) => {
   try {

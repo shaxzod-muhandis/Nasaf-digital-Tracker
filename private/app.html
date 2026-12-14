@@ -14329,6 +14329,14 @@
       .kp-tbl .yangi td { color: var(--t3); cursor: pointer; font-size: 13px; }
       .kp-tbl .yangi td:hover { color: var(--brand); }
       .kp-tbl input.kp-ci { all: unset; width: 100%; font: inherit; color: var(--ink); }
+      .kp-tbl .date-field { height: 28px; border: 0; background: transparent; padding: 0 4px; margin: 0 -4px; font-size: inherit; border-radius: 6px; gap: 6px; width: auto; }
+      .kp-tbl .date-field:hover, .kp-tbl .date-field:focus { background: var(--surf); outline: none; box-shadow: inset 0 0 0 1px var(--bd3); }
+      .kp-tbl .date-field .date-field-ico svg { width: 14px; height: 14px; }
+      .kp-tbl .date-field > span { white-space: nowrap; }
+      .kp-rub-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; min-height: 40px; width: 100%; padding: 0 12px; border: 1px solid var(--bd4); border-radius: 11px; background: var(--surf); cursor: pointer; font-size: 13.5px; }
+      .kp-rub-btn .ph { color: var(--t4); }
+      .kp-rub-btn.kp-ci-b { min-height: 28px; border: 0; padding: 0 4px; margin: 0 -4px; border-radius: 6px; background: transparent; width: auto; font-size: inherit; }
+      .kp-rub-btn.kp-ci-b:hover, .kp-rub-btn.kp-ci-b:focus { background: var(--surf); box-shadow: inset 0 0 0 1px var(--bd3); }
       /* Loyiha logosi: belgining shakli va o'lchami o'zgarmaydi, ichida
          rasm; oq fon — logolar odatda oq fonga chizilgan. */
       .pj-has-logo { overflow: hidden; padding: 0 !important; box-shadow: inset 0 0 0 1px var(--bd2); }
@@ -15077,7 +15085,10 @@
         const hidden = document.getElementById(id);
         if (!trigger || !hidden) return;
         const startEl = range ? document.getElementById(id + "-start") : null;
-        const current = hidden.value ? parseISO(hidden.value) : todayDate();
+        // Bo'sh maydon bugundan emas, ruxsat etilgan oraliq boshidan
+        // ochiladi — masalan kelasi oy kontent planiga sana tanlanganda.
+        const minIso = hidden.min || "";
+        const current = hidden.value ? parseISO(hidden.value) : minIso && minIso > isoOf(todayDate()) ? parseISO(minIso) : todayDate();
         dpState = { id, viewYear: current.getFullYear(), viewMonth: current.getMonth() };
         if (range) {
           // Qayta ochilganda avvalgi oraliq ko'rinib turadi, lekin
@@ -15128,10 +15139,14 @@
         // Oraliq rejimida tashqariga bosib yopish ham tanlanganini
         // saqlaydi — "Tayyor"ni bosmagani uchun ish yo'qolmasligi kerak.
         if (dpState?.range) commitDpRange();
+        const yopilganda = dpState?.onClose;
         document.getElementById("dp-pop")?.remove();
         document.removeEventListener("mousedown", onDpOutsideClick);
         document.removeEventListener("scroll", closeDatePicker, true);
         dpState = null;
+        // Jadval katagidagi kabi vaqtinchalik maydon yopilganda o'z
+        // holiga qaytishi uchun (Kontent plan, 2026-12-14).
+        if (yopilganda) yopilganda();
       }
       function dpNav(delta) {
         if (!dpState) return;
@@ -34884,7 +34899,40 @@
         if (kp.umumiyTab === "doska") kpUmumiyDoska(true);
       }
       function kpEkranHtml(html) {
+        const dr = kpDraftOl();
         document.getElementById("kontent-body").innerHTML = html;
+        if (dr) setTimeout(() => kpDraftQaytar(dr), 0);
+      }
+      // Yozilayotgan yangi qator jadval qayta chizilganda (ma'lumot
+      // yangilandi, boshqa post o'zgardi) yo'qolmasin — qiymatlari va
+      // fokus joyi bilan qayta tiklanadi.
+      function kpDraftOl() {
+        const tr = document.querySelector("tr.kp-draft");
+        if (!tr) return null;
+        const v = {};
+        tr.querySelectorAll("[data-f]").forEach((x) => (v[x.dataset.f] = x.value));
+        return { v, fokus: tr.contains(document.activeElement) ? document.activeElement.dataset.f || null : null };
+      }
+      function kpDraftQaytar(dr) {
+        if (document.querySelector("tr.kp-draft") || kp.sahifa !== "plan" || kp.korinish !== "jadval" || !kpDesk()) return;
+        if (!document.getElementById("kp-tbl")) return;
+        kpYangiQator(true);
+        const tr = document.querySelector("tr.kp-draft");
+        if (!tr) return;
+        Object.entries(dr.v).forEach(([k, val]) => {
+          const el = tr.querySelector(`[data-f="${k}"]`);
+          if (el && val) el.value = val;
+        });
+        if (dr.v.sana) {
+          const l = document.getElementById("kp-dr-sana-label");
+          if (l) l.textContent = kpSana(dr.v.sana);
+          document.getElementById("kp-dr-sana-field")?.classList.remove("placeholder");
+        }
+        if (dr.v.rubrika) {
+          const rb = tr.querySelector("[data-rb]");
+          if (rb) rb.innerHTML = `<span class="kp-tag kp-rub">${escHtml(dr.v.rubrika)}</span>`;
+        }
+        (dr.fokus ? tr.querySelector(`[data-f="${dr.fokus}"]`) : null)?.focus({ preventScroll: true });
       }
       async function kpYuklaUmumiy() {
         if (!kp.umumiy) kpEkranHtml(kpUmumiyHdr() + `<div class="kp-page">${kpSkeleton()}</div>`);
@@ -35185,7 +35233,7 @@
             ${!d.davr.ochilgan ? `<div class="kp-qbanner" style="margin-bottom:12px;background:var(--nav-act-bg);color:var(--brand)"><svg ${SVG_ATTRS}>${KPI.warn}</svg><div>Bu davr hali boshlanmagan — planni oldindan yozib qo'ysangiz bo'ladi. Joylangan postlar davr ochilganda trekerga yoziladi.</div></div>` : ""}
             ${holat}
             ${kpOyRejasiHtml(pl, t)}
-            <div class="kp-3b" style="margin-bottom:12px">${kpRubrikaHtml(pl, t)}${kpNimalarHtml(pl, t)}</div>
+            <div class="kp-3b" style="margin-bottom:12px">${kpNimalarHtml(pl, t)}</div>
             ${kpToolbarHtml()}
             <div id="kp-korinish">${kpKorinishHtml()}</div>
           </div>`;
@@ -35465,16 +35513,24 @@
       function kpTahrirKatak(td, p) {
         const k = td.dataset.k;
         if (k === "format") return kpDropdown(td, Object.entries(KP_FORMAT).map(([v, l]) => ({ v, l, on: p.format === v })), (v) => kpPostYangila(p.id, { format: v }));
-        if (k === "rubrika") {
-          const R = (kp.plan.plan?.rubrikalar || []).map((r) => r.nom);
-          return kpDropdown(td, R.map((r) => ({ v: r, l: `<span class="kp-tag kp-rub">${escHtml(r)}</span>`, on: p.rubrika === r })), (v) => kpPostYangila(p.id, { rubrika: v }), {
-            qidiruv: "Tanlang yoki yangisini yozing",
-            yangi: (v) => kpPostYangila(p.id, { rubrika: v }),
-            tozala: p.rubrika ? () => kpPostYangila(p.id, { rubrika: null }) : null,
-          });
+        if (k === "rubrika") return kpRubTanla(td, p.rubrika, (v) => v !== (p.rubrika || null) && kpPostYangila(p.id, { rubrika: v }));
+        if (k === "sana") {
+          // Brauzerning o'z kalendari o'rniga ilovaning kalendari.
+          td.innerHTML = renderDateFieldHtml("kp-ce-sana", p.sana || "", "Sana", `min="${kp.plan.davr.start}"`);
+          const ceL = document.getElementById("kp-ce-sana-label");
+          if (ceL && p.sana) ceL.textContent = kpSana(p.sana);
+          let ozgardi = false;
+          document.getElementById("kp-ce-sana").onchange = (e) => {
+            ozgardi = true;
+            if (e.target.value !== (p.sana || "")) kpPostYangila(p.id, { sana: e.target.value || null });
+            else kpRenderJoyi();
+          };
+          openDatePicker("kp-ce-sana");
+          if (dpState) dpState.onClose = () => { if (!ozgardi) kpRenderJoyi(); };
+          return;
         }
-        const qiymat = k === "sana" ? p.sana || "" : k === "goya" ? p.goyaHavola || "" : k === "mavzu" ? p.mavzu || "" : p.tavsif || "";
-        const type = k === "sana" ? "date" : "text";
+        const qiymat = k === "goya" ? p.goyaHavola || "" : k === "mavzu" ? p.mavzu || "" : p.tavsif || "";
+        const type = "text";
         td.innerHTML = `<input class="kp-ci" type="${type}" value="${escHtml(qiymat)}" ${k === "goya" ? 'placeholder="https://…"' : ""}>`;
         const inp = td.querySelector("input");
         inp.focus();
@@ -35509,7 +35565,9 @@
       function kpRenderJoyi() {
         const el = document.getElementById("kp-korinish");
         if (!el) return;
+        const dr = kpDraftOl();
         el.innerHTML = kpKorinishHtml();
+        if (dr) setTimeout(() => kpDraftQaytar(dr), 0);
         if (kp.korinish === "jadval" && kpDesk()) kpJadvalUlash();
       }
       async function kpPostYangila(id, ozgarish, siljit) {
@@ -35608,6 +35666,33 @@
         };
         void S;
       }
+      // ── Rubrika — vazifadagi teg kabi, hamma loyihalar uchun bitta ──
+      // Egasi (2026-12-14): tanlanadi yoki shu yerning o'zida yangisi
+      // yoziladi; bir loyihada qo'shilgani boshqalarida ham chiqadi.
+      // Plan sahifasidagi alohida «Rubrikalar» bloki olib tashlandi.
+      async function kpRubYukla(qayta) {
+        if (kp.rubUmumiy && !qayta) return kp.rubUmumiy;
+        try {
+          const d = await kpApi("/api/kontent/rubrikalar");
+          kp.rubUmumiy = d.rubrikalar.map((r) => r.nom);
+        } catch (e) {
+          kp.rubUmumiy = kp.rubUmumiy || [];
+        }
+        return kp.rubUmumiy;
+      }
+      function kpRubQosh(v) {
+        if (!v) return;
+        kp.rubUmumiy = kp.rubUmumiy || [];
+        if (!kp.rubUmumiy.some((x) => x.toLowerCase() === v.toLowerCase())) kp.rubUmumiy.unshift(v);
+      }
+      async function kpRubTanla(anchor, joriy, onPick) {
+        const R = await kpRubYukla();
+        kpDropdown(anchor, R.map((r) => ({ v: r, l: `<span class="kp-tag kp-rub">${escHtml(r)}</span>`, on: joriy === r })), (v) => onPick(v), {
+          qidiruv: "Qidiring yoki yangisini yozing",
+          yangi: (v) => { kpRubQosh(v); onPick(v); },
+          tozala: joriy ? () => onPick(null) : null,
+        });
+      }
       // Kichik ochiluvchi ro'yxat (format, rubrika, sozlash).
       function kpDropdownQur(anchor, html) {
         document.querySelectorAll(".kp-dd").forEach((x) => x.remove());
@@ -35616,6 +35701,8 @@
         dd.innerHTML = html;
         document.body.appendChild(dd);
         const r = anchor.getBoundingClientRect();
+        // Ro'yxat bosilgan maydondan tor bo'lmasin (rubrika maydoni).
+        dd.style.minWidth = Math.min(r.width, window.innerWidth - 16) + "px";
         const w = Math.max(dd.offsetWidth, r.width);
         dd.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + "px";
         const past = r.bottom + 4 + dd.offsetHeight > window.innerHeight - 8;
@@ -35778,7 +35865,7 @@
       // yoziladi. Enter — saqlash va keyingi qator, Esc — bekor. Mavzu
       // yozilgan qatordan chiqib ketilsa ham saqlanadi. Telefonda jadval
       // yo'q (ro'yxat) — u yerda avvalgi oyna qoladi.
-      function kpYangiQator() {
+      function kpYangiQator(tiklash) {
         if (!kpDesk()) return kpYangiPost();
         if (kp.korinish !== "jadval") {
           kp.korinish = "jadval";
@@ -35792,16 +35879,15 @@
           const S = kpSozlama();
           const cols = S.tartib.filter((k) => !S.yashir.includes(k));
           const d = kp.plan.davr;
-          const R = (kp.plan.plan?.rubrikalar || []).map((r) => r.nom);
           const inp = (fl, ph, extra = "") => `<td><input class="kp-ci" data-f="${fl}" placeholder="${ph}" ${extra}></td>`;
           const cell = (k) => {
             switch (k) {
               case "nomer": return `<td class="num" style="color:var(--t3)">+</td>`;
-              case "sana": return `<td><input class="kp-ci" data-f="sana" type="date" min="${d.start}" max="${d.end}"></td>`;
+              case "sana": return `<td class="kp-dt">${renderDateFieldHtml("kp-dr-sana", "", "Sana", `data-f="sana" min="${d.start}"`)}</td>`;
               case "bosqich": return `<td>${kpSt("goya", KP_BOSQICH.goya.nom)}</td>`;
               case "mavzu": return inp("mavzu", "Mavzu yozing — Enter saqlaydi", 'maxlength="200"');
               case "format": return `<td><select class="kp-ci" data-f="format">${Object.entries(KP_FORMAT).map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></td>`;
-              case "rubrika": return `<td><input class="kp-ci" data-f="rubrika" list="kp-rub-dl" placeholder="Rubrika"><datalist id="kp-rub-dl">${R.map((r) => `<option value="${escHtml(r)}">`).join("")}</datalist></td>`;
+              case "rubrika": return `<td><button type="button" class="kp-rub-btn kp-ci-b" data-rb="1"><span class="ph">Rubrika</span></button><input type="hidden" data-f="rubrika"></td>`;
               case "goya": return inp("goyaHavola", "https://…");
               case "tavsif": return inp("tavsif", "Tavsif");
             }
@@ -35839,10 +35925,9 @@
                 method: "POST",
                 body: { davr: kp.davr, rejim: "qoshish", postlar: [{ format: "reels", ...o }] },
               });
+              tr.remove();
               kp.plan.postlar.push(...(r.postlar || []));
-              if (o.rubrika && kp.plan.plan && !(kp.plan.plan.rubrikalar || []).some((x) => x.nom === o.rubrika)) {
-                kp.plan.plan.rubrikalar = [...(kp.plan.plan.rubrikalar || []), { nom: o.rubrika, izoh: "" }];
-              }
+              kpRubQosh(o.rubrika);
               const faol = kp.plan.postlar.filter((p) => !p.bekor).length;
               if (faol > kp.plan.reja.post) showToast(`Rejada ${kp.plan.reja.post} post, planda ${faol}. Joylanganda qaysi oy hisobiga yozilishi so'raladi.`);
               kpRenderPlan();
@@ -35853,14 +35938,50 @@
               showToast(e.data?.xatolar?.[0]?.matn || e.message);
             }
           };
+          // Sana (ilova kalendari) va rubrika (teg tanlagich) — tanlangach
+          // fokus keyingi katakka o'tadi, qator yozilishda davom etadi.
+          const keyingiga = (el) => {
+            const L = [...tr.querySelectorAll("input:not([type=hidden]):not(.hidden-native), select, .date-field, [data-rb]")];
+            const i = L.indexOf(el);
+            (L[i + 1] || L[i])?.focus();
+          };
+          const dfl = tr.querySelector(".date-field");
+          if (dfl) {
+            dfl.tabIndex = 0;
+            dfl.onkeydown = (e) => {
+              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); openDatePicker("kp-dr-sana"); }
+            };
+            tr.querySelector("#kp-dr-sana").onchange = (e) => {
+              // Jadval ustuni tor — qisqa ko'rinish («12-yan»).
+              const l = document.getElementById("kp-dr-sana-label");
+              if (l && e.target.value) l.textContent = kpSana(e.target.value);
+              keyingiga(dfl);
+            };
+          }
+          const rb = tr.querySelector("[data-rb]");
+          if (rb) {
+            const tanla = () => kpRubTanla(rb, tr.querySelector('[data-f="rubrika"]').value || null, (v) => {
+              tr.querySelector('[data-f="rubrika"]').value = v || "";
+              rb.innerHTML = v ? `<span class="kp-tag kp-rub">${escHtml(v)}</span>` : `<span class="ph">Rubrika</span>`;
+              keyingiga(rb);
+            });
+            rb.onclick = tanla;
+            rb.onkeydown = (e) => {
+              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); tanla(); }
+            };
+          }
           tr.addEventListener("keydown", (e) => {
             if (e.key === "Enter") { e.preventDefault(); saqla(true); }
             else if (e.key === "Escape") { e.preventDefault(); band = true; yop(); }
           });
+          // Kalendar yoki rubrika ro'yxati ochiq bo'lsa — fokus ular ichida,
+          // bu qatordan chiqib ketish emas.
           tr.addEventListener("focusout", () => setTimeout(() => {
+            if (document.getElementById("dp-pop") || document.querySelector(".kp-dd")) return;
             if (tr.isConnected && !tr.contains(document.activeElement)) saqla(false);
           }, 0));
         }
+        if (tiklash) return;
         tr.scrollIntoView({ block: "nearest" });
         tr.querySelector('[data-f="mavzu"]')?.focus({ preventScroll: true });
       }
@@ -35869,7 +35990,6 @@
       function kpYangiPost() {
         const d = kp.plan;
         const faol = d.postlar.filter((p) => !p.bekor).length;
-        const R = (d.plan?.rubrikalar || []).map((r) => r.nom);
         const st = { format: "reels", rubrika: null };
         const jamoaQator = () => {
           const rolBor = (r) => d.jamoa.find((a) => a.rol === r);
@@ -35882,9 +36002,9 @@
         const m = kpModal("Yangi post", `
           ${faol >= d.reja.post ? `<div class="kp-qbanner"><svg ${SVG_ATTRS}>${KPI.warn}</svg><div>Rejada ${d.reja.post} post, planda allaqachon ${faol}. Qo'shish mumkin — joylanganda qaysi oy hisobiga yozilishi so'raladi.</div></div>` : ""}
           <label class="l">Mavzu</label><input type="text" id="kp-yp-mavzu" placeholder="Masalan: Mijoz fikri: Dilnoza opa" maxlength="200">
-          <label class="l">Joylash sanasi</label><input type="date" id="kp-yp-sana" min="${d.davr.start}" max="${d.davr.end}">
+          <label class="l">Joylash sanasi</label>${renderDateFieldHtml("kp-yp-sana", "", "Sana tanlang", `min="${d.davr.start}"`)}
           <label class="l">Format</label><div class="kp-chips" id="kp-yp-f">${Object.entries(KP_FORMAT).map(([v, l]) => `<button data-v="${v}" class="${v === "reels" ? "on" : ""}">${l}</button>`).join("")}</div>
-          <label class="l">Rubrika</label><div class="kp-chips" id="kp-yp-r">${R.map((r) => `<button data-v="${escHtml(r)}">${escHtml(r)}</button>`).join("") || `<span style="font-size:12px;color:var(--t3)">Rubrika yo'q — plan sahifasida qo'shing</span>`}</div>
+          <label class="l">Rubrika</label><button type="button" class="kp-rub-btn" id="kp-yp-r"><span class="ph">Tanlang yoki yangisini yozing</span></button>
           <label class="l">Tavsif</label><textarea id="kp-yp-tavsif" placeholder="Qisqacha: nima ko'rsatamiz, maqsad"></textarea>
           <label class="l">G'oya havolasi (ixtiyoriy)</label><input type="url" id="kp-yp-havola" placeholder="https://instagram.com/reel/…">
           <label class="l">Kim ishlaydi</label><div id="kp-yp-jamoa">${jamoaQator()}</div>
@@ -35898,10 +36018,11 @@
           m.querySelector("#kp-yp-jamoa").innerHTML = jamoaQator();
         };
         m.querySelector("#kp-yp-r").onclick = (e) => {
-          const b = e.target.closest("button");
-          if (!b) return;
-          st.rubrika = st.rubrika === b.dataset.v ? null : b.dataset.v;
-          m.querySelectorAll("#kp-yp-r button").forEach((x) => x.classList.toggle("on", x.dataset.v === st.rubrika));
+          const b = e.currentTarget;
+          kpRubTanla(b, st.rubrika, (v) => {
+            st.rubrika = v;
+            b.innerHTML = v ? `<span class="kp-tag kp-rub">${escHtml(v)}</span>` : `<span class="ph">Tanlang yoki yangisini yozing</span>`;
+          });
         };
         m.querySelector("#kp-yp-ok").onclick = async (e) => {
           const mavzu = m.querySelector("#kp-yp-mavzu").value.trim();
@@ -36204,7 +36325,7 @@
       }
       function kpMetaSana(btn) {
         const p = kpk.d.post;
-        const m = kpModal("Joylash sanasi", `<input type="date" id="kp-ms" value="${p.sana || ""}"><div class="kp-pastehint">Bosqich muddatlari shu sanadan orqaga hisoblanadi (qo'lda o'zgartirilganlaridan tashqari).</div>
+        const m = kpModal("Joylash sanasi", `${renderDateFieldHtml("kp-ms", p.sana || "", "Sana tanlang")}<div class="kp-pastehint">Bosqich muddatlari shu sanadan orqaga hisoblanadi (qo'lda o'zgartirilganlaridan tashqari).</div>
           <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-ms-ok">Saqlash</button></div>`);
         m.querySelector("#kp-ms-ok").onclick = () => { const v = m.querySelector("#kp-ms").value; m.remove(); kpPostPatch({ sana: v || null }); };
         void btn;
@@ -36215,12 +36336,7 @@
       }
       function kpMetaRubrika(btn) {
         const p = kpk.d.post;
-        const R = (kp.plan?.plan?.rubrikalar || []).map((r) => r.nom);
-        kpDropdown(btn, R.map((r) => ({ v: r, l: `<span class="kp-tag kp-rub">${escHtml(r)}</span>`, on: p.rubrika === r })), (v) => kpPostPatch({ rubrika: v }), {
-          qidiruv: "Tanlang yoki yangisini yozing",
-          yangi: (v) => kpPostPatch({ rubrika: v }),
-          tozala: p.rubrika ? () => kpPostPatch({ rubrika: null }) : null,
-        });
+        kpRubTanla(btn, p.rubrika, (v) => v !== (p.rubrika || null) && kpPostPatch({ rubrika: v }));
       }
       async function kpIzohYoz() {
         const inp = document.getElementById("kp-izoh");
@@ -36489,7 +36605,7 @@
         if (!y) return;
         const m = kpModal(`${KP_BOSQICH[bosqich].nom} bosqichi`, `
           <div class="kp-opt" style="cursor:default">${kpAv(y.masul)}<div><b>${y.masul ? escHtml(y.masul.toliqIsm) : "Mas'ul yo'q"}</b><small>${escHtml(KP_BOSQICH[bosqich].rol)}${y.zamena ? " · zamena" : ""}</small></div><button class="kp-btn" style="margin-left:auto;height:30px" id="kp-bo-m">Almashtirish</button></div>
-          <label class="l">Muddat${y.muddatQolda ? " (qo'lda)" : " (joylash sanasidan hisoblangan)"}</label><input type="date" id="kp-bo-d" value="${y.muddat || ""}">
+          <label class="l">Muddat${y.muddatQolda ? " (qo'lda)" : " (joylash sanasidan hisoblangan)"}</label>${renderDateFieldHtml("kp-bo-d", y.muddat || "", "Sana tanlang")}
           <div class="kp-modal-f">${y.muddatQolda ? `<button class="kp-btn" id="kp-bo-r">Avtomatikka qaytarish</button>` : `<button class="kp-btn" onclick="this.closest('.overlay').remove()">Yopish</button>`}<button class="kp-btn blue" id="kp-bo-ok">Saqlash</button></div>`);
         m.querySelector("#kp-bo-m").onclick = () => { m.remove(); kpMasulOyna(bosqich); };
         const mud = { ...(kpk.d.post.muddatlar || {}) };
