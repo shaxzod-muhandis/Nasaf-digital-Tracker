@@ -7859,6 +7859,51 @@ app.get("/api/kontent/umumiy", auth, async (req, res) => {
   }
 });
 
+// ── GET /api/kontent/doska — hamma loyihalar bitta doskada ───────────
+// Egasi (2026-12-14): Vazifalar bo'limidagidek, barcha loyihalarning
+// kontent jarayonini bir joyda ko'rish va kerak bo'lsa bitta loyihaga
+// filtrlash kerak. Har loyihaning joriy davr plani olinadi; bekor
+// qilingan postlar doskaga chiqmaydi.
+app.get("/api/kontent/doska", auth, async (req, res) => {
+  try {
+    const admin = isAdminRole(req.user.role);
+    const pr = await db.query(
+      `select p.* from projects p
+        where p.is_active and p.archived_at is null and p.has_plan and not coalesce(p.task_only, false)
+          and ($1 or exists (select 1 from permissions x where x.project_id = p.id and x.user_id = $2))
+        order by p.label`,
+      [admin, req.user.id],
+    );
+    const bugun = todayTashkent();
+    const loyihalar = [];
+    const postlar = [];
+    for (const project of pr.rows) {
+      const { cycle } = await ensureCurrentCycle(db, project);
+      const plan = await kpPlanOl(project.id, cycle.period_start);
+      loyihalar.push({ slug: project.slug, label: project.label, color: project.color, plan: !!plan });
+      if (!plan) continue;
+      const r = await db.query(`select * from kontent_posts where plan_id = $1 and not bekor order by sana nulls last, nomer`, [plan.id]);
+      if (!r.rows.length) continue;
+      const jamoa = await kpJamoa(project.id);
+      const huquq = await kpHuquq(req, project, jamoa);
+      const odamlar = await kpOdamlar(r.rows, jamoa);
+      r.rows.forEach((p) => {
+        const sh = kpPostShakl(p, jamoa, odamlar, bugun, false);
+        const m = KP.bosqichMasuli(p, p.bosqich, jamoa.rollar);
+        postlar.push({
+          ...sh,
+          loyiha: { slug: project.slug, label: project.label, color: project.color },
+          tahrir: huquq.tahrir,
+          mengami: !!m && String(m.userId) === String(req.user.id),
+        });
+      });
+    }
+    res.json({ loyihalar, postlar, men: req.user.username });
+  } catch (e) {
+    serverError(res, e, "GET /api/kontent/doska");
+  }
+});
+
 // ── GET /api/kontent/plan/:slug — E2: loyiha plani ────────────────────
 app.get("/api/kontent/plan/:slug", auth, async (req, res) => {
   try {

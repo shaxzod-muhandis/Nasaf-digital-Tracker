@@ -14327,6 +14327,14 @@
       .kp-tbl .yangi td { color: var(--t3); cursor: pointer; font-size: 13px; }
       .kp-tbl .yangi td:hover { color: var(--brand); }
       .kp-tbl input.kp-ci { all: unset; width: 100%; font: inherit; color: var(--ink); }
+      .kp-tbl tr.kp-draft td { background: var(--surf2); }
+      .kp-tbl tr.kp-draft select.kp-ci { all: unset; width: 100%; font: inherit; color: var(--ink); cursor: pointer; }
+      .kp-tbl tr.kp-draft input.kp-ci::placeholder { color: var(--t4); }
+      .kp-tbl tr.kp-draft.saqlanmoqda { opacity: .55; pointer-events: none; }
+      .kp-dk-lo { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--t5); margin-bottom: 5px; min-width: 0; }
+      .kp-dk-lo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .kp-dk-lo .kp-pmark { width: 16px; height: 16px; font-size: 9px; border-radius: 5px; flex: none; }
+      .kp-dsel { height: 34px; padding: 0 30px 0 12px; border: 1px solid var(--bd2); border-radius: 10px; background-color: var(--surf); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; max-width: 100%; }
       .kp-tbl td.mavzu-td { cursor: pointer; }
       .kp-pastehint { font-size: 12px; color: var(--t3); padding: 10px 2px; }
       .kp-dd { position: fixed; z-index: 900; background: var(--surf); border: 1px solid var(--bd3); border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,.16);
@@ -16742,11 +16750,9 @@
         const t = computeHomeTempo();
         body.innerHTML =
           `<div class="mobile-only">${buildTodayM5Html(t)}</div>` +
-          `<div class="desktop-only">${buildTodayDesktopHtml(t)}</div>` +
-          // Kontent plan (E6): xodimdagi postlar. Bugun sahifasining
-          // yangi dizayni kelganda joyi o'sha dizaynga moslanadi.
-          `<div id="kp-bugun" class="kp-bugun"></div>`;
-        kpBugunKarta();
+          `<div class="desktop-only">${buildTodayDesktopHtml(t)}</div>`;
+        // «Mening kontentim» kartasi bu yerdan olib tashlandi (egasi,
+        // 2026-12-14): xodimning postlari Kontent → «Menga»da ko'rinadi.
       }
 
       // ── Muddati yaqin vazifalar ────────────────────────────────────
@@ -34780,6 +34786,7 @@
         if (!s) return;
         if (kp.sahifa === "plan" && kp.slug) return kpRenderPlan();
         kpYuklaUmumiy();
+        if (kp.umumiyTab === "doska") kpUmumiyDoska(true);
       }
       function kpEkranHtml(html) {
         document.getElementById("kontent-body").innerHTML = html;
@@ -34818,6 +34825,7 @@
           <div class="kp-page" style="padding-bottom:0;padding-top:4px">
             <div class="kp-seg">
               <button class="${kp.umumiyTab === "hammasi" ? "on" : ""}" onclick="kp.umumiyTab='hammasi';kpRenderUmumiy()">Hamma loyihalar</button>
+              <button class="${kp.umumiyTab === "doska" ? "on" : ""}" onclick="kpUmumiyDoska()">Doska</button>
               <button class="${kp.umumiyTab === "menga" ? "on" : ""}" onclick="kp.umumiyTab='menga';kpRenderUmumiy()">Menga${menga ? ` · ${menga}` : ""}</button>
             </div>
           </div>`;
@@ -34825,7 +34833,7 @@
       function kpRenderUmumiy() {
         if (kp.xato && !kp.umumiy) return kpEkranHtml(kpUmumiyHdr() + `<div class="kp-page">${d4ErrHtml("kpYuklaUmumiy()", kp.xato)}</div>`);
         if (!kp.umumiy) return;
-        const body = kp.umumiyTab === "menga" ? kpMeningHtml() : kpUmumiyHtml();
+        const body = kp.umumiyTab === "menga" ? kpMeningHtml() : kp.umumiyTab === "doska" ? kpUmumiyDoskaHtml() : kpUmumiyHtml();
         kpEkranHtml(kpUmumiyHdr() + `<div class="kp-page" style="padding-top:12px">${body}</div>`);
       }
 
@@ -34903,6 +34911,49 @@
             </div>`;
           }).join("")}</div>`;
         return `${alerts ? `<div class="kp-alerts">${alerts}</div>` : ""}${desk}${mob}`;
+      }
+
+      // ── Umumiy doska — hamma loyihalar, loyiha bo'yicha filtr ──────
+      // Egasi (2026-12-14): Vazifalardagidek, hamma loyihaning kontent
+      // jarayoni bitta doskada; kerak bo'lsa bitta loyihaga filtrlanadi.
+      async function kpUmumiyDoska(qayta) {
+        kp.umumiyTab = "doska";
+        if (!kp.doska || qayta) {
+          if (!kp.doska) kpRenderUmumiy();
+          try {
+            kp.doska = await kpApi("/api/kontent/doska");
+            kp.doskaXato = null;
+          } catch (e) {
+            kp.doskaXato = e.message;
+          }
+        }
+        if (kp.sahifa === "umumiy" && activeTab === "kontent" && kp.umumiyTab === "doska") kpRenderUmumiy();
+      }
+      function kpDoskaFiltr() {
+        const q = (kp.dq || "").trim().toLowerCase();
+        return kp.doska.postlar.filter((p) =>
+          (!kp.dLoyiha || p.loyiha.slug === kp.dLoyiha) &&
+          (!kp.dMenga || p.mengami) &&
+          (!q || `${p.mavzu} ${p.tavsif || ""} ${p.rubrika || ""} ${p.loyiha.label}`.toLowerCase().includes(q)));
+      }
+      function kpUmumiyDoskaHtml() {
+        if (kp.doskaXato && !kp.doska) return d4ErrHtml("kpUmumiyDoska(true)", kp.doskaXato);
+        if (!kp.doska) return kpSkeleton();
+        const L = kp.doska.loyihalar;
+        const son = (slug) => kp.doska.postlar.filter((p) => p.loyiha.slug === slug).length;
+        const mengaN = kp.doska.postlar.filter((p) => p.mengami).length;
+        const tool = `<div class="kp-tool">
+            <select class="kp-dsel" onchange="kp.dLoyiha=this.value||null;kpRenderUmumiy()">
+              <option value="">Hamma loyihalar · ${kp.doska.postlar.length}</option>
+              ${L.map((l) => `<option value="${escHtml(l.slug)}" ${kp.dLoyiha === l.slug ? "selected" : ""}>${escHtml(l.label)} · ${l.plan ? son(l.slug) : "plan yo'q"}</option>`).join("")}
+            </select>
+            <button class="kp-pill ${kp.dMenga ? "on" : ""}" onclick="kp.dMenga=!kp.dMenga;kpRenderUmumiy()">Menga <b>${mengaN}</b></button>
+            <span class="sp"></span>
+            <label class="kp-search"><svg ${SVG_ATTRS}><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Mavzu yoki loyiha" value="${escHtml(kp.dq || "")}" oninput="kp.dq=this.value;document.getElementById('kp-ud').innerHTML=kpDoskaHtml(true)"></label>
+            ${kp.dLoyiha ? `<button class="kp-btn" onclick="kpOchPlan('${escArg(kp.dLoyiha)}')">Planni ochish</button>` : ""}
+          </div>`;
+        if (!kp.doska.postlar.length) return tool + `<div class="kp-card kp-empty">Hali hech bir loyihada kontent plan yozilmagan</div>`;
+        return tool + `<div id="kp-ud">${kpDoskaHtml(true)}</div>`;
       }
 
       // ── E6: Mening kontentim ───────────────────────────────────────
@@ -34997,7 +35048,7 @@
         const act = `<div class="kp-ph-act">
             ${t ? `<button class="kp-btn" onclick="kpNotionOyna()" title="Notion'dan yuklash">${kpI(KPI.upload)}<span class="t">Notion'dan yuklash</span></button>` : ""}
             <button class="kp-btn" onclick="kpExcel()" title="Excel'ga yuklab olish">${kpI(KPI.dl)}<span class="t">Excel'ga yuklab olish</span></button>
-            ${t ? `<button class="kp-btn blue" onclick="kpYangiPost()">${kpI(KPI.plus)}<span class="t">Post qo'shish</span></button>` : ""}
+            ${t ? `<button class="kp-btn blue" onclick="kpYangiQator()">${kpI(KPI.plus)}<span class="t">Post qo'shish</span></button>` : ""}
           </div>`;
         const hdr = `<div class="kp-page" style="padding-bottom:0;padding-top:calc(14px + var(--tg-safe-top, 0px))">
             ${crumb}
@@ -35224,10 +35275,10 @@
         };
         const rows = P.map((p) => `<tr class="${p.bekor ? "bekor" : ""} ${kpKech(p) ? "kech" : ""}">${cols.map((c) => td(p, c)).join("")}</tr>`).join("");
         const bo = !kp.plan.postlar.length
-          ? `<tr><td colspan="${cols.length}" style="height:auto"><div class="kp-empty">Plan bo'sh. ${t ? "Postlarni «+ Yangi» bilan qo'shing, Notion'dan yuklang yoki Excel/Notion'dan nusxalab shu yerga joylang (Ctrl+V)." : ""}</div></td></tr>`
+          ? `<tr><td colspan="${cols.length}" style="height:auto"><div class="kp-empty">Plan bo'sh. ${t ? "«+ Yangi»ni bosib qatorga yozing, Notion'dan yuklang yoki Excel/Notion'dan nusxalab shu yerga joylang (Ctrl+V)." : ""}</div></td></tr>`
           : !P.length ? `<tr><td colspan="${cols.length}" style="height:auto"><div class="kp-empty">Mos post yo'q</div></td></tr>` : "";
         return `<div class="kp-card kp-tbl-w"><table class="kp-tbl d-${S.zichlik}" id="kp-tbl" tabindex="0"><thead><tr>${th}</tr></thead><tbody>${rows}${bo}
-          ${t ? `<tr class="yangi"><td colspan="${cols.length}" onclick="kpYangiPost()">+ Yangi</td></tr>` : ""}</tbody></table></div>
+          ${t ? `<tr class="yangi"><td colspan="${cols.length}" onclick="kpYangiQator()">+ Yangi</td></tr>` : ""}</tbody></table></div>
           ${t ? `<div class="kp-pastehint">Maslahat: Notion yoki Excel'dan qatorlarni nusxalab, jadvalni bosib Ctrl+V qiling — postlar qo'shiladi. Katakni bosib tahrirlang, Enter — saqlash, Tab — keyingi katak.</div>` : ""}`;
       }
       let kpSel = null;
@@ -35537,8 +35588,8 @@
       // Kartani sudrab keyingi ustunga qo'yish = topshirish; oldingi
       // ustunga = tuzatishga qaytarish (sabab so'raladi). Bir nechta
       // bosqichdan sakrab bo'lmaydi — yo'l ketma-ket (dizayn E2·doska).
-      function kpDoskaHtml() {
-        const P = kpFiltrlangan().filter((p) => !p.bekor);
+      function kpDoskaHtml(umumiy) {
+        const P = umumiy ? kpDoskaFiltr() : kpFiltrlangan().filter((p) => !p.bekor);
         const ustunlar = ["goya", "ssenariy", "syomka", "montaj", "tekshiruv", "mijozda", "joylandi"];
         return `<div class="kp-doska" id="kp-doska">${ustunlar.map((b) => {
           const L = P.filter((p) => p.bosqich === b || (b === "montaj" && p.bosqich === "dizayn"));
@@ -35546,7 +35597,9 @@
             <div class="kp-dcol-h"><span class="ic"><svg ${SVG_ATTRS}>${KP_BOSQICH[b].ico}</svg></span><div>${KP_BOSQICH[b].nom}${b === "montaj" ? "<small>va dizayn</small>" : ""}</div><span class="n">${L.length}</span></div>
             ${L.map((p) => {
               const m = p.muammolar[0];
-              return `<div class="kp-dk ${kpKech(p) ? "kech" : ""}" draggable="${kp.plan.huquq.tahrir || p.masul?.username === kp.plan.men}" ondragstart="kpDragStart(event,'${p.id}')" ondragend="this.classList.remove('drag')" onclick="kpOchPost('${p.id}')">
+              const sur = umumiy ? p.tahrir || p.mengami : kp.plan.huquq.tahrir || p.masul?.username === kp.plan.men;
+              return `<div class="kp-dk ${kpKech(p) ? "kech" : ""}" draggable="${!!sur}" ondragstart="kpDragStart(event,'${p.id}')" ondragend="this.classList.remove('drag')" onclick="kpOchPost('${p.id}')">
+                ${umumiy ? `<div class="kp-dk-lo">${kpPmark(p.loyiha, "sm")}<span>${escHtml(p.loyiha.label)}</span></div>` : ""}
                 <div class="kp-dk-top">${p.nomer} · ${kpSana(p.sana)}${b === "joylandi" ? "" : kpAv(p.masul)}</div>
                 <b>${escHtml(p.mavzu || "Mavzusiz")}</b>
                 <small>${KP_FORMAT[p.format]}${p.rubrika ? ` · ${escHtml(p.rubrika)}` : ""}</small>
@@ -35570,7 +35623,8 @@
       function kpDrop(e, b) {
         e.preventDefault();
         e.currentTarget.classList.remove("drop");
-        const p = kp.plan.postlar.find((x) => x.id === kpDragId);
+        const ro = kp.sahifa === "plan" ? kp.plan?.postlar : kp.doska?.postlar;
+        const p = (ro || []).find((x) => x.id === kpDragId);
         kpDragId = null;
         if (!p) return;
         const yol = (p.yol || []).map((y) => y.bosqich);
@@ -35623,7 +35677,100 @@
         m.querySelector("#kp-tq-ok").onclick = () => { m.remove(); fn(); };
       }
 
-      // ── E4: Yangi post ─────────────────────────────────────────────
+      // ── Yangi post — jadvalning o'zida ─────────────────────────────
+      // Egasi (2026-12-14): modal emas, Notion'dagidek — «+ Yangi» bosilsa
+      // jadvalda bo'sh qator ochiladi, har katakka shu yerning o'zida
+      // yoziladi. Enter — saqlash va keyingi qator, Esc — bekor. Mavzu
+      // yozilgan qatordan chiqib ketilsa ham saqlanadi. Telefonda jadval
+      // yo'q (ro'yxat) — u yerda avvalgi oyna qoladi.
+      function kpYangiQator() {
+        if (!kpDesk()) return kpYangiPost();
+        if (kp.korinish !== "jadval") {
+          kp.korinish = "jadval";
+          localStorage.setItem("kp_korinish", "jadval");
+          kpRenderPlan();
+        }
+        const tbl = document.getElementById("kp-tbl");
+        if (!tbl) return;
+        let tr = tbl.querySelector("tr.kp-draft");
+        if (!tr) {
+          const S = kpSozlama();
+          const cols = S.tartib.filter((k) => !S.yashir.includes(k));
+          const d = kp.plan.davr;
+          const R = (kp.plan.plan?.rubrikalar || []).map((r) => r.nom);
+          const inp = (fl, ph, extra = "") => `<td><input class="kp-ci" data-f="${fl}" placeholder="${ph}" ${extra}></td>`;
+          const cell = (k) => {
+            switch (k) {
+              case "nomer": return `<td class="num" style="color:var(--t3)">+</td>`;
+              case "sana": return `<td><input class="kp-ci" data-f="sana" type="date" min="${d.start}" max="${d.end}"></td>`;
+              case "bosqich": return `<td>${kpSt("goya", KP_BOSQICH.goya.nom)}</td>`;
+              case "mavzu": return inp("mavzu", "Mavzu yozing — Enter saqlaydi", 'maxlength="200"');
+              case "format": return `<td><select class="kp-ci" data-f="format">${Object.entries(KP_FORMAT).map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></td>`;
+              case "rubrika": return `<td><input class="kp-ci" data-f="rubrika" list="kp-rub-dl" placeholder="Rubrika"><datalist id="kp-rub-dl">${R.map((r) => `<option value="${escHtml(r)}">`).join("")}</datalist></td>`;
+              case "goya": return inp("goyaHavola", "https://…");
+              case "tavsif": return inp("tavsif", "Tavsif");
+            }
+            return "<td></td>";
+          };
+          tr = document.createElement("tr");
+          tr.className = "kp-draft";
+          tr.innerHTML = cols.map(cell).join("");
+          tbl.querySelector("tbody .kp-empty")?.closest("tr")?.remove();
+          tbl.querySelector("tr.yangi").before(tr);
+          let band = false;
+          const qiymat = () => {
+            const o = {};
+            tr.querySelectorAll("[data-f]").forEach((x) => {
+              const v = x.value.trim();
+              if (v) o[x.dataset.f] = v;
+            });
+            return o;
+          };
+          const yop = () => {
+            tr.remove();
+            if (!kp.plan.postlar.length) kpRenderJoyi();
+          };
+          const saqla = async (davom) => {
+            if (band) return;
+            const o = qiymat();
+            if (!o.mavzu) {
+              if (davom) return showToast("Avval mavzuni yozing");
+              return yop();
+            }
+            band = true;
+            tr.classList.add("saqlanmoqda");
+            try {
+              const r = await kpApi(`/api/kontent/plan/${encodeURIComponent(kp.slug)}/postlar`, {
+                method: "POST",
+                body: { davr: kp.davr, rejim: "qoshish", postlar: [{ format: "reels", ...o }] },
+              });
+              kp.plan.postlar.push(...(r.postlar || []));
+              if (o.rubrika && kp.plan.plan && !(kp.plan.plan.rubrikalar || []).some((x) => x.nom === o.rubrika)) {
+                kp.plan.plan.rubrikalar = [...(kp.plan.plan.rubrikalar || []), { nom: o.rubrika, izoh: "" }];
+              }
+              const faol = kp.plan.postlar.filter((p) => !p.bekor).length;
+              if (faol > kp.plan.reja.post) showToast(`Rejada ${kp.plan.reja.post} post, planda ${faol}. Joylanganda qaysi oy hisobiga yozilishi so'raladi.`);
+              kpRenderPlan();
+              if (davom) kpYangiQator();
+            } catch (e) {
+              band = false;
+              tr.classList.remove("saqlanmoqda");
+              showToast(e.data?.xatolar?.[0]?.matn || e.message);
+            }
+          };
+          tr.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") { e.preventDefault(); saqla(true); }
+            else if (e.key === "Escape") { e.preventDefault(); band = true; yop(); }
+          });
+          tr.addEventListener("focusout", () => setTimeout(() => {
+            if (tr.isConnected && !tr.contains(document.activeElement)) saqla(false);
+          }, 0));
+        }
+        tr.scrollIntoView({ block: "nearest" });
+        tr.querySelector('[data-f="mavzu"]')?.focus({ preventScroll: true });
+      }
+
+      // ── E4: Yangi post (telefonda) ─────────────────────────────────
       function kpYangiPost() {
         const d = kp.plan;
         const faol = d.postlar.filter((p) => !p.bekor).length;
@@ -35726,8 +35873,10 @@
           kpPostAlmashtir(post);
           if (kp.sahifa === "plan" && activeTab === "kontent") kpRenderPlan();
         }
-        if (kp.sahifa === "umumiy" && activeTab === "kontent") kpYuklaUmumiy();
-        if (activeTab === "today") kpBugunKarta();
+        if (kp.sahifa === "umumiy" && activeTab === "kontent") {
+          if (kp.umumiyTab === "doska") kpUmumiyDoska(true);
+          else kpYuklaUmumiy();
+        }
       }
       async function kpPostQayta() {
         if (!kpk.id) return;
