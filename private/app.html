@@ -26138,6 +26138,22 @@
         const p = projects.find((x) => x.id === slug);
         if (!p) return;
         const key = `${type}-${num}`;
+        // Kontent plan (2026-12-14, egasi): plani bor loyihada post katagi
+        // qo'lda belgilanmaydi — post Kontent plan'da «Joylandi» bo'lganda
+        // o'zi belgilanadi. Postdan kelgan katak bosilsa — postning o'zi
+        // ochiladi (qaytarish ham o'sha yerda). Stories — avvalgidek qo'lda.
+        if (type === "k" && !davr) {
+          const kpPost = (p.kontentKataklar || {})[num];
+          if (kpPost) return kpOchPost(kpPost);
+          if (p.kontentPlan && !(p.checks || {})[key]) {
+            return kpTasdiq(
+              "Post Kontent plan orqali qo'shiladi",
+              `«${escHtml(p.label)}» loyihasida kontent plan bor. Post katagi post «Joylandi» bo'lganda o'zi belgilanadi — kim syomka, montaj qilgani ham postdan olinadi.`,
+              "Kontent planni ochish",
+              () => kpOchPlan(slug),
+            );
+          }
+        }
         const info = davr ? {} : (p.checkDetails || {})[key] || {};
         const already = davr ? false : !!(p.checks || {})[key];
         // Rejadan ortiq katak — «Qo'shimcha post 11».
@@ -36366,8 +36382,8 @@
           const xq = new Map();
           kpi.xatolar.forEach((x) => xq.set(x.qator, [...(xq.get(x.qator) || []), x.matn]));
           ichi = `<div class="${kpi.xatolar.length ? "kp-qbanner" : "kp-otk"}" style="margin-bottom:10px">${kpi.xatolar.length ? `<svg ${SVG_ATTRS}>${KPI.warn}</svg><div><b>${xq.size} ta qatorda xato</b><br>Bular sanasiz yoki Reels deb yuklanadi — keyin jadvalda to'g'rilaysiz. Yoki faylni tuzatib qayta yuklang.</div>` : `<div><b>${P.length} ta post tayyor</b><small>Xato topilmadi</small></div>`}</div>
-            <div class="kp-card" style="max-height:300px;overflow:auto"><table class="kp-tbl"><thead><tr><th style="width:36px">№</th><th style="width:90px">Sana</th><th>Mavzu</th><th style="width:96px">Format</th><th style="width:110px">Rubrika</th></tr></thead><tbody>
-            ${P.map((p, i) => `<tr style="${xq.has(i) ? "background:var(--red-bg)" : ""}"><td class="num">${i + 1}</td><td>${escHtml(p.sana || "")}</td><td><div class="cl mv"><b>${escHtml(p.mavzu)}</b>${xq.has(i) ? `<span class="kp-warn">${escHtml(xq.get(i).join(", "))}</span>` : ""}</div></td><td>${escHtml(p.format || "")}</td><td>${escHtml(p.rubrika || "")}</td></tr>`).join("")}
+            <div class="kp-card" style="max-height:300px;overflow:auto"><table class="kp-tbl" style="table-layout:auto"><thead><tr><th>№</th><th>Sana</th><th>Mavzu</th><th>Format</th><th>Rubrika</th></tr></thead><tbody>
+            ${P.map((p, i) => `<tr style="${xq.has(i) ? "background:var(--red-bg)" : ""}"><td class="num">${i + 1}</td><td style="white-space:nowrap">${kpi.tayyor?.[i]?.sana ? kpSana(kpi.tayyor[i].sana) : escHtml(p.sana || "—")}</td><td><div class="cl mv"><b>${escHtml(p.mavzu)}</b>${xq.has(i) ? `<span class="kp-warn">${escHtml(xq.get(i).join(", "))}</span>` : ""}</div></td><td>${escHtml(KP_FORMAT[kpi.tayyor?.[i]?.format] || p.format || "")}</td><td>${escHtml(p.rubrika || "")}</td></tr>`).join("")}
             </tbody></table></div>
             <div class="kp-modal-f"><button class="kp-btn" onclick="kpi.qadam=3;kpImportChiz()">Orqaga</button><button class="kp-btn blue" id="kpi-ok" onclick="kpImportYukla()">${P.length} ta postni yuklash</button></div>`;
         }
@@ -36498,6 +36514,7 @@
         try {
           const d = await kpApi(`/api/kontent/plan/${encodeURIComponent(kp.slug)}/postlar`, { method: "POST", body: { davr: kpi.davr, postlar: kpImportPostlar(), sinov: true } });
           kpi.xatolar = d.xatolar || [];
+          kpi.tayyor = d.tayyor || [];
           kpi.qadam = 4;
         } catch (e) {
           showToast(e.message);

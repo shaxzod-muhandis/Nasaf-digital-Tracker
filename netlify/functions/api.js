@@ -3932,8 +3932,20 @@ app.get("/api/projects", auth, async (req, res) => {
           doneAt: c.done_at,
         };
       });
+      // Kontent plan (2026-12-14): plani bor davrda post katagi qo'lda
+      // belgilanmaydi (server ham 409 qaytaradi) — panel katakni qulflab,
+      // bosilganda postning o'zini ochadi.
+      const kpR = await db.query(
+        `select (select 1 from kontent_plans pl join kontent_posts p on p.plan_id = pl.id and not p.bekor
+                  where pl.project_id = $1 and pl.period_start = $2 limit 1) as bor,
+                coalesce((select json_object_agg(katak_seq, id) from kontent_posts
+                  where katak_cycle_id = $3 and katak_seq is not null), '{}'::json) as kataklar`,
+        [project.id, summary.cycle.period_start, summary.cycle.id],
+      );
       return {
         id: project.slug,
+        kontentPlan: !!kpR.rows[0]?.bor,
+        kontentKataklar: kpR.rows[0]?.kataklar || {},
         label: project.label,
         // Vazifalar doskasi va Ruxsatlar bir xil rangdan foydalanadi —
         // xodim bir ekranda o'rgangan rangni ikkinchisida ham taniydi.
