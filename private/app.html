@@ -35000,7 +35000,8 @@
       };
       const kp = {
         sahifa: "umumiy", // umumiy | plan
-        umumiyTab: "hammasi", // hammasi | menga
+        // Doska birinchi va standart (egasi, 2026-12-14).
+        umumiyTab: "doska", // doska | hammasi | menga
         umumiy: null,
         mening: null,
         filtr: null, // E1 ogohlantirish chip'i
@@ -35149,8 +35150,8 @@
           </div>
           <div class="kp-page" style="padding-bottom:0;padding-top:4px">
             <div class="kp-seg">
-              <button class="${kp.umumiyTab === "hammasi" ? "on" : ""}" onclick="kp.umumiyTab='hammasi';kpRenderUmumiy()">Hamma loyihalar</button>
               <button class="${kp.umumiyTab === "doska" ? "on" : ""}" onclick="kpUmumiyDoska()">Doska</button>
+              <button class="${kp.umumiyTab === "hammasi" ? "on" : ""}" onclick="kp.umumiyTab='hammasi';kpRenderUmumiy()">Hamma loyihalar</button>
               <button class="${kp.umumiyTab === "menga" ? "on" : ""}" onclick="kp.umumiyTab='menga';kpRenderUmumiy()">Menga${menga ? ` · ${menga}` : ""}</button>
             </div>
           </div>`;
