@@ -14617,6 +14617,16 @@
       .kp-opt small { display: block; font-size: 12px; color: var(--t3); }
       .kp-opt .rd { margin-left: auto; width: 18px; height: 18px; border-radius: 99px; border: 2px solid var(--bd4); flex: none; }
       .kp-opt.on .rd { border: 5px solid var(--brand); }
+      .kp-opt .cb { margin-left: auto; width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--bd4); flex: none; display: grid; place-items: center; }
+      .kp-opt.on .cb { background: var(--brand); border-color: var(--brand); }
+      .kp-opt.on .cb::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+      .kp-ms-h { font-size: 12.5px; font-weight: 650; color: var(--t2); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+      .kp-ms-h small { font-weight: 500; color: var(--t3); }
+      .kp-ms-h b { background: var(--brand); color: #fff; border-radius: 99px; font-size: 11px; padding: 0 6px; line-height: 17px; }
+      .kp-ms-l { max-height: 232px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+      .kp-kim-avs { position: relative; flex: none; display: flex; }
+      .kp-kim-avs > i { position: absolute; right: -6px; bottom: -4px; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--brand); color: #fff; font: 700 11px/20px inherit; font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--surf2); }
+      .kp-kim small.kp-kim-yana { display: block; color: var(--t2); }
       .kp-otk { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surf2); border: 1px solid var(--bd1); }
       .kp-otk .ar { color: var(--t3); }
       .kp-otk b { display: block; font-size: 13px; }
@@ -35375,7 +35385,7 @@
         return P.filter((p) => {
           if (q && !`${p.mavzu} ${p.tavsif || ""} ${p.rubrika || ""}`.toLowerCase().includes(q)) return false;
           if (kp.planFiltr === "muammoli") return !p.bekor && p.muammolar.some((m) => m.tur !== "bugun");
-          if (kp.planFiltr === "menga") return p.masul && p.masul.username === kp.plan.men && p.bosqich !== "joylandi";
+          if (kp.planFiltr === "menga") return kpMenmi(p, kp.plan.men) && p.bosqich !== "joylandi";
           return true;
         });
       }
@@ -35539,7 +35549,7 @@
       function kpToolbarHtml() {
         const P = kp.plan.postlar;
         const muam = P.filter((p) => !p.bekor && p.muammolar.some((m) => m.tur !== "bugun")).length;
-        const menga = P.filter((p) => p.masul && p.masul.username === kp.plan.men && p.bosqich !== "joylandi").length;
+        const menga = P.filter((p) => kpMenmi(p, kp.plan.men) && p.bosqich !== "joylandi").length;
         const v = (k, l) => `<button class="${kp.korinish === k ? "on" : ""}" onclick="kpKorinish('${k}')">${l}</button>`;
         const f = (k, l, n) => `<button class="kp-pill ${kp.planFiltr === k ? "on" : ""}" onclick="kp.planFiltr='${k}';kpQaytaChiz()">${l} <b>${n}</b></button>`;
         return `<div class="kp-tool">
@@ -35984,7 +35994,7 @@
             <div class="kp-dcol-h"><span class="ic"><svg ${SVG_ATTRS}>${KP_BOSQICH[b].ico}</svg></span><div>${KP_BOSQICH[b].nom}${b === "montaj" ? "<small>va dizayn</small>" : ""}</div><span class="n">${L.length}</span></div>
             ${L.map((p) => {
               const m = p.muammolar[0];
-              const sur = umumiy ? p.tahrir || p.mengami : kp.plan.huquq.tahrir || p.masul?.username === kp.plan.men;
+              const sur = umumiy ? p.tahrir || p.mengami : kp.plan.huquq.tahrir || kpMenmi(p, kp.plan.men);
               return `<div class="kp-dk ${kpKech(p) ? "kech" : ""}" draggable="${!!sur}" ondragstart="kpDragStart(event,'${p.id}')" ondragend="this.classList.remove('drag')" onclick="kpOchPost('${p.id}')">
                 ${umumiy ? `<div class="kp-dk-lo">${kpPmark(p.loyiha, "sm")}<span>${escHtml(p.loyiha.label)}</span></div>` : ""}
                 <div class="kp-dk-top">${p.nomer} · ${kpSana(p.sana)}${b === "joylandi" ? "" : kpAv(p.masul)}</div>
@@ -36257,6 +36267,7 @@
       const kpk = { id: null, d: null, toliq: localStorage.getItem("kp_toliq") === "1", ssenTimer: null };
       async function kpOchPost(id) {
         kpk.id = id;
+        kpXodimlarYukla();
         let ov = document.getElementById("kp-pk-ov");
         if (!ov) {
           ov = document.createElement("div");
@@ -36338,8 +36349,10 @@
         const muammo = p.bekor ? [] : p.muammolar.filter((m) => m.tur !== "qaytarildi");
         const hozir = p.yol.find((y) => y.holat === "hozir");
         const men = p.masul && p.masul.username === kp.plan?.men;
-        const kim = p.bekor || p.bosqich === "joylandi" ? "" : `<div class="kp-kim">${kpAv(p.masul, "lg")}<div style="min-width:0">
-            <b>${p.masul ? escHtml(p.masul.toliqIsm) + (h.ozi ? " (siz)" : "") : "Mas'ul yo'q"}${hozir ? ` · ${escHtml(KP_BOSQICH[p.bosqich].rol.toLowerCase())}` : ""}${hozir?.zamena ? ` <span class="kp-tag" style="height:18px;font-size:10.5px">zamena</span>` : ""}</b>
+        const qosh = hozir?.qoshimcha || [];
+        const kim = p.bekor || p.bosqich === "joylandi" ? "" : `<div class="kp-kim">${qosh.length ? `<span class="kp-kim-avs">${kpAv(p.masul, "lg")}<i title="${escHtml(qosh.map((o) => o.toliqIsm || o.ism).join(", "))}">+${qosh.length}</i></span>` : kpAv(p.masul, "lg")}<div style="min-width:0">
+            <b>${p.masul ? escHtml(p.masul.toliqIsm) + (p.masul.username === kp.plan?.men ? " (siz)" : "") : "Mas'ul yo'q"}${hozir ? ` · ${escHtml(KP_BOSQICH[p.bosqich].rol.toLowerCase())}` : ""}${hozir?.zamena ? ` <span class="kp-tag" style="height:18px;font-size:10.5px">zamena</span>` : ""}</b>
+            ${qosh.length ? `<small class="kp-kim-yana">Yana: ${qosh.map((o) => escHtml(o.ism) + (o.username === kp.plan?.men ? " (siz)" : "")).join(", ")}</small>` : ""}
             <small>${p.bosqich === "syomka" && (p.syomkaVaqt || p.syomkaJoy) ? `Syomka: ${escHtml([p.syomkaVaqt, p.syomkaJoy].filter(Boolean).join(" · "))}` : p.muddat ? `Muddat: ${kpSana(p.muddat)}` : ""}</small></div>
             ${t ? `<button class="kp-btn alm" style="height:32px" onclick="kpMasulOyna('${p.bosqich}')">${kpI(KPI.swap)}Almashtirish</button>` : ""}</div>`;
         const holat = `<div class="kp-card kp-pk-holat ${kech ? "kech" : ""}">
@@ -36578,8 +36591,10 @@
       // Oyna Kalendardagi «Yangi reja» oynasi bilan bir xil ko'rinishda
       // (egasi, 2026-12-14): o'sha sinflar (.kal-form, .kal-chip…),
       // vaqt — 24 soatlik ro'yxat.
-      function kpSyomkaOyna(kunTanlandi) {
+      async function kpSyomkaOyna(kunTanlandi) {
+        await kpXodimlarYukla();
         const D = kpk.d;
+        if (!D) return;
         const p = D.post;
         const S = D.syomka;
         const oqi = kpSyomkaMatnOqi(p.syomkaVaqt, (D.davr.start || kpBugunISO()).slice(0, 4));
@@ -36587,8 +36602,12 @@
         const boshi = S?.boshi || oqi.boshi || "10:00";
         const oxiri = S?.oxiri || kpVaqtQosh(boshi, 120);
         const yq = p.yol.find((y) => y.bosqich === "syomka");
-        const tanlangan = new Set(S ? S.ishtirokchilar.map((o) => o.username) : yq?.masul ? [yq.masul.username] : []);
-        const odamlar = [...D.jamoa];
+        // Syomka hali yo'q bo'lsa — bosqichga biriktirilganlar (asosiy +
+        // qo'shimcha) oldindan belgilanadi.
+        const tanlangan = new Set(S ? S.ishtirokchilar.map((o) => o.username) : [yq?.masul?.username, ...(yq?.qoshimcha || []).map((o) => o.username)].filter(Boolean));
+        // Jamoa birinchi, keyin boshqa xodimlar — syomkaga loyihada
+        // bo'lmagan odam ham boradi.
+        const odamlar = kpOdamlarRoyxati();
         (S?.ishtirokchilar || []).forEach((o) => !odamlar.some((x) => x.username === o.username) && odamlar.push(o));
         const HAFTA = ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
         const sarlF = (sn) => {
@@ -36976,26 +36995,46 @@
       // xodimni qo'lda belgilash mumkin bo'lsin. Jamoa rolidagidan boshqa
       // odam tanlansa — sabab majburiy (Tabeldagi bilan bir xil kalitlar),
       // u post joylanganda katakdagi zamena sababiga yoziladi.
-      function kpMasulOyna(bosqich) {
+      // Bosqichni bir kishi boshqaradi (asosiy mas'ul — topshiradi, muddat
+      // unga), lekin ishga yana odamlar qo'shilishi mumkin: masalan
+      // syomkaga ikki-uch kishi boradi, ular loyiha jamoasida bo'lmasligi
+      // ham mumkin (egasi, 2026-12-14).
+      async function kpMasulOyna(bosqich) {
         const D = kpk.d;
         const p = D.post;
         const y = p.yol.find((x) => x.bosqich === bosqich);
         const ROLK = { syomka: "mobilograf", montaj: "montajchi", dizayn: "dizayner" };
         const asl = D.jamoa.find((a) => a.rol === (ROLK[bosqich] || "smm"));
-        const st = { u: y?.masul?.username || null, sabab: null, izoh: "" };
+        await kpXodimlarYukla();
+        if (!kpk.d || kpk.d.post.id !== p.id) return;
+        const eskiQ = (y?.qoshimcha || []).map((o) => o.username);
+        const st = { u: y?.masul?.username || null, sabab: null, izoh: "", q: new Set(eskiQ) };
+        const odamlar = kpOdamlarRoyxati();
+        (y?.qoshimcha || []).forEach((o) => !odamlar.some((a) => a.username === o.username) && odamlar.push(o));
+        // Qo'shimcha ro'yxatda allaqachon tanlanganlar tepada (ochilgandagi
+        // tartib; bosganda joyi sakramaydi).
+        const qTartib = [...odamlar].sort((a, b) => eskiQ.includes(b.username) - eskiQ.includes(a.username));
+        const qator = (a, on, tur) => `<button class="kp-opt ${on ? "on" : ""}" data-${tur}="${escHtml(a.username)}">${kpAv(a)}<div><b>${escHtml(a.toliqIsm || a.ism)}</b><small>${escHtml(a.lavozim || "")}${asl && a.username === asl.username ? " · jamoadagi" : a.jamoada ? " · jamoada" : ""}</small></div><span class="${tur === "q" ? "cb" : "rd"}"></span></button>`;
         const chiz = () => {
           const zamena = st.u && (!asl || st.u !== asl.username);
+          st.q.delete(st.u);
           return `<div style="font-size:12.5px;color:var(--t3);margin-bottom:10px">${KP_BOSQICH[bosqich].nom} · Post ${p.nomer}. Jamoada: ${asl ? escHtml(asl.ism) + " (" + KP_BOSQICH[bosqich].rol.toLowerCase() + ")" : `<span style="color:var(--red)">${KP_BOSQICH[bosqich].rol.toLowerCase()} yo'q</span>`}</div>
-            <div id="kp-ms-l">${kpOdamlarRoyxati().map((a) => `<button class="kp-opt ${st.u === a.username ? "on" : ""}" data-u="${escHtml(a.username)}">${kpAv(a)}<div><b>${escHtml(a.toliqIsm)}</b><small>${escHtml(a.lavozim || "")}${asl && a.username === asl.username ? " · jamoadagi" : ""}</small></div><span class="rd"></span></button>`).join("")}</div>
+            <div class="kp-ms-h">Asosiy mas'ul <small>bosqichni topshiradi</small></div>
+            <div id="kp-ms-l" class="kp-ms-l">${odamlar.map((a) => qator(a, st.u === a.username, "u")).join("")}</div>
             ${zamena ? `<label class="l">Sabab (majburiy)</label><div class="kp-chips" id="kp-ms-s">${Object.entries(KP_SABAB).map(([k, l]) => `<button data-v="${k}" class="${st.sabab === k ? "on" : ""}">${l}</button>`).join("")}</div>
               ${st.sabab === "other" ? `<input type="text" id="kp-ms-i" style="margin-top:8px" placeholder="Sababini yozing" value="${escHtml(st.izoh)}">` : ""}` : ""}
+            <div class="kp-ms-h" style="margin-top:14px">Yana kim qatnashadi ${st.q.size ? `<b>${st.q.size}</b>` : ""} <small>ixtiyoriy · istalgan xodim</small></div>
+            <div id="kp-ms-q" class="kp-ms-l">${qTartib.filter((a) => a.username !== st.u).map((a) => qator(a, st.q.has(a.username), "q")).join("")}</div>
             <div class="kp-modal-f">${y?.masul && asl && st.u !== asl.username ? `<button class="kp-btn" id="kp-ms-asl">Jamoadagiga qaytarish</button>` : `<button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button>`}<button class="kp-btn blue" id="kp-ms-ok">Saqlash</button></div>`;
         };
         const m = kpModal(`${escHtml(KP_BOSQICH[bosqich].nom)}ni kim qiladi?`, `<div id="kp-ms-b"></div>`);
         const box = m.querySelector("#kp-ms-b");
         const ula = () => {
+          const sk = [...box.querySelectorAll(".kp-ms-l")].map((l) => l.scrollTop);
           box.innerHTML = chiz();
+          box.querySelectorAll(".kp-ms-l").forEach((l, i) => (l.scrollTop = sk[i] || 0));
           box.querySelectorAll("#kp-ms-l .kp-opt").forEach((b) => (b.onclick = () => { st.u = b.dataset.u; ula(); }));
+          box.querySelectorAll("#kp-ms-q .kp-opt").forEach((b) => (b.onclick = () => { st.q.has(b.dataset.q) ? st.q.delete(b.dataset.q) : st.q.add(b.dataset.q); ula(); }));
           box.querySelectorAll("#kp-ms-s button").forEach((b) => (b.onclick = () => { st.sabab = b.dataset.v; ula(); }));
           const iz = box.querySelector("#kp-ms-i");
           if (iz) { iz.oninput = () => (st.izoh = iz.value); iz.focus(); }
@@ -37005,32 +37044,55 @@
         };
         const saqla = async (username) => {
           const zamena = username && (!asl || username !== asl.username);
-          if (zamena && !st.sabab) return showToast("Sababini tanlang");
-          if (zamena && st.sabab === "other" && !st.izoh.trim()) return showToast("Sababini yozing");
+          // Faqat qo'shimchalar o'zgarsa — asosiy mas'ul (va sabab) so'ralmaydi.
+          const asosiyOzgardi = (username || asl?.username || null) !== (y?.masul?.username || null);
+          if (asosiyOzgardi && zamena && !st.sabab) return showToast("Sababini tanlang");
+          if (asosiyOzgardi && zamena && st.sabab === "other" && !st.izoh.trim()) return showToast("Sababini yozing");
           try {
-            const d = await kpApi(`/api/kontent/postlar/${p.id}/masul`, { method: "POST", body: { bosqich, username: zamena ? username : null, sabab: zamena ? st.sabab : null, izoh: zamena ? st.izoh.trim() : null } });
+            let d = null;
+            if (asosiyOzgardi) d = await kpApi(`/api/kontent/postlar/${p.id}/masul`, { method: "POST", body: { bosqich, username: zamena ? username : null, sabab: zamena ? st.sabab : null, izoh: zamena ? st.izoh.trim() : null } });
+            const yangiQ = [...st.q].filter((u) => u !== username);
+            if (yangiQ.sort().join() !== [...eskiQ].sort().join()) d = await kpApi(`/api/kontent/postlar/${p.id}/qoshimcha`, { method: "POST", body: { bosqich, usernames: yangiQ } });
             m.remove();
-            kpPostKeldi(d.post);
+            if (d) kpPostKeldi(d.post);
             await kpPostQayta();
-            showToast("Mas'ul saqlandi");
+            showToast("Saqlandi");
           } catch (e) { showToast(e.message); }
         };
         ula();
       }
-      // Tanlov ro'yxati: avval loyiha jamoasi, keyin boshqa faol xodimlar
-      // (zamena ko'pincha boshqa loyihadagi odam bo'ladi).
+      // Avval `staffList` ishlatilardi — u «staff» jadvali, unda username
+      // yo'q, shuning uchun jamoadan tashqari xodimlar chiqmasdi. Endi
+      // Kalendar bilan bir manba: /api/users/directory (bir marta yuklanadi).
+      let kpXodimlarK = null;
+      async function kpXodimlarYukla() {
+        if (kpXodimlarK) return kpXodimlarK;
+        try {
+          kpXodimlarK = (await (await apiFetch("/api/users/directory")).json()).users || [];
+        } catch (e) {
+          return [];
+        }
+        return kpXodimlarK;
+      }
       function kpOdamlarRoyxati() {
-        const J = kpk.d.jamoa.map((a) => ({ ...a, lavozim: { smm: "SMM", mobilograf: "Mobilograf", montajchi: "Montajchi", dizayner: "Dizayner" }[a.rol] || a.rol }));
+        const J = kpk.d.jamoa.map((a) => ({ ...a, jamoada: true, lavozim: { smm: "SMM", mobilograf: "Mobilograf", montajchi: "Montajchi", dizayner: "Dizayner" }[a.rol] || a.rol }));
         const bor = new Set(J.map((a) => a.username));
-        const boshqa = (staffList.length ? staffList : allUsers || [])
+        const boshqa = (kpXodimlarK || allUsers || [])
           .filter((u) => u && u.username && !bor.has(u.username) && u.username !== "nasafdigital_manager" && u.isActive !== false && u.is_active !== false)
           .map((u) => {
             const f = u.firstName || u.first_name || "";
             const l = u.lastName || u.last_name || "";
             const toliq = `${f} ${l}`.trim() || u.username;
-            return { username: u.username, toliqIsm: toliq, ism: f ? `${f}${l ? " " + l[0] + "." : ""}` : u.username, avatar: u.avatarUrl || u.avatar_url || null, lavozim: POSITION_LABELS?.[u.position] || "" };
+            return { id: u.id, username: u.username, toliqIsm: toliq, ism: f ? `${f}${l ? " " + l[0] + "." : ""}` : u.username, avatar: u.avatarUrl || u.avatar_url || null, lavozim: u.job_title || POSITION_LABELS?.[u.position] || "" };
           });
-        return [...J, ...boshqa];
+        bor.clear();
+        return [...J, ...boshqa].filter((a) => !bor.has(a.username) && bor.add(a.username));
+      }
+      // Hozirgi bosqichda men bormanmi — asosiy mas'ul yoki qo'shimcha odam.
+      function kpMenmi(p, men) {
+        if (!men) return false;
+        if (p.masul && p.masul.username === men) return true;
+        return !!(p.yol || []).find((y) => y.bosqich === p.bosqich)?.qoshimcha?.some((o) => o.username === men);
       }
       // Stepper'dagi bosqichni bosish: mas'ul va muddat (SMM/admin).
       function kpBosqichOyna(bosqich) {

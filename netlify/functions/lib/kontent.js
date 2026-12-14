@@ -144,6 +144,22 @@ function bosqichMasuli(post, bosqich, jamoa) {
   return rolOdami ? { userId: rolOdami.id, zamena: false, sabab: null, izoh: null } : null;
 }
 
+// Bosqichga qo'shimcha biriktirilgan odamlar (masalan syomkaga bir
+// nechta odam boradi — egasi, 2026-12-14). Asosiy mas'ul bitta qoladi
+// (bosqichni topshiradi, muddat unga), qo'shimchalar ham postni ko'radi,
+// shu bosqichda ish qila oladi va «Menga»da ko'radi.
+function bosqichQoshimcha(post, bosqich) {
+  const q = (post.masullar || {})[bosqich];
+  return q && Array.isArray(q.qoshimcha) ? q.qoshimcha.map(String) : [];
+}
+// Asosiy mas'ul + qo'shimchalar (id'lar, takrorsiz).
+function bosqichOdamlari(post, bosqich, jamoa) {
+  const m = bosqichMasuli(post, bosqich, jamoa);
+  const ids = m ? [String(m.userId)] : [];
+  bosqichQoshimcha(post, bosqich).forEach((i) => !ids.includes(i) && ids.push(i));
+  return ids;
+}
+
 // Post ostidagi "muammo" — faqat shu bo'lsa yoziladi (dizayn: "Mavzu
 // ostida faqat muammo: kechikdi, mijoz javob bermadi, qaytarildi, bugun").
 function postMuammolari(post, jamoa, bugun) {
@@ -190,6 +206,8 @@ module.exports = {
   bosqichniMoslash,
   bosqichMuddati,
   bosqichMasuli,
+  bosqichQoshimcha,
+  bosqichOdamlari,
   postMuammolari,
   isoSana,
 };

@@ -7524,6 +7524,7 @@ function kpPostShakl(p, jamoa, odamlar, bugun, toliq) {
       nom: KP.BOSQICH_NOMI[b],
       rol: KP.BOSQICH_ROLI[b],
       masul: u ? kpOdam(u) : null,
+      qoshimcha: KP.bosqichQoshimcha(p, b).filter((id) => !m || String(m.userId) !== id).map((id) => odamlar[id]).filter(Boolean).map(kpOdam),
       zamena: m ? m.zamena : false,
       muddat: KP.bosqichMuddati(p, b),
       muddatQolda: !!(p.muddatlar || {})[b],
@@ -7577,7 +7578,10 @@ function kpPostShakl(p, jamoa, odamlar, bugun, toliq) {
 // Bir nechta post uchun kerakli odamlar (jamoa + qo'lda tanlanganlar).
 async function kpOdamlar(postlar, jamoa) {
   const ids = jamoa.azolar.map((a) => a.id);
-  postlar.forEach((p) => Object.values(p.masullar || {}).forEach((m) => m && m.userId && ids.push(m.userId)));
+  postlar.forEach((p) => Object.values(p.masullar || {}).forEach((m) => {
+    if (m && m.userId) ids.push(m.userId);
+    if (m && Array.isArray(m.qoshimcha)) ids.push(...m.qoshimcha);
+  }));
   const m = await kpFoydalanuvchilar(ids);
   jamoa.azolar.forEach((a) => (m[String(a.id)] = m[String(a.id)] || a));
   return m;
@@ -7818,6 +7822,12 @@ async function kpPostVaHuquq(req, res) {
   const project = (await db.query(`select * from projects where id = $1`, [post.project_id])).rows[0];
   const jamoa = await kpJamoa(project.id);
   const huquq = await kpHuquq(req, project, jamoa);
+  // Loyiha jamoasida bo'lmasa ham, shu postning biror bosqichiga
+  // biriktirilgan xodim (mas'ul yoki qo'shimcha) postni ko'radi.
+  if (!huquq.korish) {
+    const men = String(req.user.id);
+    huquq.korish = KP.yol(post.format).some((b) => KP.bosqichOdamlari(post, b, jamoa.rollar).includes(men));
+  }
   if (!huquq.korish) {
     res.status(403).json({ error: `"${project.label}" uchun ruxsat yo'q` });
     return null;
@@ -7935,7 +7945,7 @@ app.get("/api/kontent/doska", auth, async (req, res) => {
           ...sh,
           loyiha: { slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null },
           tahrir: huquq.tahrir,
-          mengami: !!m && String(m.userId) === String(req.user.id),
+          mengami: KP.bosqichOdamlari(p, p.bosqich, jamoa.rollar).includes(String(req.user.id)),
         });
       });
     }
@@ -8184,8 +8194,8 @@ app.get("/api/kontent/postlar/:id", auth, async (req, res) => {
       huquq: {
         tahrir: huquq.tahrir,
         admin: huquq.admin,
-        topshirish: huquq.tahrir || (!!hozirgi && String(hozirgi.userId) === String(req.user.id)),
-        ozi: !!hozirgi && String(hozirgi.userId) === String(req.user.id),
+        topshirish: huquq.tahrir || (KP.bosqichOdamlari(post, post.bosqich, jamoa.rollar).includes(String(req.user.id))),
+        ozi: KP.bosqichOdamlari(post, post.bosqich, jamoa.rollar).includes(String(req.user.id)),
       },
     });
   } catch (e) {
@@ -8249,7 +8259,7 @@ app.put("/api/kontent/postlar/:id/syomka", auth, async (req, res) => {
     if (!x) return;
     const { post, project, jamoa, huquq } = x;
     const hozirgi = KP.bosqichMasuli(post, post.bosqich, jamoa.rollar);
-    const ozi = !!hozirgi && String(hozirgi.userId) === String(req.user.id);
+    const ozi = KP.bosqichOdamlari(post, post.bosqich, jamoa.rollar).includes(String(req.user.id));
     if (!huquq.tahrir && !ozi) return res.status(403).json({ error: "Syomkani loyiha SMM'i yoki hozirgi bosqich mas'uli belgilaydi" });
     if (post.format !== "reels") return res.status(400).json({ error: "Syomka faqat Reels uchun" });
     const b = req.body || {};
@@ -8301,10 +8311,13 @@ app.put("/api/kontent/postlar/:id/syomka", auth, async (req, res) => {
     }
     const vals = v.participants.map((_, i) => `($1, $${i + 2}, 'going')`).join(",");
     await db.query(`insert into event_participants (event_id, user_id, status) values ${vals} on conflict do nothing`, [ev.id, ...v.participants]);
-    const r = await db.query(
+    let r = await db.query(
       `update kontent_posts set syomka_event_id = $2, syomka_vaqt = $3, syomka_joy = $4, updated_at = now() where id = $1 returning *`,
       [post.id, ev.id, kpSyomkaMatn(v.start_at, v.end_at), v.place],
     );
+    // Syomkaga boradiganlar = syomka bosqichi odamlari: asosiy mas'uldan
+    // boshqalari qo'shimcha bo'lib yoziladi (postni ko'radi, «Menga»da).
+    if (huquq.tahrir) r = { rows: [await kpQoshimchaYoz(r.rows[0], "syomka", v.participants.map(String), jamoa)] };
     // Reja saqlandi — eslatma navbati va xabarlar yiqilsa ham javob qaytadi.
     const yangilar = v.participants.filter((u) => !eski.has(String(u)) && String(u) !== String(req.user.id));
     const joyLine = v.place ? `\n📍 ${v.place}` : "";
@@ -8326,7 +8339,7 @@ app.delete("/api/kontent/postlar/:id/syomka", auth, async (req, res) => {
     if (!x) return;
     const { post, jamoa, huquq } = x;
     const hozirgi = KP.bosqichMasuli(post, post.bosqich, jamoa.rollar);
-    const ozi = !!hozirgi && String(hozirgi.userId) === String(req.user.id);
+    const ozi = KP.bosqichOdamlari(post, post.bosqich, jamoa.rollar).includes(String(req.user.id));
     if (!huquq.tahrir && !ozi) return res.status(403).json({ error: "Ruxsat yo'q" });
     if (post.syomka_event_id) {
       const id = post.syomka_event_id;
@@ -8358,7 +8371,7 @@ app.patch("/api/kontent/postlar/:id", auth, async (req, res) => {
     if (!x) return;
     const { post, jamoa, huquq } = x;
     const hozirgi = KP.bosqichMasuli(post, post.bosqich, jamoa.rollar);
-    const ozi = !!hozirgi && String(hozirgi.userId) === String(req.user.id);
+    const ozi = KP.bosqichOdamlari(post, post.bosqich, jamoa.rollar).includes(String(req.user.id));
     const b = req.body || {};
     // Jadval ustunlari (meta) — faqat SMM/admin. Mazmun (g'oya, ssenariy,
     // fayl, syomka joyi) — hozirgi bosqich mas'uli ham yozadi.
@@ -8444,7 +8457,7 @@ app.post("/api/kontent/postlar/:id/tuzatish", auth, async (req, res) => {
     if (!x) return;
     const { post, project, jamoa, huquq } = x;
     const hozirgi = KP.bosqichMasuli(post, post.bosqich, jamoa.rollar);
-    const ozi = !!hozirgi && String(hozirgi.userId) === String(req.user.id);
+    const ozi = KP.bosqichOdamlari(post, post.bosqich, jamoa.rollar).includes(String(req.user.id));
     if (!huquq.tahrir && !ozi) return res.status(403).json({ error: "Qaytarishni bosqich mas'uli yoki SMM qiladi" });
     const yol = KP.yol(post.format);
     const bosqichga = req.body.bosqichga || KP.oldingiBosqich(post.format, post.bosqich);
@@ -8496,9 +8509,13 @@ app.post("/api/kontent/postlar/:id/masul", auth, async (req, res) => {
       if (zamena && !sabab) return res.status(422).json({ error: "Sababini tanlang" });
       const izoh = String(req.body.izoh || "").trim().slice(0, 200) || null;
       if (sabab === "other" && !izoh) return res.status(422).json({ error: "«Boshqa» uchun izoh yozing" });
-      masullar[bosqich] = { userId: u.id, sabab: zamena ? sabab : null, izoh: zamena ? izoh : null };
+      const qosh = KP.bosqichQoshimcha(post, bosqich).filter((i) => i !== String(u.id));
+      masullar[bosqich] = { userId: u.id, sabab: zamena ? sabab : null, izoh: zamena ? izoh : null, ...(qosh.length ? { qoshimcha: qosh } : {}) };
     } else {
-      delete masullar[bosqich]; // jamoadagi rol odamiga qaytadi
+      // Jamoadagi rol odamiga qaytadi; qo'shimchalar qoladi.
+      const qosh = KP.bosqichQoshimcha(post, bosqich);
+      if (qosh.length) masullar[bosqich] = { qoshimcha: qosh };
+      else delete masullar[bosqich];
     }
     const r = await db.query(`update kontent_posts set masullar = $2::jsonb, updated_at = now() where id = $1 returning *`, [post.id, JSON.stringify(masullar)]);
     const yangi = r.rows[0];
@@ -8514,6 +8531,50 @@ app.post("/api/kontent/postlar/:id/masul", auth, async (req, res) => {
     serverError(res, e, "POST /api/kontent/postlar/:id/masul");
   }
 });
+
+// ── POST /api/kontent/postlar/:id/qoshimcha — bosqichga qo'shimcha odamlar ─
+// body: { bosqich, usernames: [...] } — ro'yxat to'liq almashtiriladi.
+// Har qanday faol xodim bo'lishi mumkin (loyiha jamoasida bo'lmasa ham).
+app.post("/api/kontent/postlar/:id/qoshimcha", auth, async (req, res) => {
+  try {
+    const x = await kpPostVaHuquq(req, res);
+    if (!x) return;
+    const { post, project, jamoa, huquq } = x;
+    if (!huquq.tahrir) return res.status(403).json({ error: "Odamlarni loyiha SMM'i yoki admin biriktiradi" });
+    const bosqich = req.body.bosqich;
+    if (!KP.yol(post.format).includes(bosqich) || bosqich === "joylandi") return res.status(400).json({ error: "Noto'g'ri bosqich" });
+    const names = (Array.isArray(req.body.usernames) ? req.body.usernames : []).map((u) => String(u).toLowerCase()).slice(0, 15);
+    const ids = names.length
+      ? (await db.query(`select id from users where username = any($1::text[]) and is_active and access_status = 'active'`, [names])).rows.map((r) => String(r.id))
+      : [];
+    const yangi = await kpQoshimchaYoz(post, bosqich, ids, jamoa);
+    const eski = new Set(KP.bosqichQoshimcha(post, bosqich));
+    const qoshildi = KP.bosqichQoshimcha(yangi, bosqich).filter((i) => !eski.has(i) && i !== String(req.user.id));
+    const odam = await kpFoydalanuvchilar(KP.bosqichQoshimcha(yangi, bosqich));
+    await kpTarix(post.id, req.user.id, "masul", {
+      bosqichga: bosqich,
+      matn: ["qo'shimcha:", ...KP.bosqichQoshimcha(yangi, bosqich).map((i) => (odam[i] ? kpIsm(odam[i]) : "?"))].join(" ") || null,
+    });
+    if (post.bosqich === bosqich) {
+      for (const uid of qoshildi) await kpXabar(yangi, project, uid, `${KP.BOSQICH_NOMI[bosqich]} — siz ham biriktirildingiz`, []);
+    }
+    res.json({ ok: true, post: await kpPostJavob(yangi, jamoa) });
+  } catch (e) {
+    serverError(res, e, "POST /api/kontent/postlar/:id/qoshimcha");
+  }
+});
+// Qo'shimchalar ro'yxatini yozadi (asosiy mas'ul ro'yxatga kirmaydi).
+async function kpQoshimchaYoz(post, bosqich, ids, jamoa) {
+  const asosiy = KP.bosqichMasuli(post, bosqich, jamoa.rollar);
+  const toza = [...new Set(ids.map(String))].filter((i) => !asosiy || String(asosiy.userId) !== i);
+  const masullar = { ...(post.masullar || {}) };
+  const q = { ...(masullar[bosqich] || {}) };
+  if (toza.length) q.qoshimcha = toza;
+  else delete q.qoshimcha;
+  if (Object.keys(q).length) masullar[bosqich] = q;
+  else delete masullar[bosqich];
+  return (await db.query(`update kontent_posts set masullar = $2::jsonb, updated_at = now() where id = $1 returning *`, [post.id, JSON.stringify(masullar)])).rows[0];
+}
 
 // ── POST /api/kontent/postlar/:id/bekor — bekor qilish / tiklash ──────
 app.post("/api/kontent/postlar/:id/bekor", auth, async (req, res) => {
@@ -8700,8 +8761,12 @@ app.get("/api/kontent/mening", auth, async (req, res) => {
   try {
     const pr = await db.query(
       `select p.*, x.role as mening_rolim from projects p
-         join permissions x on x.project_id = p.id and x.user_id = $1
+         left join permissions x on x.project_id = p.id and x.user_id = $1
         where p.is_active and p.archived_at is null and p.has_plan and not coalesce(p.task_only, false)
+          and (x.user_id is not null
+               -- jamoada emas, lekin postga biriktirilgan (masalan syomkaga qo'shilgan)
+               or exists (select 1 from kontent_posts kp where kp.project_id = p.id and not kp.bekor
+                           and kp.bosqich <> 'joylandi' and kp.masullar::text like '%' || $1::text || '%'))
         order by p.label`,
       [req.user.id],
     );
@@ -8725,11 +8790,11 @@ app.get("/api/kontent/mening", auth, async (req, res) => {
       r.rows.forEach((p) => {
         const m = KP.bosqichMasuli(p, p.bosqich, jamoa.rollar);
         const shakl = () => kpPostShakl(p, jamoa, odamlar, bugun, false);
-        if (m && String(m.userId) === String(req.user.id)) sizda.push(shakl());
+        const men = String(req.user.id);
+        if (KP.bosqichOdamlari(p, p.bosqich, jamoa.rollar).includes(men)) sizda.push(shakl());
         else {
           const k = KP.keyingiBosqich(p.format, p.bosqich);
-          const km = k ? KP.bosqichMasuli(p, k, jamoa.rollar) : null;
-          if (km && String(km.userId) === String(req.user.id) && k !== "joylandi") kelayapti.push(shakl());
+          if (k && k !== "joylandi" && KP.bosqichOdamlari(p, k, jamoa.rollar).includes(men)) kelayapti.push(shakl());
           else if (project.mening_rolim === "smm" && !m) sizda.push(shakl()); // mas'ulsiz — SMM navbatida
         }
       });
