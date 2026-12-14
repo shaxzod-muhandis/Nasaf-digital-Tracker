@@ -14620,10 +14620,25 @@
       .kp-opt .cb { margin-left: auto; width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--bd4); flex: none; display: grid; place-items: center; }
       .kp-opt.on .cb { background: var(--brand); border-color: var(--brand); }
       .kp-opt.on .cb::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
-      .kp-ms-h { font-size: 12.5px; font-weight: 650; color: var(--t2); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+      .kp-ms-sub { font-size: 12.5px; color: var(--t3); margin: -4px 0 14px; }
+      .kp-ms-h { font-size: 12px; font-weight: 600; color: var(--t2); margin: 14px 0 7px; display: flex; align-items: center; gap: 6px; }
+      .kp-ms-h:first-of-type { margin-top: 0; }
       .kp-ms-h small { font-weight: 500; color: var(--t3); }
-      .kp-ms-h b { background: var(--brand); color: #fff; border-radius: 99px; font-size: 11px; padding: 0 6px; line-height: 17px; }
-      .kp-ms-l { max-height: 232px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+      .kp-ms-h b { background: var(--brand); color: #fff; border-radius: 99px; font-size: 10.5px; padding: 0 6px; line-height: 17px; }
+      .kp-ms-h b:empty { display: none; }
+      .kp-ms-l { max-height: 216px; overflow-y: auto; border: 1px solid var(--bd1); border-radius: 12px; padding: 4px; }
+      .kp-ms-r { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 9px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+      .kp-ms-r:hover { background: var(--surf2); }
+      .kp-ms-r.on { background: var(--chip); }
+      .kp-ms-r .kp-av { width: 30px; height: 30px; font-size: 11px; }
+      .kp-ms-r .t { min-width: 0; flex: 1; }
+      .kp-ms-r .t b { display: block; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .kp-ms-r .t small { display: block; font-size: 11.5px; color: var(--t3); }
+      .kp-ms-r .rd { width: 18px; height: 18px; border-radius: 99px; border: 2px solid var(--bd4); flex: none; }
+      .kp-ms-r.on .rd { border: 5px solid var(--brand); }
+      .kp-ms-q .kal-chip .kp-av { width: 22px; height: 22px; font-size: 9px; }
+      .kp-ms-q .kal-chip[hidden] { display: none; }
+      .kp-ms-mod .kp-modal-f { margin-top: 18px; }
       .kp-kim-avs { position: relative; flex: none; display: flex; }
       .kp-kim-avs > i { position: absolute; right: -6px; bottom: -4px; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--brand); color: #fff; font: 700 11px/20px inherit; font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--surf2); }
       .kp-kim small.kp-kim-yana { display: block; color: var(--t2); }
@@ -16094,10 +16109,16 @@
       // keyingina ko'rinadi (`.ok`), yuklanmasa o'zini o'chiradi —
       // ikkala holatda ham ostidagi rangli harf zaxira bo'lib turadi va
       // brauzerning "buzuq rasm" ikonkasi hech qachon ko'rinmaydi.
+      // Rasm yuklanguncha shaffof (harf ko'rinib turadi), yuklangach
+      // ko'rinadi. Ro'yxat qayta chizilganda rasm yana shaffofdan boshlanib
+      // «o'chib-yonardi» (egasi, 2026-12-14) — bir marta yuklangan rasm
+      // keyingi chizishlarda darrov «ok» bilan chiqadi.
+      const avatarYuklangan = new Set();
       function avatarImg(url) {
-        return url
-          ? `<img class="av-img" src="${escHtml(url)}" alt="" onerror="this.remove()" onload="this.classList.add('ok')">`
-          : "";
+        if (!url) return "";
+        const u = escHtml(url);
+        if (avatarYuklangan.has(url)) return `<img class="av-img ok" src="${u}" alt="" onerror="this.remove()">`;
+        return `<img class="av-img" src="${u}" alt="" onerror="this.remove()" onload="avatarYuklangan.add(this.getAttribute('src'));this.classList.add('ok')">`;
       }
       function initials(label) {
         return String(label || "?")
@@ -23343,6 +23364,20 @@
         const ov = document.getElementById("kal-form-ov");
         const f = kal.form;
         if (!ov || !f) return;
+        // Forma to'liq qayta chiziladi (chip bosilganda, band tekshiruvi
+        // kelganda) — aylantirish joyi va fokus saqlanadi, aks holda mobilda
+        // oyna tepaga sakrab «o'chib-yonardi».
+        const eskiSkrol = ov.querySelector(".kal-f-body")?.scrollTop || 0;
+        const fokus = document.activeElement && ov.contains(document.activeElement) ? document.activeElement : null;
+        const fokusKalit = fokus ? (fokus.id ? "#" + fokus.id : fokus.getAttribute("oninput") || fokus.getAttribute("onchange")) : null;
+        const fokusJoy = fokus && typeof fokus.selectionStart === "number" ? [fokus.selectionStart, fokus.selectionEnd] : null;
+        queueMicrotask(() => {
+          const body = ov.querySelector(".kal-f-body");
+          if (body) body.scrollTop = eskiSkrol;
+          if (!fokusKalit) return;
+          const el = fokusKalit.startsWith("#") ? ov.querySelector(fokusKalit) : [...ov.querySelectorAll("input,textarea,select")].find((x) => (x.getAttribute("oninput") || x.getAttribute("onchange")) === fokusKalit);
+          if (el) { el.focus({ preventScroll: true }); if (fokusJoy) try { el.setSelectionRange(...fokusJoy); } catch (e) {} }
+        });
         const admin = isAdmin;
         const chips = kal.users
           .map((u) => {
@@ -37011,43 +37046,50 @@
         const st = { u: y?.masul?.username || null, sabab: null, izoh: "", q: new Set(eskiQ) };
         const odamlar = kpOdamlarRoyxati();
         (y?.qoshimcha || []).forEach((o) => !odamlar.some((a) => a.username === o.username) && odamlar.push(o));
-        // Qo'shimcha ro'yxatda allaqachon tanlanganlar tepada (ochilgandagi
-        // tartib; bosganda joyi sakramaydi).
         const qTartib = [...odamlar].sort((a, b) => eskiQ.includes(b.username) - eskiQ.includes(a.username));
-        const qator = (a, on, tur) => `<button class="kp-opt ${on ? "on" : ""}" data-${tur}="${escHtml(a.username)}">${kpAv(a)}<div><b>${escHtml(a.toliqIsm || a.ism)}</b><small>${escHtml(a.lavozim || "")}${asl && a.username === asl.username ? " · jamoadagi" : a.jamoada ? " · jamoada" : ""}</small></div><span class="${tur === "q" ? "cb" : "rd"}"></span></button>`;
-        const chiz = () => {
-          const zamena = st.u && (!asl || st.u !== asl.username);
-          st.q.delete(st.u);
-          return `<div style="font-size:12.5px;color:var(--t3);margin-bottom:10px">${KP_BOSQICH[bosqich].nom} · Post ${p.nomer}. Jamoada: ${asl ? escHtml(asl.ism) + " (" + KP_BOSQICH[bosqich].rol.toLowerCase() + ")" : `<span style="color:var(--red)">${KP_BOSQICH[bosqich].rol.toLowerCase()} yo'q</span>`}</div>
-            <div class="kp-ms-h">Asosiy mas'ul <small>bosqichni topshiradi</small></div>
-            <div id="kp-ms-l" class="kp-ms-l">${odamlar.map((a) => qator(a, st.u === a.username, "u")).join("")}</div>
-            ${zamena ? `<label class="l">Sabab (majburiy)</label><div class="kp-chips" id="kp-ms-s">${Object.entries(KP_SABAB).map(([k, l]) => `<button data-v="${k}" class="${st.sabab === k ? "on" : ""}">${l}</button>`).join("")}</div>
-              ${st.sabab === "other" ? `<input type="text" id="kp-ms-i" style="margin-top:8px" placeholder="Sababini yozing" value="${escHtml(st.izoh)}">` : ""}` : ""}
-            <div class="kp-ms-h" style="margin-top:14px">Yana kim qatnashadi ${st.q.size ? `<b>${st.q.size}</b>` : ""} <small>ixtiyoriy · istalgan xodim</small></div>
-            <div id="kp-ms-q" class="kp-ms-l">${qTartib.filter((a) => a.username !== st.u).map((a) => qator(a, st.q.has(a.username), "q")).join("")}</div>
-            <div class="kp-modal-f">${y?.masul && asl && st.u !== asl.username ? `<button class="kp-btn" id="kp-ms-asl">Jamoadagiga qaytarish</button>` : `<button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button>`}<button class="kp-btn blue" id="kp-ms-ok">Saqlash</button></div>`;
+        const izohMatn = (a) => [a.lavozim, asl && a.username === asl.username ? "jamoadagi" : a.jamoada ? "jamoada" : ""].filter(Boolean).join(" · ");
+        // Oyna bir marta chiziladi; tanlash faqat sinflarni almashtiradi —
+        // avvalgi to'liq qayta chizish avatarlarni miltillatardi.
+        const m = kpModal(`${escHtml(KP_BOSQICH[bosqich].nom)}ni kim qiladi?`, `
+          <div class="kp-ms-sub">Post ${p.nomer} · Jamoada: ${asl ? `${escHtml(asl.ism)} (${KP_BOSQICH[bosqich].rol.toLowerCase()})` : `<span style="color:var(--red)">${KP_BOSQICH[bosqich].rol.toLowerCase()} yo'q</span>`}</div>
+          <div class="kp-ms-h">Asosiy mas'ul <small>bosqichni topshiradi</small></div>
+          <div class="kp-ms-l" id="kp-ms-l">${odamlar.map((a) => `<button type="button" class="kp-ms-r${st.u === a.username ? " on" : ""}" data-u="${escHtml(a.username)}">${kpAv(a)}<span class="t"><b>${escHtml(a.toliqIsm || a.ism)}</b><small>${escHtml(izohMatn(a))}</small></span><span class="rd"></span></button>`).join("")}</div>
+          <div id="kp-ms-sb" hidden>
+            <div class="kp-ms-h">Sabab <small>majburiy</small></div>
+            <div class="kp-chips" id="kp-ms-s">${Object.entries(KP_SABAB).map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join("")}</div>
+            <input type="text" id="kp-ms-i" style="margin-top:8px" placeholder="Sababini yozing" hidden>
+          </div>
+          <div class="kp-ms-h">Yana kim qatnashadi <b id="kp-ms-n"></b><small>ixtiyoriy · istalgan xodim</small></div>
+          <div class="kal-chips kp-ms-q" id="kp-ms-q">${qTartib.map((a) => `<button type="button" class="kal-chip${st.q.has(a.username) ? " on" : ""}" data-q="${escHtml(a.username)}">${kpAv(a)}${escHtml(a.ism || a.toliqIsm)}</button>`).join("")}</div>
+          <div class="kp-modal-f">${y?.masul && asl && y.masul.username !== asl.username ? `<button class="kp-btn" id="kp-ms-asl">Jamoadagiga qaytarish</button>` : `<button class="kp-btn" data-yop>Bekor qilish</button>`}<button class="kp-btn blue" id="kp-ms-ok">Saqlash</button></div>`, "kp-ms-mod");
+        const yangila = () => {
+          m.querySelectorAll(".kp-ms-r").forEach((b) => b.classList.toggle("on", b.dataset.u === st.u));
+          // Asosiy bo'lgan odam qo'shimchalarda yashiriladi, lekin belgisi
+          // saqlanadi (asosiyni qaytarsa — joyiga qaytadi).
+          m.querySelectorAll("#kp-ms-q .kal-chip").forEach((b) => {
+            b.hidden = b.dataset.q === st.u;
+            b.classList.toggle("on", st.q.has(b.dataset.q));
+          });
+          m.querySelector("#kp-ms-n").textContent = [...st.q].filter((u) => u !== st.u).length || "";
+          const asosiyOzgardi = (st.u || null) !== (y?.masul?.username || null);
+          const zamena = asosiyOzgardi && st.u && (!asl || st.u !== asl.username);
+          m.querySelector("#kp-ms-sb").hidden = !zamena;
+          m.querySelectorAll("#kp-ms-s button").forEach((b) => b.classList.toggle("on", b.dataset.v === st.sabab));
+          m.querySelector("#kp-ms-i").hidden = st.sabab !== "other";
         };
-        const m = kpModal(`${escHtml(KP_BOSQICH[bosqich].nom)}ni kim qiladi?`, `<div id="kp-ms-b"></div>`);
-        const box = m.querySelector("#kp-ms-b");
-        const ula = () => {
-          const sk = [...box.querySelectorAll(".kp-ms-l")].map((l) => l.scrollTop);
-          box.innerHTML = chiz();
-          box.querySelectorAll(".kp-ms-l").forEach((l, i) => (l.scrollTop = sk[i] || 0));
-          box.querySelectorAll("#kp-ms-l .kp-opt").forEach((b) => (b.onclick = () => { st.u = b.dataset.u; ula(); }));
-          box.querySelectorAll("#kp-ms-q .kp-opt").forEach((b) => (b.onclick = () => { st.q.has(b.dataset.q) ? st.q.delete(b.dataset.q) : st.q.add(b.dataset.q); ula(); }));
-          box.querySelectorAll("#kp-ms-s button").forEach((b) => (b.onclick = () => { st.sabab = b.dataset.v; ula(); }));
-          const iz = box.querySelector("#kp-ms-i");
-          if (iz) { iz.oninput = () => (st.izoh = iz.value); iz.focus(); }
-          const asB = box.querySelector("#kp-ms-asl");
-          if (asB) asB.onclick = () => saqla(null);
-          box.querySelector("#kp-ms-ok").onclick = () => saqla(st.u);
-        };
+        m.querySelectorAll(".kp-ms-r").forEach((b) => (b.onclick = () => { st.u = b.dataset.u; yangila(); }));
+        m.querySelectorAll("#kp-ms-q .kal-chip").forEach((b) => (b.onclick = () => { st.q.has(b.dataset.q) ? st.q.delete(b.dataset.q) : st.q.add(b.dataset.q); yangila(); }));
+        m.querySelectorAll("#kp-ms-s button").forEach((b) => (b.onclick = () => { st.sabab = b.dataset.v; yangila(); if (st.sabab === "other") m.querySelector("#kp-ms-i").focus(); }));
+        m.querySelector("#kp-ms-i").oninput = (e) => (st.izoh = e.target.value);
+        m.querySelector("[data-yop]")?.addEventListener("click", () => m.remove());
         const saqla = async (username) => {
           const zamena = username && (!asl || username !== asl.username);
           // Faqat qo'shimchalar o'zgarsa — asosiy mas'ul (va sabab) so'ralmaydi.
           const asosiyOzgardi = (username || asl?.username || null) !== (y?.masul?.username || null);
           if (asosiyOzgardi && zamena && !st.sabab) return showToast("Sababini tanlang");
           if (asosiyOzgardi && zamena && st.sabab === "other" && !st.izoh.trim()) return showToast("Sababini yozing");
+          const ok = m.querySelector("#kp-ms-ok");
+          ok.disabled = true;
           try {
             let d = null;
             if (asosiyOzgardi) d = await kpApi(`/api/kontent/postlar/${p.id}/masul`, { method: "POST", body: { bosqich, username: zamena ? username : null, sabab: zamena ? st.sabab : null, izoh: zamena ? st.izoh.trim() : null } });
@@ -37057,9 +37099,15 @@
             if (d) kpPostKeldi(d.post);
             await kpPostQayta();
             showToast("Saqlandi");
-          } catch (e) { showToast(e.message); }
+          } catch (e) {
+            ok.disabled = false;
+            showToast(e.message);
+          }
         };
-        ula();
+        const asB = m.querySelector("#kp-ms-asl");
+        if (asB) asB.onclick = () => saqla(null);
+        m.querySelector("#kp-ms-ok").onclick = () => saqla(st.u);
+        yangila();
       }
       // Avval `staffList` ishlatilardi — u «staff» jadvali, unda username
       // yo'q, shuning uchun jamoadan tashqari xodimlar chiqmasdi. Endi
