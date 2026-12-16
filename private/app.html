@@ -14801,9 +14801,10 @@
          sig'maganlari yonga aylanadi. Telefon ko'rinishiga tegilmaydi. */
       @media (min-width: 860px) {
         .kp-doska { grid-auto-columns: minmax(264px, 1fr); gap: 12px; padding-bottom: 12px; scroll-snap-type: x proximity; }
-        /* Doska bo'lsa sahifa 1400px bilan cheklanmaydi — keng ekranda
-           ko'proq ustun yonma-yon ko'rinadi, o'ngda bo'sh joy qolmaydi. */
-        .kp-page:has(.kp-doska) { max-width: none; }
+        /* Kontent sahifalari 1400px bilan cheklanmaydi — boshqa bo'limlar
+           kabi butun kenglikni oladi, keng ekranda o'ngda bo'sh joy
+           qolmaydi (2026-12-16: avval faqat doska uchun edi). */
+        .kp-page { max-width: none; }
         .kp-dcol { padding: 10px; border-radius: 14px; scroll-snap-align: start; }
         .kp-dcol-h { font-size: 14px; gap: 9px; padding: 2px 4px 10px; }
         .kp-dcol-h .ic { width: 28px; height: 28px; border-radius: 8px; }
@@ -14819,6 +14820,26 @@
         .kp-dk b { font-size: 15.5px; line-height: 1.4; margin: 6px 0 5px; }
         .kp-dk small { font-size: 12.5px; }
         .kp-dk .kp-warn { font-size: 13px; margin-top: 2px; }
+      }
+      /* ── Vazifalar doskasi va Kalendar: kattaroq, o'qish oson ─────────
+         Kontent doskasi kattalashtirilgach (5f4f20d) egasi qolgan
+         sahifalarni ham shunday so'radi. Vazifa kartochkalarida muddat,
+         loyiha 11.5px, avatar 22px edi — o'qish va bosish qiyin. */
+      @media (min-width: 860px) {
+        #screen-tasks .tb-board { grid-auto-columns: minmax(290px, 1fr); gap: 14px; }
+        #screen-tasks .tb-col-title { font-size: 15px; }
+        #screen-tasks .tb-col-count { min-width: 24px; height: 24px; font-size: 12.5px; }
+        .tb4-card { padding: 14px 16px; gap: 10px; }
+        .tb4-title { font-size: 16px; line-height: 1.4; }
+        .tb4-tag { height: 24px; padding: 0 8px; font-size: 12.5px; }
+        .tb4-pri, .tb4-proj, .tb4-due { font-size: 13px; }
+        .tb4-check { font-size: 12.5px; }
+        .tb4-foot .tb-av { width: 28px; height: 28px; font-size: 11px; }
+        .tb4-add { font-size: 13.5px; }
+        /* Kalendar: reja nomi va soati, soat ustuni */
+        .kal-d4 .kal-ev-t { font-size: 13.5px; }
+        .kal-d4 .kal-ev-s { font-size: 12.5px; }
+        .kal-d4 .kal-hour { font-size: 12.5px; }
       }
       /* Har ehtimolga qarshi: jadval baribir sig'masa kesilmasin, aylansin */
       .kp-e1.kp-desk { overflow-x: auto; }
