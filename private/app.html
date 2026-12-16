@@ -14794,6 +14794,32 @@
       @media (min-width: 860px) {
         .kp-ph-t { flex: 1 1 340px; }
       }
+      /* ── Kontent doskasi: katta ekranda kattaroq kartochkalar ──────────
+         7 ta ustun ekranga sig'dirilib, kartochkalar ~150px ga tushib
+         qolardi: mavzu 12px, avatar 20px — o'qish ham, bosish/sudrash
+         ham noqulay edi. Ustun kamida 264px (Trello/Linear o'lchami),
+         sig'maganlari yonga aylanadi. Telefon ko'rinishiga tegilmaydi. */
+      @media (min-width: 860px) {
+        .kp-doska { grid-auto-columns: minmax(264px, 1fr); gap: 12px; padding-bottom: 12px; scroll-snap-type: x proximity; }
+        /* Doska bo'lsa sahifa 1400px bilan cheklanmaydi — keng ekranda
+           ko'proq ustun yonma-yon ko'rinadi, o'ngda bo'sh joy qolmaydi. */
+        .kp-page:has(.kp-doska) { max-width: none; }
+        .kp-dcol { padding: 10px; border-radius: 14px; scroll-snap-align: start; }
+        .kp-dcol-h { font-size: 14px; gap: 9px; padding: 2px 4px 10px; }
+        .kp-dcol-h .ic { width: 28px; height: 28px; border-radius: 8px; }
+        .kp-dcol-h .ic svg { width: 15px; height: 15px; }
+        .kp-dcol-h small { font-size: 11.5px; }
+        .kp-dcol-h .n { font-size: 12.5px; padding: 2px 9px; }
+        .kp-dk { padding: 12px 14px; margin-bottom: 10px; border-radius: 12px; font-size: 13px; transition: border-color .12s; }
+        .kp-dk:hover { border-color: var(--brand); }
+        .kp-dk-lo { font-size: 13px; gap: 8px; margin-bottom: 8px; color: var(--ink); }
+        .kp-dk-lo .kp-pmark { width: 22px; height: 22px; font-size: 11px; border-radius: 6px; }
+        .kp-dk-top { font-size: 12.5px; gap: 8px; }
+        .kp-dk-top .kp-av { width: 28px; height: 28px; font-size: 11px; }
+        .kp-dk b { font-size: 15.5px; line-height: 1.4; margin: 6px 0 5px; }
+        .kp-dk small { font-size: 12.5px; }
+        .kp-dk .kp-warn { font-size: 13px; margin-top: 2px; }
+      }
       /* Har ehtimolga qarshi: jadval baribir sig'masa kesilmasin, aylansin */
       .kp-e1.kp-desk { overflow-x: auto; }
     </style>
