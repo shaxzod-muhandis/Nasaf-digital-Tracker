@@ -14886,8 +14886,16 @@
          noutbukda --fz = 1 (o'zgarishsiz), katta ekranda kattaroq.
          Faqat yozuv kattalashadi, bo'shliq va ikonkalar o'z holicha. */
       :root { --fz: 1; }
-      @media (min-width: 1280px) { :root { --fz: 1.1; } }
-      @media (min-width: 1600px) { :root { --fz: 1.16; } }
+      /* 2026-12-16 (2): 1.1 / 1.16 sakrashi «sal kattaroq bo'lib ketdi» —
+         endi ekran kengligiga qarab mayda qadamlar bilan o'sadi.
+         (Kenglikdan to'g'ridan-to'g'ri son chiqaradigan CSS hamma
+         brauzerda yo'q, shuning uchun har 160px'da bitta qadam.) */
+      @media (min-width: 1280px) { :root { --fz: 1.02; } }
+      @media (min-width: 1440px) { :root { --fz: 1.04; } }
+      @media (min-width: 1600px) { :root { --fz: 1.06; } }
+      @media (min-width: 1760px) { :root { --fz: 1.08; } }
+      @media (min-width: 1920px) { :root { --fz: 1.1; } }
+      @media (min-width: 2240px) { :root { --fz: 1.14; } }
       @media (min-width: 1280px) {
         /* Kattaroq yozuv sig'ishi uchun: sidebar 224 → 248px (pastdagi
            ism Ncoin yonida kesilib qolardi), Tarix/Loyihalar jadvalidagi
