@@ -14295,6 +14295,36 @@
       .kp-ph-t { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
       .kp-ph-t h1 { margin: 0; font: 700 21px/1.2 Sora, system-ui, sans-serif; color: var(--ink); letter-spacing: -.01em; }
       .kp-ph-act { display: flex; gap: 8px; flex-wrap: wrap; }
+      /* Plan sarlavhasi: ← tugmasi, «Kontent · Doska» (qayerga qaytishi),
+         loyiha nomi — bosilsa boshqa loyihaga o'tish ro'yxati. */
+      .kp-ph { align-items: center; }
+      .kp-ph .kp-back { width: 40px; height: 40px; border-radius: 12px; }
+      .kp-ph .kp-back:hover { border-color: var(--brand); color: var(--brand); }
+      .kp-ph-t { flex-direction: column; align-items: flex-start; gap: 2px; }
+      .kp-ph-crumb { all: unset; cursor: pointer; font: 500 12.5px Onest, system-ui, sans-serif; color: var(--t3); }
+      .kp-ph-crumb:hover { color: var(--brand); }
+      .kp-ph-nom { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+        padding: 3px 8px 3px 4px; margin-left: -4px; border-radius: 10px; }
+      .kp-ph-nom:hover { background: var(--chip); }
+      .kp-ph-nom h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      .kp-ph-chev { width: 18px; height: 18px; color: var(--t3); flex: none; }
+      .kp-ph-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+      .kp-ph-nav .kp-davr { margin-top: 0; }
+      .kp-joriyga { height: 32px; color: var(--brand); }
+      .kp-tabs-sp { flex: 1; }
+      .kp-tablink { color: var(--t3) !important; font-size: 13px !important; display: inline-flex !important; align-items: center; gap: 4px; }
+      .kp-tablink:hover { color: var(--brand) !important; }
+      .kp-tablink svg { width: 14px; height: 14px; }
+      .kp-lt-dd button { display: flex; align-items: center; gap: 8px; }
+      .kp-lt-dd .kp-pmark { width: 22px; height: 22px; font-size: 10px; border-radius: 6px; flex: none; }
+      .kp-lt-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+      @media (max-width: 859px) {
+        /* Telefonda loyiha nomi uch tugma yonida «Bahor...» bo'lib
+           qolardi — nom butun qatorni oladi, tugmalar keyingi qatorga. */
+        .kp-ph-t { flex: 1 1 calc(100% - 64px); }
+        .kp-ph-act { margin-left: auto; }
+        .kp-ph-nav { margin-top: 8px; }
+      }
       .kp-davr { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 4px; border-radius: 10px; border: 1px solid var(--bd3);
         background: var(--surf); margin-top: 10px; font: 600 12.5px Onest, system-ui, sans-serif; color: var(--ink); }
       .kp-davr button { all: unset; cursor: pointer; width: 26px; height: 26px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; color: var(--t2); }
@@ -16922,6 +16952,11 @@
         // Vazifa sahifasi ochiq bo'lsa, menyudan boshqa bo'limga
         // o'tish avval uni yopadi. Yozilgani qoralamada qoladi.
         if (document.getElementById("ntf-page") && !ntfLeaveFor(() => showTab(tab))) return;
+        // Kontent ichida turib menyudagi «Kontent» bosilsa — umumiy
+        // ko'rinishga qaytadi (avval o'sha plan qayta chizilardi va
+        // planlardan chiqib bo'lmasdek tuyulardi).
+        if (tab === "kontent" && activeTab === "kontent" && kp.sahifa === "plan" &&
+            !document.getElementById("screen-tracker")?.classList.contains("active")) return kpYopPlan();
         activeTab = tab;
         tdDrawerOff?.();
         document.querySelectorAll(".more-ov, .more-sheet").forEach((e) => e.remove());
@@ -35222,9 +35257,16 @@
           const openEventId =
             params.get("openEvent") ||
             (/^event_[0-9a-f-]{36}$/i.test(startParam) ? startParam.slice(6) : null);
+          const kplan = params.get("kplan");
           if (kontentId) {
             showTab("kontent");
             kpOchPost(kontentId);
+          } else if (kplan) {
+            // Yangilangan yoki nusxalangan plan manzili. Avval «/» yoziladi,
+            // shunda brauzer «orqaga»si ilovadan chiqmay, Kontentga qaytadi.
+            try { history.replaceState(null, "", "/"); } catch (e) {}
+            showTab("kontent");
+            kpOchPlan(kplan);
           } else if (openTaskId) {
             showTab("tasks");
             openTaskActions(openTaskId);
@@ -35601,8 +35643,44 @@
       }
 
       // ── E2: Loyiha plani ───────────────────────────────────────────
+      // ── Kontent ichida navigatsiya (2026-12-16) ─────────────────────
+      // Egasi: «kontent sahifalariga kirib chiqish juda tushunarsiz».
+      // Avval plan sahifasidan chiqishning yagona yo'li tepadagi 12px
+      // «Kontent /» yozuvi edi (telefonda u ham yashirin), brauzerning
+      // orqaga tugmasi ilovadan butunlay chiqarib yuborardi, menyudagi
+      // «Kontent» esa umumiy ko'rinishga emas, o'sha planga qaytarardi.
+      // Endi: sarlavhada ← tugmasi (qayerga qaytishi yozilgan), loyiha
+      // nomidan boshqa loyihaga o'tish, brauzer/sichqoncha «orqaga»si
+      // va manzil (?kplan=slug) — sahifani yangilasa ham o'sha plan.
+      function kpTarixYoz(slug) {
+        try {
+          const url = "/?kplan=" + encodeURIComponent(slug);
+          if (history.state && history.state.kpPlan) history.replaceState({ kpPlan: 1 }, "", url);
+          else history.pushState({ kpPlan: 1 }, "", url);
+        } catch (e) {}
+      }
+      window.addEventListener("popstate", () => {
+        if (kp.sahifa !== "plan" || (history.state && history.state.kpPlan)) return;
+        // Plan ustida treker ochiq bo'lsa, «orqaga» avval trekerni yopadi —
+        // plan joyida qoladi, uning tarix yozuvi tiklanadi.
+        if (document.getElementById("screen-tracker")?.classList.contains("active")) {
+          try { history.pushState({ kpPlan: 1 }, "", "/?kplan=" + encodeURIComponent(kp.slug)); } catch (e) {}
+          return closeTracker();
+        }
+        kpYopPlan(true);
+      });
+      const KP_TAB_NOMI = { doska: "Doska", hammasi: "Hamma loyihalar", menga: "Menga" };
+      function kpLoyihaTanla(btn) {
+        const U = kp.umumiy?.loyihalar;
+        const items = U
+          ? U.map((l) => ({ v: l.slug, q: l.label, l: `${kpPmark(l, "sm")}<span class="kp-lt-n">${escHtml(l.label)}</span>`, on: l.slug === kp.slug }))
+          : projects.map((p) => ({ v: p.id, q: p.label, l: `<span class="kp-lt-n">${escHtml(p.label)}</span>`, on: p.id === kp.slug }));
+        kpDropdown(btn, items, (v) => v !== kp.slug && kpOchPlan(v), { qidiruv: "Loyihani qidirish", bosh: "Topilmadi", cls: "kp-lt-dd" });
+      }
+
       function kpOchPlan(slug, davr) {
         if (activeTab !== "kontent") showTab("kontent");
+        kpTarixYoz(slug);
         kp.sahifa = "plan";
         kp.slug = slug;
         kp.davr = davr || null;
@@ -35619,7 +35697,12 @@
         }
         kpYuklaPlan();
       }
-      function kpYopPlan() {
+      function kpYopPlan(popdan) {
+        // Tugma bilan yopilganda tarixdagi plan yozuvi ham olib tashlanadi,
+        // aks holda keyingi «orqaga» yana shu planni ochmoqchi bo'lardi.
+        if (popdan !== true && history.state && history.state.kpPlan) {
+          try { history.back(); } catch (e) {}
+        }
         const i = pageBackStack.indexOf(kpYopPlan);
         if (i !== -1) {
           pageBackStack.splice(i, 1);
@@ -35664,7 +35747,6 @@
         const L = d.loyiha;
         const faol = d.postlar.filter((p) => !p.bekor);
         const kam = faol.length < d.reja.post;
-        const crumb = `<div class="kp-crumb kp-desk"><button onclick="kpYopPlan()">Kontent</button> / ${escHtml(L.label)}</div>`;
         const t = d.huquq.tahrir;
         const act = `<div class="kp-ph-act">
             ${t ? `<button class="kp-btn" onclick="kpNotionOyna()" title="Notion'dan yuklash">${kpI(KPI.upload)}<span class="t">Notion'dan yuklash</span></button>` : ""}
@@ -35672,21 +35754,32 @@
             ${t ? `<button class="kp-btn blue" onclick="kpYangiQator()">${kpI(KPI.plus)}<span class="t">Post qo'shish</span></button>` : ""}
           </div>`;
         const hdr = `<div class="kp-page" style="padding-bottom:0;padding-top:calc(14px + var(--tg-safe-top, 0px))">
-            ${crumb}
             <div class="kp-ph">
-              <div class="kp-ph-t">${kpPmark(L)}<h1>${escHtml(L.label)} · Kontent plan</h1></div>
+              <button class="kp-back" onclick="kpYopPlan()" aria-label="Kontentga qaytish" title="Kontentga qaytish"><svg ${SVG_ATTRS}>${KPI.left}</svg></button>
+              <div class="kp-ph-t">
+                <button class="kp-ph-crumb" onclick="kpYopPlan()">Kontent · ${KP_TAB_NOMI[kp.umumiyTab] || "Doska"}</button>
+                <button class="kp-ph-nom" onclick="kpLoyihaTanla(this)" title="Boshqa loyihaga o'tish">${kpPmark(L, "sm")}<h1>${escHtml(L.label)}</h1><svg class="kp-ph-chev" ${SVG_ATTRS}>${KPI.down}</svg></button>
+              </div>
               ${act}
             </div>
-            <div class="kp-davr">
-              <button ${d.davr.oldingi ? "" : "disabled"} onclick="kpOchPlan('${escArg(kp.slug)}','${d.davr.oldingi || ""}')" aria-label="Oldingi davr"><svg ${SVG_ATTRS}>${KPI.left}</svg></button>
-              <span>${kpDavrMatn(d.davr)}${d.davr.joriy ? "" : d.davr.start > kpBugunISO() ? " · keyingi" : " · o'tgan"}</span>
-              <button ${d.davr.keyingi ? "" : "disabled"} onclick="kpOchPlan('${escArg(kp.slug)}','${d.davr.keyingi || ""}')" aria-label="Keyingi davr"><svg ${SVG_ATTRS}>${KPI.right}</svg></button>
+            <div class="kp-ph-nav">
+              <div class="kp-davr">
+                <button ${d.davr.oldingi ? "" : "disabled"} onclick="kpOchPlan('${escArg(kp.slug)}','${d.davr.oldingi || ""}')" aria-label="Oldingi davr"><svg ${SVG_ATTRS}>${KPI.left}</svg></button>
+                <span>${kpDavrMatn(d.davr)}${d.davr.joriy ? " · joriy" : d.davr.start > kpBugunISO() ? " · keyingi" : " · o'tgan"}</span>
+                <button ${d.davr.keyingi ? "" : "disabled"} onclick="kpOchPlan('${escArg(kp.slug)}','${d.davr.keyingi || ""}')" aria-label="Keyingi davr"><svg ${SVG_ATTRS}>${KPI.right}</svg></button>
+              </div>
+              ${d.davr.joriy ? "" : `<button class="kp-btn ghost kp-joriyga" onclick="kpOchPlan('${escArg(kp.slug)}')">Joriy davrga qaytish</button>`}
             </div>
+            ${/* «Holat» va «Davrlar» avval tab ko'rinishida edi, lekin biri
+                 boshqa bo'limga (trekerga) olib ketardi, ikkinchisi oyna
+                 ochardi — tab kutgan odam adashardi. Endi tablar faqat shu
+                 sahifa ichida; ular o'ngda alohida havola. */ ""}
             <div class="kp-tabs">
-              <button onclick="kpTabHolat()">Holat</button>
               <button class="${kp.tab === "plan" ? "on" : ""}" onclick="kp.tab='plan';kpRenderPlan()">Kontent plan</button>
               <button class="${kp.tab === "jamoa" ? "on" : ""}" onclick="kp.tab='jamoa';kpRenderPlan()">Jamoa</button>
-              <button onclick="openProjectHistorySheet('${escArg(L.slug)}','${escArg(L.label)}')">Davrlar</button>
+              <span class="kp-tabs-sp"></span>
+              <button class="kp-tablink" onclick="openProjectHistorySheet('${escArg(L.slug)}','${escArg(L.label)}')">Davrlar tarixi</button>
+              <button class="kp-tablink" onclick="kpTabHolat()">Trekerda ochish<svg ${SVG_ATTRS}>${KPI.right}</svg></button>
             </div>
           </div>`;
         if (kp.tab === "jamoa") return kpEkranHtml(hdr + `<div class="kp-page" style="padding-top:0">${kpJamoaHtml()}</div>`);
@@ -36202,7 +36295,7 @@
       }
       function kpDropdown(anchor, items, onPick, opt = {}) {
         const chiz = (q = "") => {
-          const f = items.filter((x) => !q || String(x.v).toLowerCase().includes(q.toLowerCase()));
+          const f = items.filter((x) => !q || String(x.q ?? x.v).toLowerCase().includes(q.toLowerCase()));
           const aniq = items.some((x) => String(x.v).toLowerCase() === q.trim().toLowerCase());
           return f.map((x) => `<button data-v="${escHtml(x.v)}">${x.l}${x.on ? `<span class="ok">${ICON.check}</span>` : ""}</button>`).join("") +
             (opt.yangi && q.trim() && !aniq ? `<button data-yangi="1">+ «${escHtml(q.trim())}» yaratish</button>` : "") +
