@@ -14708,6 +14708,94 @@
         .kp-tbl th:nth-child(1), .kp-tbl td:nth-child(1) { position: sticky; left: 0; z-index: 1; background: var(--surf); }
       }
 
+
+      /* ── ADAPTIV: o'rta kenglik (860–1399px) ─────────────────────────
+         Katta ekran chizmalari 1440px uchun chizilgan. Kichik noutbuk va
+         yotiq planshetda (menyu ikonka holatida, kontentga ~790–1100px)
+         ustunlar siqilib, loyiha nomlari umuman ko'rinmay qolardi yoki
+         jadval o'ng chetda kesilardi. Bu yerda faqat shu oraliq
+         uchun ustunlar qayta taqsimlanadi — 1400px+ chizmaga tegilmaydi. */
+      @media (min-width: 860px) and (max-width: 1199px) {
+        /* Bugun: yon kartochkalar jadval ostiga o'tadi, jadval to'liq
+           kenglikni oladi — loyiha nomi yana ko'rinadi. */
+        .d4-grid { grid-template-columns: minmax(0, 1fr); }
+        .d4-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+        /* Loyihalar: raqamli ustunlar torayadi, nom va mas'ulga joy qoladi */
+        .pd4-head, .pd4-row {
+          grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 48px 56px 112px 76px 88px;
+          gap: 10px;
+        }
+        /* Tarix: o'ng tafsilot paneli torayadi; ro'yxatda bajarilish
+           chizig'i o'rniga faqat foiz, «Holat» ustuni yashiriladi (u
+           tepadagi Joriy/Qarz/Tugagan filtrida va tafsilot panelida bor) —
+           loyiha nomi sig'ishi uchun. */
+        .h4-grid { grid-template-columns: minmax(0, 1fr) 340px; }
+        .h4-head, .h4-row { grid-template-columns: minmax(0, 1fr) 118px 72px; gap: 10px; }
+        .h4-head > :nth-child(3) { text-align: right; }
+        .h4-row .d4-prog { justify-content: flex-end; }
+        .h4-head > :nth-child(4), .h4-row > :nth-child(4) { display: none; }
+        .h4-row .pbar { display: none; }
+        /* Tabel: rol ustunlari kamida 170px — tor ekranda jadval yonga
+           aylanadi, ismlar o'qiladigan bo'lib qoladi. Hamma qator bir xil
+           qat'iy kenglikda, shuning uchun chiziqlar ustma-ust tushadi. */
+        .tb2-grid { overflow-x: auto; --tb2-c0: 140px; --tb2-c: 172px; }
+        .tb2-ghead, .tb2-row { width: max-content; min-width: 100%; }
+        /* Loyiha nomi yonga aylantirilganda ham ko'rinib tursin */
+        .tb2-row > :first-child, .tb2-ghead > :first-child {
+          position: sticky; left: 0; z-index: 1; align-self: stretch;
+          display: flex; align-items: center; margin: 0 -10px 0 -14px; padding: 0 10px 0 14px;
+        }
+        .tb2-row > :first-child { background: var(--surf); }
+        .tb2-ghead > :first-child { background: var(--surf2); }
+        /* Kalendar sarlavhasi: sana yozuvi va «Kalendar» so'zi o'ngdagi
+           tugmalar ostida qolib, «Kalenda» bo'lib kesilardi. */
+        .kal-d4-sub { display: none; }
+        .kal-d4-h1 { white-space: nowrap; }
+        .kal-d4-ttl { min-width: max-content; }
+        /* Xodimlar jadvali: amal tugmalari o'ng chetda kesilardi */
+        .st4-row { grid-template-columns: minmax(150px, 2fr) minmax(100px, 1fr) 76px 76px minmax(110px, 150px) 72px; }
+      }
+      @media (min-width: 1200px) and (max-width: 1399px) {
+        /* Tarix: menyu ochiq holatda ro'yxatga ~550px qoladi — tafsilot
+           paneli torayadi, bajarilish chizig'i o'rniga faqat foiz. */
+        .h4-grid { grid-template-columns: minmax(0, 1fr) 340px; }
+        .h4-head, .h4-row { grid-template-columns: minmax(0, 1fr) 118px 72px 84px; gap: 10px; }
+        .h4-head > :nth-child(3) { text-align: right; }
+        .h4-row .d4-prog { justify-content: flex-end; }
+        .h4-row .pbar { display: none; }
+      }
+      @media (min-width: 860px) and (max-width: 1399px) {
+        /* Kontent «Hamma loyihalar»: 11 ustunli jadval ~1070px talab
+           qilardi. «Jarayon» chizig'i bosqich sonlarini takrorlaydi —
+           shu oraliqda olib tashlanadi, bosqich ustunlari torayadi. */
+        .kp-e1-row { grid-template-columns: minmax(150px, 1.6fr) 96px 64px repeat(5, 58px) minmax(140px, 1.3fr) 28px; }
+        .kp-e1-row:not(.head) > :nth-child(9):not(.muam),
+        .kp-e1-row.head > :nth-child(9) { display: none; }
+        .kp-e1-row .yarat { grid-column: 4 / span 5; }
+      }
+      @media (min-width: 860px) and (max-width: 1023px) {
+        /* Eng tor oraliqda «Muammo» ham yashiriladi — u yuqoridagi
+           ogohlantirish chiplarida (kechikkan, mijoz javob bermayapti) bor. */
+        .kp-e1-row { grid-template-columns: minmax(150px, 1fr) 96px 64px repeat(5, 58px) 28px; }
+        .kp-e1-row > .muam, .kp-e1-row.head > :nth-child(10) { display: none; }
+      }
+      /* Jamoa faolligi: kalendar 650px qat'iy edi, o'ng panel 100px gacha
+         siqilib, raqamlar bir-birining ustiga chiqardi. Kalendar torayadi,
+         panel 280px dan kichraymaydi; eng tor oraliqda panel pastga tushadi. */
+      @media (min-width: 860px) {
+        .act-wrap { grid-template-columns: minmax(0, 650px) minmax(280px, 1fr); }
+      }
+      @media (min-width: 860px) and (max-width: 1023px) {
+        .act-wrap { grid-template-columns: minmax(0, 1fr); }
+      }
+      /* Kontent plan sarlavhasi: tugmalar ko'p, o'rta kenglikda loyiha
+         nomi uch qatorga bo'linib ketardi. Nomga kamida 340px qoladi,
+         joy yetmasa tugmalar keyingi qatorga o'tadi. */
+      @media (min-width: 860px) {
+        .kp-ph-t { flex: 1 1 340px; }
+      }
+      /* Har ehtimolga qarshi: jadval baribir sig'masa kesilmasin, aylansin */
+      .kp-e1.kp-desk { overflow-x: auto; }
     </style>
   </head>
   <body>
@@ -15506,20 +15594,29 @@
         const btn = document.getElementById("sidebar-toggle");
         if (btn) btn.title = collapsed ? "Menyuni ochish" : "Menyuni yig'ish";
       }
+      // 860–1199px oralig'ida (kichik noutbuk, yotiq planshet) to'liq menyu
+      // 224px oladi va jadvallar siqilib, loyiha nomlari ko'rinmay qolardi.
+      // Shu oraliqda menyu odatda ikonka holatida turadi. Foydalanuvchi
+      // tanlovi har oraliq uchun alohida saqlanadi: katta ekranda ochiq
+      // menyu tanlansa, tor ekranga o'tganda u buzilmaydi.
+      const SB_TOR = window.matchMedia("(max-width: 1199px)");
+      const sbKalit = () => (SB_TOR.matches ? "sidebarCollapsedTor" : "sidebarCollapsed");
       function toggleSidebar() {
         const collapsed = !document.body.classList.contains("sidebar-collapsed");
         applySidebarState(collapsed);
         try {
-          localStorage.setItem("sidebarCollapsed", collapsed ? "1" : "0");
+          localStorage.setItem(sbKalit(), collapsed ? "1" : "0");
         } catch (e) {}
       }
-      (function initSidebarState() {
-        let saved = "0";
+      function initSidebarState() {
+        let saved = null;
         try {
-          saved = localStorage.getItem("sidebarCollapsed") || "0";
+          saved = localStorage.getItem(sbKalit());
         } catch (e) {}
-        applySidebarState(saved === "1");
-      })();
+        applySidebarState(saved === null ? SB_TOR.matches : saved === "1");
+      }
+      initSidebarState();
+      SB_TOR.addEventListener?.("change", initSidebarState);
 
       // ── STATE ─────────────────────────────────────────────────────
       let currentUser = null,
@@ -29186,8 +29283,11 @@
 
       // Ustunlar soni rollar soniga qarab (2026-11-28: Dizayner qo'shildi —
       // avval 3 ta rol qat'iy yozilgan edi va 4-rol keyingi qatorga tushardi).
+      // Kengliklar CSS o'zgaruvchisi orqali: o'rta ekranda (adaptiv blok)
+      // qat'iy px beriladi va jadval gorizontal aylanadi — aks holda xodim
+      // ismlari «Azi..», «Bek..» bo'lib qisqarib qolardi.
       function tb2Cols() {
-        return `grid-template-columns: minmax(150px, 1fr) repeat(${tb2.roles.length}, minmax(0, 1.25fr))`;
+        return `grid-template-columns: var(--tb2-c0, minmax(150px, 1fr)) repeat(${tb2.roles.length}, var(--tb2-c, minmax(0, 1.25fr)))`;
       }
       function tb2GridHtml() {
         const rows = tb2.projects
