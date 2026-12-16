@@ -14856,21 +14856,12 @@
         .kp-dk small { font-size: var(--fs-12_5, 12.5px); }
         .kp-dk .kp-warn { font-size: var(--fs-13, 13px); margin-top: 2px; }
       }
-      /* ── Vazifalar doskasi va Kalendar: kattaroq, o'qish oson ─────────
+      /* ── Kalendar: kattaroq, o'qish oson ─────────
          Kontent doskasi kattalashtirilgach (5f4f20d) egasi qolgan
-         sahifalarni ham shunday so'radi. Vazifa kartochkalarida muddat,
-         loyiha 11.5px, avatar 22px edi — o'qish va bosish qiyin. */
+         sahifalarni ham shunday so'radi. Vazifalar doskasi ham shu yerda
+         kattalashtirilgan edi (5cc463a), lekin egasi 2026-12-16 da
+         «oldingi holati yaxshiroq edi» dedi — Vazifalar qaytarildi. */
       @media (min-width: 860px) {
-        #screen-tasks .tb-board { grid-auto-columns: minmax(290px, 1fr); gap: 14px; }
-        #screen-tasks .tb-col-title { font-size: 15px; }
-        #screen-tasks .tb-col-count { min-width: 24px; height: 24px; font-size: var(--fs-12_5, 12.5px); }
-        .tb4-card { padding: 14px 16px; gap: 10px; }
-        .tb4-title { font-size: 16px; line-height: 1.4; }
-        .tb4-tag { height: 24px; padding: 0 8px; font-size: var(--fs-12_5, 12.5px); }
-        .tb4-pri, .tb4-proj, .tb4-due { font-size: var(--fs-13, 13px); }
-        .tb4-check { font-size: var(--fs-12_5, 12.5px); }
-        .tb4-foot .tb-av { width: 28px; height: 28px; font-size: var(--fs-11, 11px); }
-        .tb4-add { font-size: var(--fs-13_5, 13.5px); }
         /* Kalendar: reja nomi va soati, soat ustuni */
         .kal-d4 .kal-ev-t { font-size: var(--fs-13_5, 13.5px); }
         .kal-d4 .kal-ev-s { font-size: var(--fs-12_5, 12.5px); }
@@ -14907,6 +14898,24 @@
         .kp-hdr .sub { font: 400 var(--fs-14, 14px) Onest, system-ui, sans-serif; color: var(--t3); margin: 0; white-space: nowrap; }
         .kp-ph-t h1 { font-size: 22px; }
       }
+      /* Vazifalar bo'limi shkaladan tashqarida: egasi uning asl
+         ko'rinishini afzal ko'rdi (2026-12-16). «initial» — o'zgaruvchi
+         bo'sh, var(--fs-N, Npx) asl o'lchamni oladi. */
+      /* ── Doskalarni sichqoncha bilan yonga surish (2026-12-16) ──────
+         Egasi: «tachpadda bo'lyapti, sichqoncha bilan yondagi
+         ustunlarni ko'ra olmayapman». Sabab: butun ilovada scrollbar
+         yashirilgan (::-webkit-scrollbar {display:none}), sichqoncha
+         g'ildiragi esa faqat tik suradi. Endi sichqonchali qurilmada
+         Vazifalar va Kontent doskasida ingichka scrollbar ko'rinadi,
+         bo'sh joydan ushlab sudrab surish mumkin (doskaPan), Vazifalar
+         doskasida ustun ichi bo'lmagan joyda g'ildirak yonga suradi. */
+      @media (min-width: 860px) and (pointer: fine) {
+        .tb-board, .kp-doska { scrollbar-width: thin; scrollbar-color: var(--bd4) transparent; cursor: grab; }
+        .tb-board.pan, .kp-doska.pan { cursor: grabbing; user-select: none; }
+        .tb-board.pan *, .kp-doska.pan * { cursor: grabbing !important; }
+        .tb-board .tb4-card, .kp-doska .kp-dk, .tb-board button, .kp-doska button { cursor: pointer; }
+      }
+      #screen-tasks { --fs-10_5: initial; --fs-11: initial; --fs-11_5: initial; --fs-12: initial; --fs-12_5: initial; --fs-13: initial; --fs-13_5: initial; --fs-14: initial; --fs-14_5: initial; }
       @media (min-width: 1280px) {
         :root {
           --fs-10_5: 11px;
@@ -36431,6 +36440,54 @@
         e.dataTransfer.effectAllowed = "move";
         e.target.classList.add("drag");
       }
+      // Doskani sichqoncha bilan surish (CSS izohiga qarang). Kartochka,
+      // tugma va maydonlardan boshlangan bosish tegilmaydi — ular o'z
+      // ishini qiladi (karta sudrash, ochish).
+      (function doskaPan() {
+        if (!window.matchMedia("(pointer: fine)").matches) return;
+        const DOSKA = ".tb-board, .kp-doska";
+        const TEGMA = "button, a, input, textarea, select, label, [draggable='true'], .tb4-card, .kp-dk, [contenteditable]";
+        let pan = null;
+        document.addEventListener("mousedown", (e) => {
+          if (e.button !== 0 || innerWidth < 860) return;
+          const b = e.target.closest(DOSKA);
+          if (!b || e.target.closest(TEGMA) || b.scrollWidth <= b.clientWidth) return;
+          pan = { b, x: e.clientX, sl: b.scrollLeft, yurdi: false };
+        });
+        document.addEventListener("mousemove", (e) => {
+          if (!pan) return;
+          const dx = e.clientX - pan.x;
+          if (!pan.yurdi && Math.abs(dx) < 4) return;
+          if (!pan.yurdi) {
+            pan.yurdi = true;
+            pan.b.classList.add("pan");
+            pan.b.style.scrollSnapType = "none";
+          }
+          pan.b.scrollLeft = pan.sl - dx;
+          e.preventDefault();
+        });
+        document.addEventListener("mouseup", () => {
+          if (!pan) return;
+          pan.b.classList.remove("pan");
+          pan.b.style.scrollSnapType = "";
+          // Surishdan keyingi «click» ustundagi narsani ochib yubormasin.
+          if (pan.yurdi) document.addEventListener("click", (e) => e.stopPropagation(), { capture: true, once: true });
+          pan = null;
+        });
+        // Vazifalar doskasi ekran balandligiga sig'adi (ustunlar ichida
+        // suriladi), shuning uchun ustun ro'yxatidan tashqaridagi
+        // g'ildirak — sarlavha, bo'sh joy — yonga suradi.
+        document.addEventListener("wheel", (e) => {
+          if (innerWidth < 860 || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+          const b = e.target.closest(".tb-board");
+          if (!b || b.scrollWidth <= b.clientWidth) return;
+          for (let el = e.target; el && el !== b; el = el.parentElement) {
+            if (el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return;
+          }
+          b.scrollLeft += e.deltaY;
+          e.preventDefault();
+        }, { passive: false });
+      })();
       function kpDragOver(e) {
         if (!kpDragId) return;
         e.preventDefault();
