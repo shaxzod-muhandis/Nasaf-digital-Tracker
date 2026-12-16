@@ -3809,6 +3809,16 @@ app.get("/api/projects", auth, async (req, res) => {
           [req.user.id],
         );
 
+    // Qarz yopilib yangi oy ochilgan bo'lsa — keyingi oy hisobiga
+    // kutayotganlar shu yerda joylanadi (cron'ni kutmasdan).
+    const kutLoy = (await db.query(
+      `select distinct project_id from kutilgan_kataklar where joylandi_at is null and project_id = any($1::uuid[])`,
+      [projectsR.rows.map((pr) => pr.id)],
+    )).rows.map((x) => String(x.project_id));
+    for (const pr of projectsR.rows) {
+      if (kutLoy.includes(String(pr.id))) await kutilganKataklarniJoyla(pr).catch((e) => console.error("[kutilgan]", e.message));
+    }
+
     const projectIds = projectsR.rows.map((pr) => pr.id);
     const assigneesByProject = {};
     if (projectIds.length) {
@@ -3939,6 +3949,14 @@ app.get("/api/projects", auth, async (req, res) => {
       // Kontent plan (2026-12-14): plani bor davrda post katagi qo'lda
       // belgilanmaydi (server ham 409 qaytaradi) — panel katakni qulflab,
       // bosilganda postning o'zini ochadi.
+      // Keyingi oy hisobiga kutayotganlar (qarz yopilgach yangi oyga tushadi).
+      const kutR = await db.query(
+        `select k.id, k.type, k.work_date, k.created_at, k.xato, k.marked_by,
+                coalesce(nullif(trim(coalesce(u.first_name,'') || ' ' || coalesce(u.last_name,'')), ''), u.username) as kim
+           from kutilgan_kataklar k left join users u on u.id = k.marked_by
+          where k.project_id = $1 and k.joylandi_at is null order by k.created_at`,
+        [project.id],
+      );
       const kpR = await db.query(
         `select (select 1 from kontent_plans pl join kontent_posts p on p.plan_id = pl.id and not p.bekor
                   where pl.project_id = $1 and pl.period_start = $2 limit 1) as bor,
@@ -3950,6 +3968,7 @@ app.get("/api/projects", auth, async (req, res) => {
         id: project.slug,
         kontentPlan: !!kpR.rows[0]?.bor,
         kontentKataklar: kpR.rows[0]?.kataklar || {},
+        kutilgan: kutR.rows.map((k) => ({ id: k.id, type: k.type, workDate: k.work_date, kim: k.kim, markedBy: k.marked_by, xato: k.xato })),
         label: project.label,
         // Vazifalar doskasi va Ruxsatlar bir xil rangdan foydalanadi —
         // xodim bir ekranda o'rgangan rangni ikkinchisida ham taniydi.
@@ -5639,7 +5658,7 @@ async function tgHandleCallback(cq) {
     const [tur, postId, qism] = String(cq.data).split(":");
     const r = tur === "kp"
       ? await kpOtkaz(postId, user, { kutilganBosqich: qism })
-      : await kpOtkaz(postId, user, { hisob: qism === "k" ? "keyingi" : "joriy" });
+      : await kpOtkaz(postId, user, { hisob: { k: "keyingi", q: "qarz" }[qism] || "joriy" });
     const asl = escHtmlTg(cq.message.text || "");
     const ochish = { text: "Ochish", web_app: { url: `${APP_URL}/?kontent=${postId}` } };
     if (r.status === 200) {
@@ -5649,7 +5668,10 @@ async function tgHandleCallback(cq) {
     } else if (r.code === "KP_HISOB") {
       await tgEditMessage(chat.id, cq.message.message_id,
         `${asl}\n\n❓ ${escHtmlTg(r.error)}`,
-        { inline_keyboard: [[
+        { inline_keyboard: [r.holat === "qarz" ? [
+          { text: "O'tgan oy qarzini yopadi", callback_data: `kh:${postId}:q` },
+          { text: "O'z oyi hisobiga", callback_data: `kh:${postId}:j` },
+        ] : [
           { text: "Shu oy hisobiga", callback_data: `kh:${postId}:j` },
           { text: "Keyingi oy hisobiga", callback_data: `kh:${postId}:k` },
         ], [ochish]] });
@@ -6881,9 +6903,16 @@ function postNcoinOluvchilari(project, { isDesignPost, designerUserId, videograp
 }
 // Bitta davrda bir tur bo'yicha nechta qo'shimcha ish qo'shish mumkin.
 const QOSHIMCHA_CHEGARA = 50;
-app.patch("/api/checks", auth, async (req, res) => {
+// Belgilash mantig'i nomli funksiyada: HTTP so'rovdan tashqari, keyingi oy
+// hisobiga kutayotgan kataklarni yangi davrga joylash ham aynan shu yo'ldan
+// o'tadi (Ncoin, tabel, bildirishnoma — hammasi bir xil).
+async function checksPatch(req, res) {
   try {
     const { projectSlug, type, seqNumber, checked, cycleId } = req.body;
+    // Ichki joylash (kutilganKataklarniJoyla) — tashqi so'rov bu belgini
+    // qo'ya olmaydi (route'da o'chiriladi).
+    const ichkiJoylash = req.ichkiJoylash === true;
+    const hisob = ["joriy", "keyingi"].includes(req.body.hisob) ? req.body.hisob : null;
     // Yangi (ixtiyoriy) maydonlar: kim montaj qildi, kim video oldi,
     // va ish qaysi kuni bajarildi (kalendar shu sana bo'yicha chiziladi).
     // editorId/videographerId — ESKI, staff-based tanlov (endi faqat
@@ -7047,12 +7076,46 @@ app.patch("/api/checks", auth, async (req, res) => {
       return res.status(403).json({ error: "Yopilgan davrni faqat admin o'zgartira oladi" });
     }
 
+    // QAYSI OY HISOBIGA (egasi, 2026-12-16). Faol davrda yangi katak
+    // belgilanayotganda ikki holatda so'raladi:
+    //   • reja to'lgan (ortiqcha) — shu oyga qo'shimcha ish (ba'zi
+    //     loyihalar ortiqchasiga alohida to'laydi) yoki keyingi oy hisobiga;
+    //   • oy muddati o'tib qarzli turibdi — qarzni yopadi yoki keyingi oy
+    //     hisobiga (keyingi oy uchun oldindan chiqqan kontent).
+    // Yopilgan davrga qaytib qarz yopish (cycleId) va ichki joylash — so'ralmaydi.
+    if (checked && !ichkiJoylash && !cycleId && cycle.status === "active") {
+      const mavjud = (await db.query(`select 1 from checks where cycle_id = $1 and type = $2 and seq_number = $3`, [cycle.id, type, seq])).rows[0];
+      const ortiqcha = seq > targetCount;
+      const qarzli = cycle.period_end < todayTashkent();
+      if (!mavjud && (ortiqcha || qarzli)) {
+        if (!hisob) {
+          return res.status(422).json({
+            error: "Bu kontent qaysi oy hisobiga yozilsin?",
+            code: "HISOB_KERAK",
+            holat: ortiqcha ? "ortiqcha" : "qarz",
+            davr: { start: cycle.period_start, end: cycle.period_end },
+          });
+        }
+        if (hisob === "keyingi") {
+          const sorov = { ...req.body };
+          ["projectSlug", "type", "seqNumber", "checked", "cycleId", "hisob", "workDate"].forEach((k) => delete sorov[k]);
+          const k = await db.query(
+            `insert into kutilgan_kataklar (project_id, type, dan_cycle_index, sorov, work_date, marked_by)
+             values ($1, $2, $3, $4::jsonb, $5, $6) returning id`,
+            [project.id, type, cycle.cycle_index, JSON.stringify(sorov), workDate || todayTashkent(), req.user.id],
+          );
+          const { doneK, doneS } = await countDoneChecks(db, cycle.id);
+          return res.json({ ok: true, kutilmoqda: true, kutilganId: k.rows[0].id, checked: false, doneK, doneS, cycleStatus: cycle.status, isDebt: cycle.is_debt });
+        }
+      }
+    }
+
     // Ish sanasi chegarasi (D10 «Boshqa sana»). Avval istalgan sana
     // qabul qilinardi: davr boshidan oldingi sana hech qaysi haftaga
     // tushmay haftalik grafikdan yo'qolardi, kelajak sana esa
     // Faollikni buzardi. Endi: davr boshidan bugungacha. Yopilgan
     // davrda — o'sha davr oralig'ida (o'tgan oy ishi bugunga yozilmasin).
-    if (checked && workDate) {
+    if (checked && workDate && !ichkiJoylash) {
       const bugun = todayTashkent();
       const oxiri = cycle.status === "active" ? bugun : (cycle.period_end < bugun ? cycle.period_end : bugun);
       if (workDate > bugun) {
@@ -7383,6 +7446,10 @@ app.patch("/api/checks", auth, async (req, res) => {
   } catch (e) {
     serverError(res, e, "PATCH /api/checks");
   }
+}
+app.patch("/api/checks", auth, (req, res) => {
+  delete req.ichkiJoylash;
+  return checksPatch(req, res);
 });
 
 // ── KONTENT PLAN (2026-12-14, egasi) ─────────────────────────────────
@@ -7591,6 +7658,11 @@ async function kpOdamlar(postlar, jamoa) {
 // "keyingi" deb belgilangan bo'lsa — keyingi davr (egasi, 2026-12-14).
 async function kpKatakDavri(post) {
   const pl = (await db.query(`select * from kontent_plans where id = $1`, [post.plan_id])).rows[0];
+  // «qarz» — o'tgan oy qarzini yopadi: loyihaning faol (qarzli) davriga.
+  if (post.hisob === "qarz") {
+    const a = (await db.query(`select * from project_cycles where project_id = $1 and status = 'active' limit 1`, [post.project_id])).rows[0];
+    if (a) return { plan: pl, start: a.period_start, cycle: a };
+  }
   const start = post.hisob === "keyingi" ? addDays(pl.period_end, 1) : pl.period_start;
   const c = (await db.query(`select * from project_cycles where project_id = $1 and period_start = $2`, [post.project_id, start])).rows[0];
   return { plan: pl, start, cycle: c || null };
@@ -7717,6 +7789,70 @@ async function kpKutilganKataklar(project) {
   }
 }
 
+// Keyingi oy hisobiga kutayotgan post/stories'ni yangi davrga joylaydi.
+// Shart: loyihaning faol davri ular belgilangan davrdan keyingisi bo'lsin
+// (qarz yopilib, yangi oy ochilgan). Har biri bo'sh birinchi katakka,
+// reja to'lsa — qo'shimcha sifatida tushadi; Ncoin/tabel oddiy belgilash
+// yo'li (checksPatch) orqali.
+async function kutilganKataklarniJoyla(project) {
+  const r = await db.query(
+    `select * from kutilgan_kataklar where project_id = $1 and joylandi_at is null order by created_at`,
+    [project.id],
+  );
+  if (!r.rows.length) return 0;
+  const { cycle } = await ensureCurrentCycle(db, project);
+  if (!cycle) return 0;
+  let n = 0;
+  for (const k of r.rows) {
+    if (cycle.cycle_index <= k.dan_cycle_index) continue;
+    try {
+      const target = k.type === "k" ? cycle.posts_target : cycle.stories_target;
+      const band = new Set((await db.query(`select seq_number from checks where cycle_id = $1 and type = $2`, [cycle.id, k.type])).rows.map((x) => x.seq_number));
+      let seq = 1;
+      while (seq <= target && band.has(seq)) seq++;
+      if (seq > target) seq = Math.max(target, ...band, 0) + 1;
+      const user = (await db.query(`select * from users where id = $1`, [k.marked_by])).rows[0];
+      if (!user) throw new Error("Belgilagan xodim topilmadi");
+      const javob = { kod: 200, body: null };
+      const res = { status(c) { javob.kod = c; return this; }, json(b) { javob.body = b; return this; } };
+      await checksPatch(
+        {
+          user,
+          ichkiJoylash: true,
+          body: { ...k.sorov, projectSlug: project.slug, type: k.type, seqNumber: seq, checked: true, cycleId: cycle.id, workDate: k.work_date },
+        },
+        res,
+      );
+      if (javob.kod !== 200) throw new Error(javob.body?.error || `kod ${javob.kod}`);
+      await db.query(
+        `update kutilgan_kataklar set joylandi_at = now(), joylandi_cycle_id = $2, joylandi_seq = $3, xato = null where id = $1`,
+        [k.id, cycle.id, seq],
+      );
+      n++;
+    } catch (e) {
+      console.error("[kutilgan katak]", k.id, e.message);
+      await db.query(`update kutilgan_kataklar set xato = $2 where id = $1`, [k.id, String(e.message).slice(0, 300)]).catch(() => {});
+    }
+  }
+  return n;
+}
+
+// Kutayotganni bekor qilish (adashib «keyingi oy» bosilgan bo'lsa).
+app.delete("/api/kutilgan-kataklar/:id", auth, async (req, res) => {
+  try {
+    const k = (await db.query(`select * from kutilgan_kataklar where id = $1 and joylandi_at is null`, [req.params.id])).rows[0];
+    if (!k) return res.status(404).json({ error: "Topilmadi yoki allaqachon joylangan" });
+    if (!isAdminRole(req.user.role)) {
+      const smm = (await db.query(`select 1 from permissions where project_id = $1 and user_id = $2 and role = 'smm'`, [k.project_id, req.user.id])).rows[0];
+      if (!smm && String(k.marked_by) !== String(req.user.id)) return res.status(403).json({ error: "Faqat belgilagan odam, loyiha SMM'i yoki admin bekor qiladi" });
+    }
+    await db.query(`delete from kutilgan_kataklar where id = $1`, [k.id]);
+    res.json({ ok: true });
+  } catch (e) {
+    serverError(res, e, "DELETE /api/kutilgan-kataklar/:id");
+  }
+});
+
 async function kpTarix(postId, userId, tur, { bosqichdan = null, bosqichga = null, matn = null } = {}) {
   await db.query(
     `insert into kontent_tarix (post_id, user_id, tur, bosqichdan, bosqichga, matn) values ($1,$2,$3,$4,$5,$6)`,
@@ -7773,16 +7909,22 @@ async function kpOtkaz(postId, user, { kutilganBosqich = null, hisob = null } = 
   }
   if (keyingi === "joylandi") {
     // Rejadan ortiq post — qaysi davr hisobiga (egasi, 2026-12-14).
-    if (hisob && ["joriy", "keyingi"].includes(hisob)) {
+    if (hisob && ["joriy", "keyingi", "qarz"].includes(hisob)) {
       await db.query(`update kontent_posts set hisob = $2 where id = $1`, [post.id, hisob]);
       post.hisob = hisob;
     }
     if (!post.hisob) {
-      const { cycle } = await kpKatakDavri(post);
+      const { cycle, start } = await kpKatakDavri(post);
+      // Qarzli oy turibdi, post esa keyingi oy rejasidan — o'tgan oy
+      // qarzini yopadimi yoki o'z oyi hisobiga kutadimi (egasi, 2026-12-16).
+      const faol = (await db.query(`select * from project_cycles where project_id = $1 and status = 'active' limit 1`, [post.project_id])).rows[0];
+      if (faol && faol.period_end < todayTashkent() && faol.period_start < start) {
+        return { status: 422, error: "O'tgan oy qarzi hali yopilmagan. Bu post qaysi oy hisobiga yozilsin?", code: "KP_HISOB", holat: "qarz", qarzDavr: { start: faol.period_start, end: faol.period_end } };
+      }
       if (cycle) {
         const band = (await db.query(`select count(*)::int as n from checks where cycle_id = $1 and type = 'k' and seq_number <= $2`, [cycle.id, cycle.posts_target])).rows[0].n;
         if (band >= cycle.posts_target) {
-          return { status: 422, error: "Bu davr rejasi to'lgan. Post qaysi oy hisobiga yozilsin?", code: "KP_HISOB" };
+          return { status: 422, error: "Bu davr rejasi to'lgan. Post qaysi oy hisobiga yozilsin?", code: "KP_HISOB", holat: "ortiqcha" };
         }
       }
     }
@@ -8443,7 +8585,7 @@ app.post("/api/kontent/postlar/:id/otkaz", auth, async (req, res) => {
     const x = await kpPostVaHuquq(req, res);
     if (!x) return;
     const r = await kpOtkaz(x.post.id, req.user, { kutilganBosqich: req.body.bosqich || null, hisob: req.body.hisob || null });
-    if (r.status !== 200) return res.status(r.status).json({ error: r.error, code: r.code, bosqich: r.bosqich });
+    if (r.status !== 200) return res.status(r.status).json({ error: r.error, code: r.code, bosqich: r.bosqich, holat: r.holat, qarzDavr: r.qarzDavr });
     res.json({ ok: true, post: await kpPostJavob(r.post, x.jamoa), katak: r.katak });
   } catch (e) {
     serverError(res, e, "POST /api/kontent/postlar/:id/otkaz");
@@ -10738,6 +10880,11 @@ app.all("/api/cron-daily", async (req, res) => {
       );
       for (const pr of r.rows) await kpKutilganKataklar(pr);
       results.push({ path: "kontent-kataklar", loyihalar: r.rows.length });
+      const kk = await db.query(
+        `select distinct p.* from projects p join kutilgan_kataklar k on k.project_id = p.id where k.joylandi_at is null`,
+      );
+      for (const pr of kk.rows) await kutilganKataklarniJoyla(pr);
+      results.push({ path: "kutilgan-kataklar", loyihalar: kk.rows.length });
     } catch (e) {
       console.error("[cron-daily kontent]", e.message);
       results.push({ path: "kontent-kataklar", error: e.message });

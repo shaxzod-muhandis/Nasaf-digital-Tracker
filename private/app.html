@@ -14617,6 +14617,18 @@
       .kp-opt small { display: block; font-size: 12px; color: var(--t3); }
       .kp-opt .rd { margin-left: auto; width: 18px; height: 18px; border-radius: 99px; border: 2px solid var(--bd4); flex: none; }
       .kp-opt.on .rd { border: 5px solid var(--brand); }
+      .hs-izoh { font-size: 13px; color: var(--t5); line-height: 1.5; margin-bottom: 12px; }
+      .hs-mod .kp-opt + .kp-opt { margin-top: 8px; }
+      .kut-blok { margin: 12px 16px 4px; padding: 12px 14px; border-radius: 14px; background: var(--surf2); border: 1px dashed var(--bd4); }
+      .m5-trk .kut-blok, .d4-page .kut-blok { margin-left: 0; margin-right: 0; }
+      .kut-t { display: flex; align-items: baseline; gap: 8px; font-size: 13.5px; }
+      .kut-t span { font-size: 12px; color: var(--brand); font-weight: 600; }
+      .kut-s { font-size: 12px; color: var(--t3); margin: 3px 0 8px; }
+      .kut-r { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--bd1); font-size: 12.5px; }
+      .kut-tur { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--chip); color: var(--t2); }
+      .kut-m { flex: 1; min-width: 0; color: var(--t2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .kut-x { border: 0; background: none; color: var(--t3); font: inherit; font-size: 12px; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+      .kut-x:hover { color: var(--red); background: var(--chip); }
       .kp-opt .cb { margin-left: auto; width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--bd4); flex: none; display: grid; place-items: center; }
       .kp-opt.on .cb { background: var(--brand); border-color: var(--brand); }
       .kp-opt.on .cb::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
@@ -16661,11 +16673,20 @@
         const body = { projectSlug, type, seqNumber: num, checked };
         if (cycleId) body.cycleId = cycleId;
         if (extra) Object.assign(body, extra); // editorId, videographerId, workDate
-        const res = await apiFetch("/api/checks", {
+        let res = await apiFetch("/api/checks", {
           method: "PATCH",
           body: JSON.stringify(body),
         });
-        const data = await res.json().catch(() => ({}));
+        let data = await res.json().catch(() => ({}));
+        // Reja to'lgan yoki oy qarzli — server qaysi oy hisobiga ekanini
+        // so'raydi (egasi, 2026-12-16). Tanlov bilan qayta yuboriladi.
+        if (res.status === 422 && data.code === "HISOB_KERAK") {
+          const hisob = await hisobSorash({ ...data, type });
+          if (!hisob) throw new Error("Bekor qilindi");
+          body.hisob = hisob;
+          res = await apiFetch("/api/checks", { method: "PATCH", body: JSON.stringify(body) });
+          data = await res.json().catch(() => ({}));
+        }
         if (!res.ok) {
           showToast("⚠ " + (data.error || "Xato"));
           throw new Error(data.error || "Xato");
@@ -16675,7 +16696,73 @@
         worklog = null;
         tb2 = null; // Tabel keshini bo'shatamiz — qayta yuklansin
         refreshAllViews();
+        if (data.kutilmoqda) showToast("Keyingi oy hisobiga saqlandi — yangi oy ochilganda o'zi tushadi");
         return data;
+      }
+
+      // «Qaysi oy hisobiga?» — treker (stories, qo'lda post) va Kontent plan
+      // uchun bitta oyna. holat: "ortiqcha" (reja to'lgan) yoki "qarz"
+      // (oy muddati o'tib qarzli). Qaytaradi: tanlangan kalit yoki null.
+      function hisobSorash({ holat, type, davr, qarzDavr, kontent }) {
+        return new Promise((ok) => {
+          const nom = type === "s" ? "stories" : "post";
+          const d = davr || qarzDavr;
+          const oraliq = d ? `${fmtDay(parseISO(String(d.start).slice(0, 10)))} – ${fmtDay(parseISO(String(d.end).slice(0, 10)))}` : "";
+          const qarz = holat === "qarz";
+          const variantlar = qarz
+            ? [
+                [kontent ? "qarz" : "joriy", "O'tgan oy qarzini yopadi", `${oraliq ? oraliq + " davri" : "Qarzli davr"} katagiga yoziladi`],
+                [kontent ? "joriy" : "keyingi", kontent ? "O'z oyi hisobiga" : "Keyingi oy hisobiga", "Hozir belgilanmaydi — qarz yopilib, yangi oy ochilganda o'zi tushadi"],
+              ]
+            : [
+                ["joriy", "Shu oyga qo'shimcha", "Rejadan tashqari ish — foiz 100% dan oshadi (ortiqchasiga to'laydigan loyiha)"],
+                ["keyingi", "Keyingi oy hisobiga", "Keyingi oy rejasidagi birinchi bo'sh katakka tushadi"],
+              ];
+          const m = kpModal(
+            qarz ? "Qaysi oy hisobiga?" : "Reja to'lgan — qaysi oy hisobiga?",
+            `<div class="hs-izoh">${qarz ? `O'tgan oy qarzi hali yopilmagan${oraliq ? ` (${escHtml(oraliq)})` : ""}. Bu ${nom} qarzni yopadimi yoki keyingi oy uchun oldindan chiqdimi?` : `Bu oy rejasi to'liq bajarilgan — bu ${nom} ortiqcha.`}</div>
+            ${variantlar.map(([k, b, sm]) => `<button type="button" class="kp-opt" data-v="${k}"><div><b>${b}</b><small>${sm}</small></div><span class="rd"></span></button>`).join("")}
+            <div class="kp-modal-f"><button class="kp-btn" data-yop>Bekor qilish</button><button class="kp-btn blue" id="hs-ok" disabled>Davom etish</button></div>`,
+            "hs-mod",
+          );
+          let tanlov = null;
+          const yop = (v) => { m.remove(); ok(v); };
+          m.onclick = (e) => e.target === m && yop(null);
+          m.querySelector(".sheet-close").onclick = () => yop(null);
+          m.querySelector("[data-yop]").onclick = () => yop(null);
+          m.querySelectorAll(".kp-opt").forEach((b) => (b.onclick = () => {
+            tanlov = b.dataset.v;
+            m.querySelectorAll(".kp-opt").forEach((x) => x.classList.toggle("on", x === b));
+            m.querySelector("#hs-ok").disabled = false;
+          }));
+          m.querySelector("#hs-ok").onclick = () => yop(tanlov);
+        });
+      }
+
+      // Trekerda: keyingi oy hisobiga kutayotganlar (bekor qilsa bo'ladi).
+      function kutilganHtml(p) {
+        const ls = p.kutilgan || [];
+        if (!ls.length) return "";
+        const k = ls.filter((x) => x.type === "k").length;
+        const st = ls.length - k;
+        return `<div class="kut-blok">
+            <div class="kut-t"><b>Keyingi oy hisobiga kutmoqda</b><span>${[k ? `${k} post` : "", st ? `${st} stories` : ""].filter(Boolean).join(" · ")}</span></div>
+            <div class="kut-s">Keyingi oy ochilganda${mkgIsDebt(p) ? " (avval qarz yopiladi)" : ""} birinchi bo'sh kataklarga o'zi tushadi.</div>
+            ${ls.map((x) => `<div class="kut-r"><span class="kut-tur ${x.type}">${x.type === "k" ? "Post" : "Stories"}</span><span class="kut-m">${x.workDate ? escHtml(fmtDay(parseISO(String(x.workDate).slice(0, 10)))) : ""}${x.kim ? ` · ${escHtml(x.kim)}` : ""}${x.xato ? ` · <span style="color:var(--red)">${escHtml(x.xato)}</span>` : ""}</span><button class="kut-x" onclick="kutilganBekor('${escArg(x.id)}')">Bekor</button></div>`).join("")}
+          </div>`;
+      }
+      async function kutilganBekor(id) {
+        if (!(await uiConfirm("Bekor qilinsinmi?", "Bu kontent keyingi oyga yozilmaydi. Kerak bo'lsa katakni qaytadan belgilaysiz.", "Bekor qilish"))) return;
+        try {
+          const r = await apiFetch(`/api/kutilgan-kataklar/${id}`, { method: "DELETE" });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.error || "Xato");
+          await loadProjects();
+          refreshAllViews();
+          showToast("Bekor qilindi");
+        } catch (e) {
+          showToast("⚠ " + e.message);
+        }
       }
 
       async function loadStaff() {
@@ -25464,7 +25551,7 @@
               <span class="mkg-debt-b">${kech > 0 ? `${kech} kun kechikdi` : "Muddat tugadi"}</span>
               <span class="mkg-debt-p">${davr ? `${davr}-davr · ` : ""}${escHtml(fmtDay(parseISO(p.periodEnd)))}da tugagan</span>
             </div>
-            <div class="mkg-debt-s">Qarz yopilmaguncha ${davr ? davr + 1 + "-davr" : "keyingi davr"} ochilmaydi. Qoldi: <b>${qolgan.join(", ") || "—"}</b>. Belgilangan ish ${davr ? davr + "-davrga" : "shu davrga"} yoziladi.</div>
+            <div class="mkg-debt-s">Qarz yopilmaguncha ${davr ? davr + 1 + "-davr" : "keyingi davr"} ochilmaydi. Qoldi: <b>${qolgan.join(", ") || "—"}</b>. Belgilashda so'raladi: qarzni yopadimi yoki keyingi oy hisobigami.</div>
           </div>`;
       }
 
@@ -25765,7 +25852,7 @@
           todayHtml = `<div style="padding:16px 14px;font-size:12.5px;color:var(--t3)">Bugun hali hech narsa belgilanmagan</div>`;
 
         document.getElementById("tracker-body").innerHTML = `
-          ${fbCardHtml(p)}
+          ${fbCardHtml(p)}${kutilganHtml(p)}
           <div class="cal-week">${WD.map((w) => `<span>${w}</span>`).join("")}</div>
           <div class="cal-grid">${cells}</div>
           <div class="cal-legend">
@@ -25836,7 +25923,7 @@
           ? `<div class="m5-legend"><span><i style="background:#7c3aed"></i>Atmosferali</span><span><i style="background:#c4b5fd"></i>Informatsion</span></div>`
           : "";
         document.getElementById("tracker-body").innerHTML = `<div class="m5-page m5-trk">
-            ${fbCardHtml(p)}
+            ${fbCardHtml(p)}${kutilganHtml(p)}
             ${qarzli ? mkgDebtHtml(p) : ""}
             ${seg}
             ${hafta}
@@ -25893,7 +25980,7 @@
 
         const qarzli = mkgIsDebt(p);
         document.getElementById("tracker-body").innerHTML = `
-          ${fbCardHtml(p)}
+          ${fbCardHtml(p)}${kutilganHtml(p)}
           ${qarzli ? mkgDebtHtml(p) : ""}
           ${trkD4CellsHtml(p, "k", qarzli)}
           ${trkD4CellsHtml(p, "s", qarzli)}`;
@@ -36932,21 +37019,15 @@
           }
           refreshMyNcoin?.();
         } catch (e) {
-          if (e.code === "KP_HISOB") return kpHisobOyna(p);
+          if (e.code === "KP_HISOB") return kpHisobOyna(p, e.data || {});
           if (e.code === "KP_MASULSIZ") return kpTasdiq("Mas'ul yo'q", e.message, "Tanlash", () => kpOchPost(p.id).then(() => kpMasulOyna(e.data?.bosqich || p.keyingi)));
           if (e.code === "KP_ESKI") { showToast(e.message); return kpPostQayta(); }
           showToast(e.message);
         }
       }
-      function kpHisobOyna(p) {
-        const st = { v: "keyingi" };
-        const m = kpModal("Post qaysi oy hisobiga yozilsin?", `
-          <div style="font-size:13px;color:var(--t5);margin-bottom:12px">Bu davr rejasi to'lgan — post rejadan ortiq. Egasi qarori: ortiqcha post yo shu oyga qo'shimcha ish bo'ladi, yo keyingi oy rejasiga yoziladi.</div>
-          <button class="kp-opt" data-v="joriy"><div><b>Shu oy hisobiga</b><small>Qo'shimcha ish sifatida — foiz 100% dan oshadi</small></div><span class="rd"></span></button>
-          <button class="kp-opt on" data-v="keyingi"><div><b>Keyingi oy hisobiga</b><small>Keyingi davr rejasidagi bitta post katagi belgilanadi</small></div><span class="rd"></span></button>
-          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-hs-ok">Joylandi</button></div>`);
-        m.querySelectorAll(".kp-opt").forEach((b) => (b.onclick = () => { st.v = b.dataset.v; m.querySelectorAll(".kp-opt").forEach((x) => x.classList.toggle("on", x === b)); }));
-        m.querySelector("#kp-hs-ok").onclick = () => { m.remove(); kpOtkaz(p, st.v); };
+      async function kpHisobOyna(p, d = {}) {
+        const v = await hisobSorash({ holat: d.holat || "ortiqcha", type: "k", qarzDavr: d.qarzDavr, kontent: true });
+        if (v) kpOtkaz(p, v);
       }
       let kpUndoTimer = null;
       function kpUndo(matn, fn) {
