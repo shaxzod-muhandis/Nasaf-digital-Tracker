@@ -14524,7 +14524,10 @@
       .kp-pk-holat h2 { margin: 0; font: 700 18px Sora, system-ui, sans-serif; color: var(--ink); }
       .kp-pk-holat.kech h2 { color: var(--red); }
       .kp-pk-holat .kp-warn { margin-top: 3px; }
-      .kp-yol { display: flex; align-items: flex-start; margin: 14px 0 4px; overflow-x: auto; padding-bottom: 4px; }
+      /* overflow-x: auto vertikal tomonni ham kesadi — joriy bosqich
+         doirasining 4px halqasi (box-shadow) tepadan kesilib qolardi
+         (egasi, 2026-12-17). Halqa sig'ishi uchun tepada 5px joy. */
+      .kp-yol { display: flex; align-items: flex-start; margin: 9px 0 4px; overflow-x: auto; padding: 5px 0 4px; }
       .kp-yq { flex: 1; min-width: 62px; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; font-size: var(--fs-11, 11px); color: var(--t3); }
       .kp-yq::before { content: ""; position: absolute; top: 15px; left: -50%; right: 50%; height: 2px; background: var(--track); z-index: 0; }
       .kp-yq:first-child::before { display: none; }
