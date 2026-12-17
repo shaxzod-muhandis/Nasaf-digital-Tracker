@@ -7657,6 +7657,7 @@ function kpPostShakl(p, jamoa, odamlar, bugun, toliq) {
     bosqichNomi: KP.BOSQICH_NOMI[p.bosqich],
     holatNomi: p.bekor ? "Bekor qilindi" : KP.BOSQICH_HOLATI[p.bosqich],
     bosqichVaqti: p.bosqich_vaqti,
+    yaratildi: p.created_at,
     masul: hozir ? hozir.masul : null,
     muddat: hozir ? hozir.muddat : null,
     keyingi,

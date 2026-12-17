@@ -36566,8 +36566,13 @@
       function kpDoskaHtml(umumiy) {
         const P = umumiy ? kpDoskaFiltr() : kpFiltrlangan().filter((p) => !p.bekor);
         const ustunlar = ["goya", "ssenariy", "syomka", "montaj", "tekshiruv", "mijozda", "joylandi"];
+        // Ustun ichida — oxirgi qo'shilgan post tepada (egasi, 2026-12-17).
+        // Avval sana bo'yicha edi: plan ichida qo'shilgan yangi g'oya
+        // sanasiz bo'lgani uchun ustunning eng oxiriga tushib, ko'rinmay
+        // qolardi.
+        const yangiOldin = (a, b) => String(b.yaratildi || "").localeCompare(String(a.yaratildi || "")) || (b.nomer || 0) - (a.nomer || 0);
         return `<div class="kp-doska" id="kp-doska">${ustunlar.map((b) => {
-          const L = P.filter((p) => p.bosqich === b || (b === "montaj" && p.bosqich === "dizayn"));
+          const L = P.filter((p) => p.bosqich === b || (b === "montaj" && p.bosqich === "dizayn")).sort(yangiOldin);
           return `<div class="kp-dcol kp-b-${b}" data-b="${b}" ondragover="kpDragOver(event)" ondragleave="this.classList.remove('drop')" ondrop="kpDrop(event,'${b}')">
             <div class="kp-dcol-h"><span class="ic"><svg ${SVG_ATTRS}>${KP_BOSQICH[b].ico}</svg></span><div>${KP_BOSQICH[b].nom}${b === "montaj" ? "<small>va dizayn</small>" : ""}</div><span class="n">${L.length}</span></div>
             ${L.map((p) => {
