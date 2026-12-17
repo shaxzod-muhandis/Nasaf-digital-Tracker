@@ -1993,6 +1993,9 @@
         position: absolute; inset: 0; border-radius: 14px; display: none;
         align-items: center; justify-content: center; text-align: center; padding: 12px;
         background: var(--surf); font-size: var(--fs-13, 13px); font-weight: 600; color: var(--ink);
+        /* Qatlam sichqonchani o'ziga olmasin — aks holda uning ustiga
+           chiqqanda kartadan dragleave kelib, miltillardi. */
+        pointer-events: none;
       }
       .rb-card.over .rb-drop, .rb-card.deny .rb-drop { display: flex; }
       .rb-card.over { outline: 2px solid currentColor; }
@@ -30805,6 +30808,7 @@
       function rbDragEnd() {
         rbDrag = null;
         document.querySelectorAll(".rb-card.over, .rb-card.deny").forEach((el) => el.classList.remove("over", "deny"));
+        document.querySelectorAll(".rb-drop span").forEach((el) => delete el.dataset.u);
       }
       function rbDragOver(e, slug) {
         if (!rbDrag) return;
@@ -30812,17 +30816,25 @@
         const p = rbProject(slug);
         const bor = p?.members.some((m) => m.username === rbDrag);
         const card = e.currentTarget;
+        e.dataTransfer.dropEffect = bor ? "none" : "copy";
         card.classList.toggle("over", !bor);
         card.classList.toggle("deny", !!bor);
         const matn = card.querySelector(".rb-drop span");
-        if (matn) {
+        if (matn && matn.dataset.u !== rbDrag) {
+          matn.dataset.u = rbDrag;
           matn.textContent = bor
             ? `${rbName(rbDrag)} allaqachon shu loyihada`
             : `Qo'yib yuboring · ${rbRoleLabel(rbUser(rbDrag)?.position)} bo'lib qo'shiladi`;
         }
       }
+      // Kursor karta ICHIDAGI element (ism, tugma, qatlam) ustiga o'tganda
+      // ham brauzer `dragleave` beradi. Avval shunda qatlam o'chib, keyingi
+      // `dragover`da qayta yonardi — sudrayotganda karta miltillardi
+      // (egasi, 2026-12-17). Endi faqat kartadan haqiqatan chiqilganda.
       function rbDragLeave(e) {
-        e.currentTarget.classList.remove("over", "deny");
+        const card = e.currentTarget;
+        if (e.relatedTarget && card.contains(e.relatedTarget)) return;
+        card.classList.remove("over", "deny");
       }
       async function rbDrop(e, slug) {
         e.preventDefault();
