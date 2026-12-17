@@ -14525,7 +14525,7 @@
       .kp-pk-holat.kech h2 { color: var(--red); }
       .kp-pk-holat .kp-warn { margin-top: 3px; }
       .kp-yol { display: flex; align-items: flex-start; margin: 14px 0 4px; overflow-x: auto; padding-bottom: 4px; }
-      .kp-yq { flex: 1; min-width: 62px; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; font-size: var(--fs-10_5, 10.5px); color: var(--t3); }
+      .kp-yq { flex: 1; min-width: 62px; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; font-size: var(--fs-11, 11px); color: var(--t3); }
       .kp-yq::before { content: ""; position: absolute; top: 15px; left: -50%; right: 50%; height: 2px; background: var(--track); z-index: 0; }
       .kp-yq:first-child::before { display: none; }
       .kp-yq.otdi::before, .kp-yq.hozir::before { background: var(--brand); }
@@ -14545,7 +14545,9 @@
       .kp-kim { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-top: 10px; border-radius: 12px; background: var(--surf2); border: 1px solid var(--bd1); }
       .kp-kim b { display: block; font-size: var(--fs-13_5, 13.5px); font-weight: 600; }
       .kp-kim small { display: block; font-size: var(--fs-12, 12px); color: var(--t3); }
-      .kp-kim .alm { margin-left: auto; }
+      .kp-kim .alm { margin-left: auto; flex: none; }
+      .kp-kim b .rol { font-weight: 500; color: var(--t3); }
+      .kp-kim small .q { color: var(--red); }
       .kp-sec { padding: 14px; }
       .kp-sec-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
       .kp-sec-h .ic { width: 26px; height: 26px; border-radius: 8px; background: var(--cb); color: var(--c); display: inline-flex; align-items: center; justify-content: center; }
@@ -14700,7 +14702,11 @@
       .kp-ms-q .kal-chip[hidden] { display: none; }
       .kp-ms-mod .kp-modal-f { margin-top: 18px; }
       .kp-kim-avs { position: relative; flex: none; display: flex; }
-      .kp-kim-avs > i { position: absolute; right: -6px; bottom: -4px; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--brand); color: #fff; font: 700 var(--fs-11, 11px)/20px inherit; font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--surf2); }
+      /* «+N» — qo'shimcha odamlar. Avval `font: … inherit` yozilgan edi:
+         shorthand'da inherit bo'lmaydi, brauzer butun qoidani tashlab
+         16px qilardi — belgi avatarni yarmigacha yopardi (2026-12-17). */
+      .kp-kim-avs > i { position: absolute; right: -5px; bottom: -3px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 99px; background: var(--brand); color: #fff; font-family: Onest, system-ui, sans-serif; font-size: 10.5px; font-weight: 700; line-height: 18px; font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--surf2); }
+      [data-theme="dark"] .kp-kim-avs > i { color: #0b1220; }
       .kp-kim small.kp-kim-yana { display: block; color: var(--t2); }
       .kp-otk { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surf2); border: 1px solid var(--bd1); }
       .kp-otk .ar { color: var(--t3); }
@@ -14780,7 +14786,7 @@
         .kp-tool .sp { display: none; }
         .kp-ph-act .kp-btn span.t { display: none; }
         .kp-ph-t h1 { font-size: 18px; }
-        .kp-yq { min-width: 44px; font-size: 10px; }
+        .kp-yq { min-width: 46px; font-size: 11px; }
         .kp-tbl th:nth-child(1), .kp-tbl td:nth-child(1) { position: sticky; left: 0; z-index: 1; background: var(--surf); }
       }
 
@@ -37004,9 +37010,14 @@
         const men = p.masul && p.masul.username === kp.plan?.men;
         const qosh = hozir?.qoshimcha || [];
         const kim = p.bekor || p.bosqich === "joylandi" ? "" : `<div class="kp-kim">${qosh.length ? `<span class="kp-kim-avs">${kpAv(p.masul, "lg")}<i title="${escHtml(qosh.map((o) => o.toliqIsm || o.ism).join(", "))}">+${qosh.length}</i></span>` : kpAv(p.masul, "lg")}<div style="min-width:0">
-            <b>${p.masul ? escHtml(p.masul.toliqIsm) + (p.masul.username === kp.plan?.men ? " (siz)" : "") : "Mas'ul yo'q"}${hozir ? ` · ${escHtml(KP_BOSQICH[p.bosqich].rol.toLowerCase())}` : ""}${hozir?.zamena ? ` <span class="kp-tag" style="height:18px;font-size:var(--fs-10_5, 10.5px)">zamena</span>` : ""}</b>
+            <b>${p.masul ? escHtml(p.masul.toliqIsm) + (p.masul.username === kp.plan?.men ? " (siz)" : "") : "Mas'ul yo'q"}${hozir ? `<span class="rol"> · ${escHtml(KP_BOSQICH[p.bosqich].rol.toLowerCase())}</span>` : ""}${hozir?.zamena ? ` <span class="kp-tag" style="height:18px;font-size:var(--fs-10_5, 10.5px)">zamena</span>` : ""}</b>
             ${qosh.length ? `<small class="kp-kim-yana">Yana: ${qosh.map((o) => escHtml(o.ism) + (o.username === kp.plan?.men ? " (siz)" : "")).join(", ")}</small>` : ""}
-            <small>${p.bosqich === "syomka" && (p.syomkaVaqt || p.syomkaJoy) ? `Syomka: ${escHtml([p.syomkaVaqt, p.syomkaJoy].filter(Boolean).join(" · "))}` : p.muddat ? `Muddat: ${kpSana(p.muddat)}` : ""}</small></div>
+            <small>${p.bosqich === "syomka" && (p.syomkaVaqt || p.syomkaJoy)
+              // Syomka kalendarda bo'lsa ham muddat ko'rinsin: tepada
+              // «N kun kechikdi» yozuvi turibdi, pastda faqat syomka vaqti
+              // bo'lsa — qaysi sanadan kechikkani tushunarsiz edi.
+              ? `Syomka: ${escHtml([p.syomkaVaqt, p.syomkaJoy].filter(Boolean).join(" · "))}${p.muddat ? ` · <span class="${kech ? "q" : ""}">muddat ${kpSana(p.muddat)}</span>` : ""}`
+              : p.muddat ? `Muddat: ${kpSana(p.muddat)}` : ""}</small></div>
             ${t ? `<button class="kp-btn alm" style="height:32px" onclick="kpMasulOyna('${p.bosqich}')">${kpI(KPI.swap)}Almashtirish</button>` : ""}</div>`;
         const holat = `<div class="kp-card kp-pk-holat ${kech ? "kech" : ""}">
             <h2>${escHtml(holatMatn)}</h2>
