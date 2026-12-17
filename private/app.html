@@ -14721,12 +14721,34 @@
         .kp-hdr h1 { font-size: 22px; }
         .kp-ph { padding-right: calc(var(--d4-tg-right) - 28px); }
         .kp-mob { display: none !important; }
-        .kp-pk { width: 560px; box-shadow: -12px 0 32px rgba(15,23,42,.14); }
-        .kp-pk.toliq { width: calc(100% - 232px); }
-        .kp-pk-hdr { padding-top: 14px; padding-right: var(--d4-tg-right); }
-        .kp-pk.toliq .kp-pk-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
-        .kp-pk.toliq .kp-pk-body { padding: 0 28px 40px; }
-        .kp-pk.toliq .kp-pk-side { position: sticky; top: 64px; display: flex; flex-direction: column; gap: 12px; }
+        /* Post — alohida sahifa (kpOchPost izohiga qarang): sidebar
+           yonidagi butun maydon, xiralashtirish yo'q, sarlavha boshqa
+           sahifalardagi kabi 73px va pastida chiziq. */
+        .kp-ov.overlay { left: 224px; z-index: 80; background: var(--bg); }
+        body.sidebar-collapsed .kp-ov.overlay { left: 72px; }
+        .kp-pk, .kp-pk.toliq { width: 100%; box-shadow: none; }
+        .kp-pk-hdr { min-height: 73px; box-sizing: border-box; padding: 0 var(--d4-tg-right) 0 28px; border-bottom: 1px solid var(--bd2); gap: 10px; margin-bottom: 20px; }
+        .kp-pk-hdr .crumb { display: flex; align-items: center; gap: 8px; font-size: var(--fs-14, 14px); color: var(--ink); font-weight: 600; }
+        .kp-pk-hdr .crumb button { all: unset; cursor: pointer; color: var(--t3); font-weight: 500; }
+        .kp-pk-hdr .crumb button:hover { color: var(--brand); }
+        .kp-pk-hdr .crumb > span { color: var(--t4, var(--t3)); font-weight: 400; }
+        .kp-pk-pos { font-size: var(--fs-12_5, 12.5px); color: var(--t3); font-variant-numeric: tabular-nums; }
+        .kp-pk-hdr .kp-back:hover { border-color: var(--brand); color: var(--brand); }
+        .kp-pk-body { padding: 0 28px 40px; width: 100%; max-width: 1320px; box-sizing: border-box; margin: 0 auto; }
+        .kp-pk-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+        .kp-pk-side { position: sticky; top: 93px; display: flex; flex-direction: column; gap: 12px; }
+        .kp-pk h1 { font-size: 26px; }
+        .kp-pk-foot { padding-left: 28px; padding-right: 28px; }
+        .kp-pk-foot > * { max-width: 1264px; margin-left: auto; margin-right: auto; }
+        /* Ssenariy maydoni 68ch bilan cheklangan edi, asboblar qatori esa
+           to'liq kenglikda — sahifada quti «sinib» ko'rinardi. */
+        .kp-pk .kp-ssen { max-width: none; }
+      }
+      @media (min-width: 860px) and (max-width: 1199px) {
+        /* Tor ekranda izohlar asosiy ustun ostiga tushadi. */
+        .kp-pk-wrap { grid-template-columns: minmax(0, 1fr); }
+        .kp-pk-side { position: static; }
+        .kp-pk-pos { display: none; }
         .kp-mod.overlay { align-items: center; }
         .kp-modal { border-radius: 18px; padding: 18px; }
       }
@@ -14936,6 +14958,7 @@
         body:not(.sidebar-collapsed) #sidebar { width: 248px; }
         body:not(.sidebar-collapsed) .screen { margin-left: 248px; }
         body:not(.sidebar-collapsed) .ntf-ov { left: 248px; }
+        body:not(.sidebar-collapsed) .kp-ov.overlay { left: 248px; }
         body:not(.sidebar-collapsed) .kp-pk.toliq { width: calc(100% - 256px); }
         .pd4-head, .pd4-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 52px 60px 150px 128px 92px; }
       }
@@ -17021,6 +17044,21 @@
         // Kontent ichida turib menyudagi «Kontent» bosilsa — umumiy
         // ko'rinishga qaytadi (avval o'sha plan qayta chizilardi va
         // planlardan chiqib bo'lmasdek tuyulardi).
+        // Kompyuterda post — alohida sahifa (kpPostSahifa): menyudan
+        // boshqa bo'limga o'tilsa, u yopiladi (avval panel ustida qolardi).
+        // Tarix yozuvi orqaga qaytarilmaydi (history.back asinxron, keyin
+        // keladigan popstate yangi bo'limni buzardi) — manzil almashtiriladi.
+        if (kpPostSahifa()) {
+          kpYopPost(true);
+          if (history.state && history.state.kpPost) {
+            try { history.replaceState(kp.sahifa === "plan" && tab === "kontent" ? { kpPlan: 1 } : null, "", kp.sahifa === "plan" && tab === "kontent" ? "/?kplan=" + encodeURIComponent(kp.slug) : "/"); } catch (e) {}
+          }
+        }
+        // Kontentdan boshqa bo'limga o'tilganda manzildagi ?kplan olib
+        // tashlanadi — aks holda sahifa yangilansa plan qayta ochilardi.
+        if (tab !== "kontent" && history.state && history.state.kpPlan) {
+          try { history.replaceState(null, "", "/"); } catch (e) {}
+        }
         if (tab === "kontent" && activeTab === "kontent" && kp.sahifa === "plan" &&
             !document.getElementById("screen-tracker")?.classList.contains("active")) return kpYopPlan();
         activeTab = tab;
@@ -35308,7 +35346,7 @@
           const params = new URLSearchParams(window.location.search);
           const openTaskId = params.get("openTask");
           // Bot xabaridagi "Ochish" tugmasi: ?kontent=<post id> (kpXabar).
-          const kontentId = params.get("kontent");
+          const kontentId = params.get("kontent") || params.get("kpost");
           const tabParam = params.get("tab");
           // Google/Apple kalendardagi rejaning havolasi Mini App'ni
           // `?startapp=event_<id>` bilan ochadi. Telegram bu qiymatni
@@ -35325,6 +35363,9 @@
             (/^event_[0-9a-f-]{36}$/i.test(startParam) ? startParam.slice(6) : null);
           const kplan = params.get("kplan");
           if (kontentId) {
+            // ?kpost (yangilangan/nusxalangan post sahifasi) — avval «/»,
+            // shunda «orqaga» ilovadan chiqmay Kontentga qaytadi.
+            if (params.get("kpost")) try { history.replaceState(null, "", "/"); } catch (e) {}
             showTab("kontent");
             kpOchPost(kontentId);
           } else if (kplan) {
@@ -36741,8 +36782,37 @@
       // orqaga — Telegram BackButton (makeSheet emas: overlay ro'yxati
       // pageBackStack'ga avtomatik qo'shiladi, Esc ham yopadi).
       const kpk = { id: null, d: null, toliq: localStorage.getItem("kp_toliq") === "1", ssenTimer: null };
+      // 2026-12-17: kompyuterda post endi o'ngdagi panel emas, alohida
+      // SAHIFA (egasi: «modalni page qilsak»). Panel ekranning yarmini
+      // olardi, orqadagi doska xira bo'lib ishlatib bo'lmasdi, ssenariy
+      // va izohlar tor ustunda edi; «⤢ Kengaytirish»ni hech kim bilmasdi.
+      // Sahifa sidebar yonidagi butun maydonni oladi (vazifa sahifasi
+      // ntf-ov kabi), tepada ← qaytish, manzil ?kpost=<id>, brauzer
+      // «orqaga»si yopadi. Telefonda o'zgarish yo'q — u yerda ham to'liq ekran.
+      const kpPostSahifa = () => !!document.getElementById("kp-pk-ov") && kpDesk();
+      function kpPostTarix(id) {
+        if (!kpDesk()) return;
+        try {
+          const url = "/?kpost=" + encodeURIComponent(id);
+          if (history.state && history.state.kpPost) history.replaceState({ kpPost: 1 }, "", url);
+          else history.pushState({ kpPost: 1 }, "", url);
+        } catch (e) {}
+      }
+      window.addEventListener("popstate", () => {
+        if (document.getElementById("kp-pk-ov") && !(history.state && history.state.kpPost)) kpYopPost(true);
+      });
+      // Qayerga qaytishi — ← tugmasi yonida yoziladi.
+      function kpPostQaytMatn() {
+        if (activeTab === "kontent") {
+          if (kp.sahifa === "plan" && kp.plan) return `${kp.plan.loyiha.label} · Kontent plan`;
+          return `Kontent · ${KP_TAB_NOMI[kp.umumiyTab] || "Doska"}`;
+        }
+        const nom = document.querySelector(`#sidebar-nav-${activeTab} .sb-lbl`)?.textContent?.trim();
+        return nom || "Orqaga";
+      }
       async function kpOchPost(id) {
         kpk.id = id;
+        kpPostTarix(id);
         kpXodimlarYukla();
         let ov = document.getElementById("kp-pk-ov");
         if (!ov) {
@@ -36762,7 +36832,10 @@
           document.querySelector("#kp-pk .kp-pk-body").innerHTML = d4ErrHtml(`kpOchPost('${id}')`, e.message);
         }
       }
-      function kpYopPost() {
+      function kpYopPost(popdan) {
+        if (popdan !== true && history.state && history.state.kpPost) {
+          try { history.back(); } catch (e) {}
+        }
         kpSsenSaqlaHozir();
         document.getElementById("kp-pk-ov")?.remove();
         kpk.id = null;
@@ -36816,8 +36889,12 @@
         const t = h.tahrir;
         const i = D.plandagi.indexOf(p.id);
         const nav = `<button class="kp-btn kp-ibtn ghost" ${i > 0 ? "" : "disabled"} onclick="kpOchPost('${D.plandagi[i - 1]}')" aria-label="Oldingi">${kpI(KPI.left)}</button><button class="kp-btn kp-ibtn ghost" ${i < D.plandagi.length - 1 ? "" : "disabled"} onclick="kpOchPost('${D.plandagi[i + 1]}')" aria-label="Keyingi">${kpI(KPI.right)}</button>`;
-        const hdr = `<div class="kp-pk-hdr"><span class="crumb">${escHtml(D.loyiha.label)} · Post ${p.nomer}</span>${nav}
-          <button class="kp-btn kp-ibtn ghost kp-desk" onclick="kpKengay()" title="${kpk.toliq ? "Panel" : "To'liq sahifa"}">${kpI(kpk.toliq ? KPI.tor : KPI.kengay)}</button>
+        const hdr = kpDesk()
+          ? `<div class="kp-pk-hdr"><button class="kp-back" onclick="kpYopPost()" aria-label="Orqaga" title="Orqaga"><svg ${SVG_ATTRS}>${KPI.left}</svg></button>
+          <span class="crumb"><button onclick="kpYopPost()">${escHtml(kpPostQaytMatn())}</button><span>/</span>${escHtml(D.loyiha.label)} · Post ${p.nomer}</span>
+          <span class="kp-pk-pos">${i + 1} / ${D.plandagi.length}</span>${nav}
+          ${t || h.ozi ? `<button class="kp-btn kp-ibtn ghost" onclick="kpPostMenu(this)" aria-label="Yana">${kpI(KPI.more)}</button>` : ""}</div>`
+          : `<div class="kp-pk-hdr"><span class="crumb">${escHtml(D.loyiha.label)} · Post ${p.nomer}</span>${nav}
           ${t || h.ozi ? `<button class="kp-btn kp-ibtn ghost" onclick="kpPostMenu(this)" aria-label="Yana">${kpI(KPI.more)}</button>` : ""}
           <button class="sheet-close kp-desk" onclick="kpYopPost()" aria-label="Yopish">×</button></div>`;
         const kech = kpKech(p);
@@ -36898,7 +36975,7 @@
         // qoladi, qaytarish kerak bo'lsa ${goya} ni shu qatorga qo'shing.
         void goya;
         const asosiy = `${sar}${holat}${qaytdi}${mijozda}${ssen}${syomka}${fayl}`;
-        el.innerHTML = hdr + (kpk.toliq && kpDesk()
+        el.innerHTML = hdr + (kpDesk()
           ? `<div class="kp-pk-body"><div class="kp-pk-wrap"><div style="display:flex;flex-direction:column;gap:12px">${asosiy}</div><div class="kp-pk-side">${izoh}</div></div></div>`
           : `<div class="kp-pk-body">${asosiy}${izoh}</div>`) + foot;
         void men;
