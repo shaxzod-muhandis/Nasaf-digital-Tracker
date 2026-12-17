@@ -1630,22 +1630,36 @@ app.get("/api/tabel/export.xlsx", dlAuth("tabel"), async (req, res) => {
         if (se) se.extra++;
       });
     });
+    // Alohida ishlar — loyiha rejasidan tashqari, alohida ustun
+    // (To'lanadi'ga qo'shilmaydi: ular loyiha oyligidan alohida).
+    const alSoni = {};
+    (raw.alohida || []).forEach((a) => {
+      alSoni[a.username] = (alSoni[a.username] || 0) + 1;
+      touch(a.username, a.rol);
+    });
     const xodim = [
-      ["Xodim", "Rol", "Reja", "O'zi", "Boshqa qildi", "O'rniga qildi", "To'lanadi"].map(hdr),
+      ["Xodim", "Rol", "Reja", "O'zi", "Boshqa qildi", "O'rniga qildi", "To'lanadi", "Alohida ishlar"].map(hdr),
       ...[...emp.values()]
-        .map((e) => ({ ...e, pay: e.self + e.extra }))
-        .sort((a, b) => b.pay - a.pay || b.plan - a.plan)
+        .map((e) => ({ ...e, pay: e.self + e.extra, al: alSoni[e.u] || 0 }))
+        .sort((a, b) => b.pay - a.pay || b.plan - a.plan || b.al - a.al)
         .map((e) => [
           empName(e.u), roleName(e.role), e.plan, e.self, e.handed,
           e.extra > 0 ? { v: e.extra, s: S.SUB } : 0,
           { v: e.pay, s: S.BOLD },
+          e.al,
         ]),
+    ];
+    const FORMAT_NOMI = { reels: "Reels", karusel: "Karusel", dizayn: "Dizayn post" };
+    const alohida = [
+      ["Sana", "Buyurtmachi", "Mavzu", "Format", "Xodim", "Rol"].map(hdr),
+      ...(raw.alohida || []).map((a) => [a.sana || "", a.buyurtmachi, a.mavzu, FORMAT_NOMI[a.format] || a.format, empName(a.username), roleName(a.rol)]),
     ];
 
     const buf = buildXlsx([
       { name: `Jadval ${month}`, widths: [24, 15, 20, 8, 8, 9, 15, 11, 12, 8, 34], rows: jadval },
       { name: "Zamenalar", widths: [12, 24, 14, 15, 20, 20, 13, 26], rows: zamena },
-      { name: "Xodimlar", widths: [22, 15, 8, 8, 13, 14, 11], rows: xodim },
+      { name: "Xodimlar", widths: [22, 15, 8, 8, 13, 14, 11, 14], rows: xodim },
+      { name: "Alohida ishlar", widths: [12, 26, 34, 12, 22, 15], rows: alohida },
     ]);
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     res.setHeader("Content-Disposition", `attachment; filename="Tabel_${month}.xlsx"`);
@@ -1812,6 +1826,34 @@ async function buildTabelRaw(month) {
     };
   };
 
+  // Alohida buyurtmalar (egasi, 2026-12-17): loyiha reja/qolgan
+  // hisobiga kirmaydi — xodim bo'yicha alohida ro'yxat. Oy — topshirilgan
+  // (joylandi) kun, Toshkent vaqti. Kim qilgani — bosqich mas'ullaridan
+  // (Ncoin bilan bir xil): syomka → mobilograf, montaj → montajchi,
+  // dizayn → dizayner, topshirish → SMM (mas'uli bo'lmasa bosgan odam).
+  const alR = await db.query(
+    `select p.id, p.mavzu, p.format, p.buyurtmachi, p.masullar,
+            to_char(p.joylandi_at at time zone 'Asia/Tashkent', 'YYYY-MM-DD') as sana,
+            (select t.user_id from kontent_tarix t where t.post_id = p.id and t.tur = 'otdi' and t.bosqichga = 'joylandi'
+              order by t.created_at desc limit 1) as topshirgan
+       from kontent_posts p join projects pr on pr.id = p.project_id
+      where pr.alohida and not p.bekor and p.bosqich = 'joylandi'
+        and to_char(p.joylandi_at at time zone 'Asia/Tashkent', 'YYYY-MM') = $1
+      order by p.joylandi_at`,
+    [month],
+  );
+  const alohida = [];
+  alR.rows.forEach((p) => {
+    const video = p.format === "reels";
+    const masul = (b) => (KP.yol(p.format).includes(b) ? KP.bosqichMasuli(p, b, {})?.userId || null : null);
+    const qism = video ? [["mobilograf", masul("syomka")], ["montajchi", masul("montaj")]] : [["dizayner", masul("dizayn")]];
+    qism.push(["smm", masul("joylandi") || p.topshirgan]);
+    qism.forEach(([rol, id]) => {
+      if (!id || !uname(id)) return;
+      alohida.push({ username: uname(id), rol, sana: p.sana, buyurtmachi: p.buyurtmachi || "", mavzu: p.mavzu || "", format: p.format, postId: p.id });
+    });
+  });
+
   return {
     month,
     today,
@@ -1820,6 +1862,7 @@ async function buildTabelRaw(month) {
     employees: usersR.rows.map(person),
     roles: TABEL_ROLES,
     cells,
+    alohida,
   };
 }
 
@@ -6822,7 +6865,7 @@ app.get("/api/projects/archived", auth, async (req, res) => {
                 limit 1) as masul,
               (select pc.period_end from project_cycles pc
                 where pc.project_id = p.id order by pc.period_end desc limit 1) as oxirgi_davr
-         from projects p where p.is_active = false
+         from projects p where p.is_active = false and not coalesce(p.alohida, false)
         order by coalesce(p.archived_at, 'epoch'::timestamptz) desc, p.label`,
     );
     res.json({
@@ -7607,6 +7650,7 @@ function kpPostShakl(p, jamoa, odamlar, bugun, toliq) {
     mavzu: p.mavzu,
     format: p.format,
     rubrika: p.rubrika,
+    buyurtmachi: p.buyurtmachi || null,
     goyaHavola: p.goya_havola,
     tavsif: p.tavsif,
     bosqich: p.bosqich,
@@ -7668,9 +7712,51 @@ async function kpKatakDavri(post) {
   return { plan: pl, start, cycle: c || null };
 }
 
+// ── ALOHIDA BUYURTMALAR (egasi, 2026-12-17) ─────────────────────────
+// Oylik rejadan tashqari, loyihalarimizda yo'q odamlarga olingan
+// bir martalik videolar. Bitta tizim loyihasi («Alohida buyurtmalar»,
+// 0048) ichida yuradi: bosqichlar, mas'ullar, izohlar oddiy post kabi,
+// lekin katak (checks) yozilmaydi — loyiha foizi, treker, TV va botga
+// ta'sir qilmaydi. Plan — kalendar oyi bo'yicha (davr ochilmaydi).
+async function kpAlohidaLoyiha() {
+  return (await db.query(`select * from projects where alohida limit 1`)).rows[0] || null;
+}
+// Kartada va xabarlarda loyiha nomi o'rniga — buyurtmachi.
+function kpAlohidaNom(post) {
+  return `Alohida · ${String(post.buyurtmachi || "").trim() || "buyurtma"}`;
+}
+// «Joylandi» (topshirildi) — Ncoin oddiy post kabi (postNcoinOluvchilari).
+// SMM ulushi — postni topshirgan odamga (jamoa yo'q, «Joylandi»
+// mas'uli, bo'lmasa bosgan odam). Ref — post id: «Joylanmagan»da
+// reverseNcoin shu bo'yicha qaytaradi.
+async function kpAlohidaNcoin(post, project, actorUser) {
+  const video = post.format === "reels";
+  const masul = (b) => (KP.yol(post.format).includes(b) ? KP.bosqichMasuli(post, b, {})?.userId || null : null);
+  const topshirdi = masul("joylandi") || actorUser.id;
+  const recipients = postNcoinOluvchilari({ label: kpAlohidaNom(post) }, {
+    isDesignPost: !video,
+    designerUserId: video ? null : masul("dizayn"),
+    videographerUserId: video ? masul("syomka") : null,
+    editorUserId: video ? masul("montaj") : null,
+    smmRows: topshirdi ? [{ user_id: topshirdi }] : [],
+  });
+  try {
+    await db.withTransaction(async (c) => {
+      for (const rcp of recipients) {
+        await awardNcoin(c, { userId: rcp.userId, amount: rcp.amount, reason: rcp.reason, referenceType: "kontent_alohida", referenceId: String(post.id) });
+      }
+    });
+    await Promise.allSettled(recipients.map((rcp) => notifyNcoinChange(db, rcp.userId, rcp.amount, rcp.text)));
+  } catch (e) {
+    console.error("[Alohida: Ncoin berilmadi]", post.id, e.message);
+  }
+  return { alohida: true };
+}
+
 // "Joylandi" → loyihaning post katagini belgilaydi. Davr hali ochilmagan
 // bo'lsa — post `katak_kutilmoqda`, davr ochilganda kpKutilganKataklar yozadi.
 async function kpKatakYoz(post, project, actorUser) {
+  if (project.alohida) return kpAlohidaNcoin(post, project, actorUser);
   const { cycle } = await kpKatakDavri(post);
   if (!cycle) {
     await db.query(`update kontent_posts set katak_kutilmoqda = true where id = $1`, [post.id]);
@@ -7754,6 +7840,11 @@ async function kpKatakYoz(post, project, actorUser) {
 
 // "Joylanmagan" — katak va Ncoin qaytariladi.
 async function kpKatakOchir(post, project, actorUser) {
+  if (project.alohida) {
+    await reverseNcoin(db, { referenceType: "kontent_alohida", referenceId: String(post.id), reason: "check_reversed" })
+      .catch((e) => console.error("Ncoin qaytarish xatosi:", e.message));
+    return;
+  }
   if (post.katak_cycle_id && post.katak_seq) {
     const del = await db.query(
       `delete from checks where cycle_id = $1 and type = 'k' and seq_number = $2 returning cycle_id`,
@@ -7864,7 +7955,7 @@ async function kpTarix(postId, userId, tur, { bosqichdan = null, bosqichga = nul
 // bosqich tugmasi — ishni botdan chiqmay topshirsa bo'ladi) + ilova ichida.
 async function kpXabar(post, project, userId, sarlavha, qatorlar = []) {
   if (!userId) return;
-  const html = `<b>${escHtmlTg(project.label)} · Post ${post.nomer}${sarlavha ? " · " + escHtmlTg(sarlavha) : ""}</b>\n` +
+  const html = `<b>${escHtmlTg(project.alohida ? kpAlohidaNom(post) : project.label)} · Post ${post.nomer}${sarlavha ? " · " + escHtmlTg(sarlavha) : ""}</b>\n` +
     [escHtmlTg(post.mavzu || ""), ...qatorlar.map((q) => escHtmlTg(q))].filter(Boolean).join("\n");
   await yozBildirishnoma(db, userId, { type: "kontent", html, entityType: "kontent_post", entityId: post.id });
   const u = (await db.query(`select telegram_chat_id from users where id = $1`, [userId])).rows[0];
@@ -7907,7 +7998,7 @@ async function kpOtkaz(postId, user, { kutilganBosqich = null, hisob = null } = 
   if (keyingi !== "joylandi" && !KP.bosqichMasuli(post, keyingi, jamoa.rollar)) {
     return { status: 422, error: `Keyingi bosqichga mas'ul yo'q — avval ${KP.ROL_NOMI[KP.BOSQICH_ROLI[keyingi]].toLowerCase()}ni tanlang`, code: "KP_MASULSIZ", bosqich: keyingi };
   }
-  if (keyingi === "joylandi") {
+  if (keyingi === "joylandi" && !project.alohida) {
     // Rejadan ortiq post — qaysi davr hisobiga (egasi, 2026-12-14).
     if (hisob && ["joriy", "keyingi", "qarz"].includes(hisob)) {
       await db.query(`update kontent_posts set hisob = $2 where id = $1`, [post.id, hisob]);
@@ -8104,9 +8195,102 @@ app.get("/api/kontent/doska", auth, async (req, res) => {
         });
       });
     }
-    res.json({ loyihalar, postlar, men: req.user.username });
+    // Alohida buyurtmalar: tugallanmaganlari (qaysi oyda ochilgan
+    // bo'lsa ham) va shu oyda topshirilganlari. Ko'radi — admin yoki
+    // postning biror bosqichiga biriktirilgan xodim.
+    const al = await kpAlohidaLoyiha();
+    if (al) {
+      const oyBoshi = `${bugun.slice(0, 7)}-01`;
+      const r = await db.query(
+        `select * from kontent_posts where project_id = $1 and not bekor
+            and (bosqich <> 'joylandi' or joylandi_at >= $2::date)
+          order by sana nulls last, created_at`,
+        [al.id, oyBoshi],
+      );
+      const men = String(req.user.id);
+      const korinadi = r.rows.filter((p) => admin || KP.yol(p.format).some((b) => KP.bosqichOdamlari(p, b, {}).includes(men)));
+      loyihalar.push({ slug: al.slug, label: al.label, color: al.color, logo: null, plan: true, alohida: true });
+      const jamoa = { rollar: {}, azolar: [] };
+      const odamlar = await kpOdamlar(korinadi, jamoa);
+      korinadi.forEach((p) => {
+        postlar.push({
+          ...kpPostShakl(p, jamoa, odamlar, bugun, false),
+          loyiha: { slug: al.slug, label: kpAlohidaNom(p), color: al.color, logo: null, alohida: true },
+          tahrir: admin,
+          mengami: KP.bosqichOdamlari(p, p.bosqich, {}).includes(men),
+        });
+      });
+    }
+    res.json({ loyihalar, postlar, men: req.user.username, alohidaYarata: admin });
   } catch (e) {
     serverError(res, e, "GET /api/kontent/doska");
+  }
+});
+
+// ── POST /api/kontent/alohida — alohida buyurtma ochish ─────────────
+// body: { buyurtmachi, mavzu, format, sana, masullar: { smm, mobilograf,
+// montajchi, dizayner } (username) }. Tizim loyihasida jamoa yo'q,
+// shuning uchun har bosqichning mas'uli shu yerda postga yoziladi
+// (bosqich → rol, lib/kontent BOSQICH_ROLI). Faqat admin ochadi.
+app.post("/api/kontent/alohida", auth, async (req, res) => {
+  try {
+    if (!isAdminRole(req.user.role)) return res.status(403).json({ error: "Alohida buyurtmani admin ochadi" });
+    const al = await kpAlohidaLoyiha();
+    if (!al) return res.status(503).json({ error: "Alohida buyurtmalar hali sozlanmagan (0048 migratsiyasi)" });
+    const b = req.body || {};
+    const buyurtmachi = String(b.buyurtmachi || "").trim().slice(0, 120);
+    if (!buyurtmachi) return res.status(422).json({ error: "Buyurtmachi nomini yozing" });
+    const format = KP.YOL[b.format] ? b.format : "reels";
+    const sana = b.sana && /^\d{4}-\d{2}-\d{2}$/.test(b.sana) ? b.sana : null;
+    const rollar = b.masullar || {};
+    const ids = {};
+    for (const rol of ["smm", "mobilograf", "montajchi", "dizayner"]) {
+      if (!rollar[rol]) continue;
+      const u = (await db.query(`select id from users where username = $1 and is_active and access_status = 'active'`, [String(rollar[rol]).toLowerCase()])).rows[0];
+      if (!u) return res.status(404).json({ error: `Xodim topilmadi: @${rollar[rol]}` });
+      ids[rol] = u.id;
+    }
+    const masullar = {};
+    KP.yol(format).forEach((bq) => {
+      const id = ids[KP.BOSQICH_ROLI[bq]];
+      if (id) masullar[bq] = { userId: id, sabab: null, izoh: null };
+    });
+    const bugun = todayTashkent();
+    // Muddatlar joylash sanasidan orqaga hisoblanadi (g'oya — 10 kun
+    // oldin). Rejadagi post oy boshida yoziladi, alohida buyurtma esa
+    // ko'pincha bir necha kun oldin keladi — bugun ochilgan buyurtma
+    // darrov «10 kun kechikdi» bo'lib chiqardi. Bugundan oldinga
+    // tushgan bosqich muddati bugunga suriladi (qolganlari sanaga qarab).
+    const muddatlar = {};
+    if (sana) KP.yol(format).forEach((bq) => {
+      if (addDays(sana, -(KP.KUN_OLDIN[bq] || 0)) < bugun) muddatlar[bq] = sana < bugun ? sana : bugun;
+    });
+    // Plan — buyurtma ochilgan kalendar oyi.
+    const boshi = `${bugun.slice(0, 7)}-01`;
+    const oxiri = addDays(addMonthsClamped(boshi, 1), -1);
+    const post = await db.withTransaction(async (c) => {
+      const pl = (await c.query(
+        `insert into kontent_plans (project_id, period_start, period_end, created_by) values ($1,$2,$3,$4)
+         on conflict (project_id, period_start) do update set updated_at = kontent_plans.updated_at returning *`,
+        [al.id, boshi, oxiri, req.user.id],
+      )).rows[0];
+      const nomer = (await c.query(`select coalesce(max(nomer), 0)::int + 1 as n from kontent_posts where plan_id = $1`, [pl.id])).rows[0].n;
+      const r = await c.query(
+        `insert into kontent_posts (plan_id, project_id, nomer, sana, mavzu, format, buyurtmachi, masullar, muddatlar, tavsif, created_by)
+         values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10,$11) returning *`,
+        [pl.id, al.id, nomer, sana, String(b.mavzu || "").slice(0, 300), format, buyurtmachi, JSON.stringify(masullar),
+         JSON.stringify(muddatlar), String(b.tavsif || "").slice(0, 5000) || null, req.user.id],
+      );
+      await c.query(`insert into kontent_tarix (post_id, user_id, tur) values ($1,$2,'yaratildi')`, [r.rows[0].id, req.user.id]);
+      return r.rows[0];
+    });
+    const m = KP.bosqichMasuli(post, post.bosqich, {});
+    if (m && String(m.userId) !== String(req.user.id)) {
+      await kpXabar(post, al, m.userId, "Yangi alohida buyurtma", [sana ? `Topshirish: ${kpUzunMuddat(sana)}` : ""]);
+    }
+    res.json({ ok: true, id: post.id });
+  } catch (e) {
+    serverError(res, e, "POST /api/kontent/alohida");
   }
 });
 
@@ -8338,7 +8522,7 @@ app.get("/api/kontent/postlar/:id", auth, async (req, res) => {
     res.json({
       post: await kpPostJavob(post, jamoa),
       syomka: await kpSyomkaReja(post),
-      loyiha: { slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null },
+      loyiha: { slug: project.slug, label: project.alohida ? kpAlohidaNom(post) : project.label, color: project.color, logo: project.logo_url || null, alohida: !!project.alohida },
       davr: { start: pl.period_start, end: pl.period_end },
       tarix: tarixR.rows.map((t) => ({
         id: t.id, tur: t.tur, bosqichdan: t.bosqichdan, bosqichga: t.bosqichga, matn: t.matn, vaqt: t.created_at,
@@ -8530,7 +8714,7 @@ app.patch("/api/kontent/postlar/:id", auth, async (req, res) => {
     const b = req.body || {};
     // Jadval ustunlari (meta) — faqat SMM/admin. Mazmun (g'oya, ssenariy,
     // fayl, syomka joyi) — hozirgi bosqich mas'uli ham yozadi.
-    const META = { sana: "sana", mavzu: "mavzu", format: "format", rubrika: "rubrika", goyaHavola: "goya_havola", tavsif: "tavsif", hisob: "hisob" };
+    const META = { sana: "sana", mavzu: "mavzu", format: "format", rubrika: "rubrika", goyaHavola: "goya_havola", tavsif: "tavsif", hisob: "hisob", buyurtmachi: "buyurtmachi" };
     const MAZMUN = { goya: "goya", ssenariy: "ssenariy", syomkaVaqt: "syomka_vaqt", syomkaJoy: "syomka_joy", faylHavola: "fayl_havola", faylIzoh: "fayl_izoh" };
     const sets = [];
     const vals = [post.id];
@@ -8554,6 +8738,7 @@ app.patch("/api/kontent/postlar/:id", auth, async (req, res) => {
       }
       if (k === "hisob" && v && !["joriy", "keyingi"].includes(v)) return res.status(400).json({ error: "Noto'g'ri hisob" });
       if (k === "mavzu") v = String(v || "").slice(0, 300);
+      if (k === "buyurtmachi") v = String(v || "").trim().slice(0, 120) || null;
       if (k === "tavsif" || k === "goyaHavola" || k === "rubrika") v = String(v || "").slice(0, 5000) || null;
       qosh(col, v);
     }
@@ -8956,6 +9141,30 @@ app.get("/api/kontent/mening", auth, async (req, res) => {
       if (sizda.length || kelayapti.length) {
         loyihalar.push({ slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null, sizda, kelayapti });
       }
+    }
+    // Alohida buyurtmalar — tizim loyihasi faol emas, yuqoridagi
+    // so'rovga tushmaydi; bosqich odamlari bo'yicha alohida.
+    const al = await kpAlohidaLoyiha();
+    if (al) {
+      const men = String(req.user.id);
+      const r = await db.query(
+        `select * from kontent_posts where project_id = $1 and not bekor and bosqich <> 'joylandi' and masullar::text like '%' || $2::text || '%'
+          order by sana nulls last, created_at`,
+        [al.id, men],
+      );
+      const jamoa = { rollar: {}, azolar: [] };
+      const odamlar = await kpOdamlar(r.rows, jamoa);
+      const sizda = [];
+      const kelayapti = [];
+      r.rows.forEach((p) => {
+        const shakl = () => ({ ...kpPostShakl(p, jamoa, odamlar, bugun, false), loyihaNom: kpAlohidaNom(p) });
+        if (KP.bosqichOdamlari(p, p.bosqich, {}).includes(men)) sizda.push(shakl());
+        else {
+          const k = KP.keyingiBosqich(p.format, p.bosqich);
+          if (k && k !== "joylandi" && KP.bosqichOdamlari(p, k, {}).includes(men)) kelayapti.push(shakl());
+        }
+      });
+      if (sizda.length || kelayapti.length) loyihalar.push({ slug: al.slug, label: al.label, color: al.color, logo: null, alohida: true, sizda, kelayapti });
     }
     res.json({ loyihalar, planYoq });
   } catch (e) {

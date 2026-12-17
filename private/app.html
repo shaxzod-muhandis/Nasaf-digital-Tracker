@@ -1723,6 +1723,16 @@
 
       /* ── Xodimlar ─────────────────────────────────────────────── */
       .tb2-xnote { font-size: var(--fs-12_5, 12.5px); color: var(--t3); margin-bottom: 10px; }
+      /* Alohida ishlar (2026-12-17): xodim qatori ostida ro'yxat, Jadvalda alohida blok. */
+      .tb2-xal { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding-left: 46px; }
+      .tb2-xal span { font-size: var(--fs-12, 12px); color: var(--t2); background: var(--surf2); border-radius: 99px; padding: 3px 10px; }
+      .tb2-alh { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 22px 0 10px; }
+      .tb2-alh b { font: 700 var(--fs-15, 15px) Sora, system-ui, sans-serif; color: var(--ink); }
+      .tb2-alh span { font-size: var(--fs-12_5, 12.5px); color: var(--t3); }
+      .tb2-alod { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: flex-end; max-width: 55%; }
+      .tb2-alod span { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12_5, 12.5px); color: var(--ink); }
+      .tb2-alod i { font-style: normal; color: var(--t3); }
+      @media (max-width: 859px) { .tb2-srow:has(.tb2-alod) { flex-wrap: wrap; } .tb2-alod { max-width: none; flex-basis: 100%; justify-content: flex-start; padding-left: 58px; } }
       .tb2-xlist { background: var(--surf); border: 1px solid var(--bd2); border-radius: 16px; overflow: hidden; }
       .tb2-xrow { display: flex; align-items: center; gap: 12px; padding: 12px 16px; flex-wrap: wrap; }
       .tb2-xrow + .tb2-xrow { border-top: 1px solid var(--bd1); }
@@ -14761,7 +14771,10 @@
         .kp-oy { grid-template-columns: 1fr; }
         .kp-oy .l { border-top: 1px solid var(--bd1); padding-bottom: 0; font-size: var(--fs-11_5, 11.5px); }
         .kp-oy .v { border-top: 0; padding-top: 2px; }
-        .kp-tool .kp-search { width: auto; flex: 1; }
+        /* Qidiruv telefonda alohida qatorda, to'liq kenglikda — tugmalar
+           («Alohida buyurtma») bilan bir qatorda 90px'ga siqilib qolardi. */
+        .kp-tool .kp-search { width: auto; flex: 1 1 100%; order: 9; }
+        .kp-tool .sp { display: none; }
         .kp-ph-act .kp-btn span.t { display: none; }
         .kp-ph-t h1 { font-size: 18px; }
         .kp-yq { min-width: 44px; font-size: 10px; }
@@ -29450,10 +29463,39 @@
 
       // ── Ko'rinish tanlovi ────────────────────────────────────────
       function tb2ViewHtml() {
-        if (!tb2.projects.length) return `<div class="empty"><div class="empty-t">Bu oyda faol loyiha yo'q</div></div>`;
+        if (!tb2.projects.length && !(tb2.alohida || []).length) return `<div class="empty"><div class="empty-t">Bu oyda faol loyiha yo'q</div></div>`;
         if (tb2View === "zamena") return tb2SubsHtml();
         if (tb2View === "xodim") return tb2StaffHtml();
-        return tb2GridHtml() + tb2MobileHtml();
+        return (tb2.projects.length ? tb2GridHtml() + tb2MobileHtml() : "") + tb2AlohidaHtml();
+      }
+
+      // ── Alohida ishlar (egasi, 2026-12-17) ───────────────────────
+      // Loyihalardan tashqari bir martalik buyurtmalar. Loyiha reja /
+      // bajarildi / kechikkan hisoblariga kirmaydi — alohida ro'yxat.
+      const TB2_AL_ROL = { smm: "SMM", mobilograf: "syomka", montajchi: "montaj", dizayner: "dizayn" };
+      function tb2AlohidaGuruh() {
+        const g = new Map();
+        (tb2.alohida || []).forEach((a) => {
+          if (!g.has(a.postId)) g.set(a.postId, { ...a, odamlar: [] });
+          g.get(a.postId).odamlar.push(a);
+        });
+        return [...g.values()];
+      }
+      function tb2AlohidaHtml() {
+        const list = tb2AlohidaGuruh();
+        if (!list.length) return "";
+        return `<div class="tb2-alh"><b>Alohida ishlar</b><span>loyihalardan tashqari buyurtmalar · ${list.length} ta · reja hisobiga kirmaydi</span></div>
+          <div class="tb2-slist">${list.map((a) => {
+            const d = a.sana ? parseISO(a.sana) : null;
+            return `<div class="tb2-srow">
+                <div class="tb2-sdate"><b>${d ? d.getDate() : "—"}</b><span>${d ? MONTHS[d.getMonth()].toLowerCase() : ""}</span></div>
+                <div class="tb2-sbody">
+                  <div class="tb2-sproj">${escHtml(a.buyurtmachi || "Buyurtma")}</div>
+                  <div class="tb2-smeta">${escHtml(a.mavzu || "")}${a.mavzu ? " &middot; " : ""}${escHtml(KP_FORMAT[a.format] || a.format)}</div>
+                </div>
+                <div class="tb2-alod">${a.odamlar.map((o) => `<span>${tb2Avatar(o.username, 20)}${escHtml(tb2Name(o.username))} <i>${escHtml(TB2_AL_ROL[o.rol] || o.rol)}</i></span>`).join("")}</div>
+              </div>`;
+          }).join("")}</div>`;
       }
 
       // Filtr kataklarni YASHIRMAYDI — xiralashtiradi. Jadval
@@ -29640,16 +29682,23 @@
             if (se) se.extra++;
           });
         });
+        // Alohida ishlar — alohida ustun, «To'lanadi»ga qo'shilmaydi.
+        (tb2.alohida || []).forEach((a) => {
+          const r = touch(a.username, a.rol);
+          if (!r) return;
+          r.al = (r.al || 0) + 1;
+          (r.alList = r.alList || []).push(a);
+        });
         return [...map.values()]
-          .map((r) => ({ ...r, pay: r.self + r.extra }))
-          .sort((a, b) => b.pay - a.pay || b.plan - a.plan || tb2Name(a.username).localeCompare(tb2Name(b.username)));
+          .map((r) => ({ ...r, al: r.al || 0, pay: r.self + r.extra }))
+          .sort((a, b) => b.pay - a.pay || b.plan - a.plan || b.al - a.al || tb2Name(a.username).localeCompare(tb2Name(b.username)));
       }
       function tb2StaffHtml() {
         const rows = tb2StaffRows();
         if (!rows.length) return `<div class="empty"><div class="empty-t">Xodim topilmadi</div></div>`;
         const col = (lbl, val, cls) =>
           `<div class="tb2-xcol"><span class="tb2-xlbl">${lbl}</span><b class="${cls || ""}">${val}</b></div>`;
-        return `<div class="tb2-xnote">To'lanadigan ish = o'zi bajardi + o'rniga qilgani. Boshqa xodim bajargan ish rejadagi xodimga yozilmaydi.</div>
+        return `<div class="tb2-xnote">To'lanadigan ish = o'zi bajardi + o'rniga qilgani. Boshqa xodim bajargan ish rejadagi xodimga yozilmaydi. «Alohida» — loyihalardan tashqari buyurtmalar, alohida sanaladi.</div>
           <div class="tb2-xlist">${rows
             .map(
               (r) => `<div class="tb2-xrow">
@@ -29663,6 +29712,8 @@
                 ${col("Boshqa qildi", r.handed, "muted")}
                 ${col("O'rniga qildi", r.extra, "amber")}
                 <div class="tb2-xpay"><span class="tb2-xlbl">To'lanadi</span><b>${r.pay}<i> ish</i></b></div>
+                ${col("Alohida", r.al, r.al ? "" : "muted")}
+                ${r.al ? `<div class="tb2-xal">${r.alList.map((a) => `<span>${escHtml(a.buyurtmachi || "Buyurtma")} · ${escHtml(TB2_AL_ROL[a.rol] || a.rol)}${a.sana ? ` · ${parseISO(a.sana).getDate()}-${MONTHS[parseISO(a.sana).getMonth()].toLowerCase().slice(0, 3)}` : ""}</span>`).join("")}</div>` : ""}
               </div>`,
             )
             .join("")}</div>`;
@@ -35756,7 +35807,8 @@
             <button class="kp-pill ${kp.dMenga ? "on" : ""}" onclick="kp.dMenga=!kp.dMenga;kpRenderUmumiy()">Menga <b>${mengaN}</b></button>
             <span class="sp"></span>
             <label class="kp-search"><svg ${SVG_ATTRS}><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Mavzu yoki loyiha" value="${escHtml(kp.dq || "")}" oninput="kp.dq=this.value;document.getElementById('kp-ud').innerHTML=kpDoskaHtml(true)"></label>
-            ${kp.dLoyiha ? `<button class="kp-btn" onclick="kpOchPlan('${escArg(kp.dLoyiha)}')">Planni ochish</button>` : ""}
+            ${kp.dLoyiha && !L.find((l) => l.slug === kp.dLoyiha)?.alohida ? `<button class="kp-btn" onclick="kpOchPlan('${escArg(kp.dLoyiha)}')">Planni ochish</button>` : ""}
+            ${kp.doska.alohidaYarata ? `<button class="kp-btn" onclick="kpAlohidaOyna()" title="Oylik rejadan tashqari, bir martalik video">${kpI(KPI.plus)}Alohida buyurtma</button>` : ""}
           </div>`;
         if (!kp.doska.postlar.length) return tool + `<div class="kp-card kp-empty">Hali hech bir loyihada kontent plan yozilmagan</div>`;
         return tool + `<div id="kp-ud">${kpDoskaHtml(true)}</div>`;
@@ -35775,12 +35827,12 @@
             const mt = kel ? `${p.bosqichNomi} → sizga` : p.muddat ? (kech ? (p.muammolar.find((x) => x.tur === "kechikdi")?.matn || "") : `Muddat ${kpSana(p.muddat)}`) : "";
             return `<div class="kp-men-r">
               ${kpSt(p.bosqich, p.bosqichNomi)}
-              <div class="t" onclick="kpOchPost('${escArg(p.id)}')"><b>${p.nomer}. ${escHtml(p.mavzu || "Mavzusiz")}</b><small>${kpSana(p.sana)} · ${KP_FORMAT[p.format]}${p.qaytarilgan ? " · Tuzatishga qaytarilgan" : ""}</small></div>
+              <div class="t" onclick="kpOchPost('${escArg(p.id)}')"><b>${p.buyurtmachi ? `${escHtml(p.buyurtmachi)} · ` : `${p.nomer}. `}${escHtml(p.mavzu || "Mavzusiz")}</b><small>${kpSana(p.sana)} · ${KP_FORMAT[p.format]}${p.qaytarilgan ? " · Tuzatishga qaytarilgan" : ""}</small></div>
               <span class="m ${kech ? "q" : ""}">${escHtml(mt)}</span>
               ${!kel && p.keyingiTugma && p.bosqich !== "mijozda" ? `<button class="kp-btn kp-desk" onclick="kpOtkazOyna('${escArg(p.id)}')">${escHtml(p.keyingiTugma)}</button>` : ""}
             </div>`;
           };
-          return `<div class="kp-men-g"><h4>${kpPmark(l, "sm")}${escHtml(l.label)}<button class="kp-link kp-sbadge" onclick="kpOchPlan('${escArg(l.slug)}')">Planni ochish</button></h4>
+          return `<div class="kp-men-g"><h4>${kpPmark(l, "sm")}${escHtml(l.label)}${l.alohida ? "" : `<button class="kp-link kp-sbadge" onclick="kpOchPlan('${escArg(l.slug)}')">Planni ochish</button>`}</h4>
             <div class="kp-card">${l.sizda.map((p) => qator(p, false)).join("")}${l.kelayapti.length ? `<div class="kp-men-r" style="font-size:var(--fs-11_5, 11.5px);color:var(--t3);background:var(--surf2)">Sizga kelayapti</div>${l.kelayapti.map((p) => qator(p, true)).join("")}` : ""}</div></div>`;
         }).join("");
       }
@@ -36947,6 +36999,7 @@
         const holat = `<div class="kp-card kp-pk-holat ${kech ? "kech" : ""}">
             <h2>${escHtml(holatMatn)}</h2>
             ${muammo.map(kpMuammoHtml).join("<br>")}
+            ${p.bosqich === "joylandi" && D.loyiha.alohida ? `<div class="kp-warn kok" style="color:var(--st-ahead)">Alohida buyurtma topshirildi · Tabelda «Alohida ishlar»da</div>` : ""}
             ${p.bosqich === "joylandi" && p.katak ? `<div class="kp-warn kok" style="color:var(--st-ahead)">${p.katak.kutilmoqda ? "Davr ochilganda trekerga yoziladi" : `Trekerda ${p.katak.seq}-post katagi belgilandi`}${p.hisob === "keyingi" ? " · keyingi oy hisobiga" : ""}</div>` : ""}
             ${kpYolHtml(p, t)}
             ${kim}
@@ -36958,7 +37011,9 @@
             <div class="kp-pk-meta">
               <button onclick="${t ? "kpMetaSana(this)" : ""}"><span class="kp-tag">${p.sana ? kpSana(p.sana) : "Sana yo'q"}</span></button>
               <button onclick="${t && p.bosqich !== "joylandi" ? "kpMetaFormat(this)" : ""}"><span class="kp-tag">${KP_FORMAT[p.format]}</span></button>
-              <button onclick="${t ? "kpMetaRubrika(this)" : ""}"><span class="kp-tag kp-rub">${escHtml(p.rubrika || "Rubrika")}</span></button>
+              ${D.loyiha.alohida
+                ? `<button onclick="${t ? "kpMetaBuyurtmachi(this)" : ""}"><span class="kp-tag kp-rub">${escHtml(p.buyurtmachi || "Buyurtmachi")}</span></button>`
+                : `<button onclick="${t ? "kpMetaRubrika(this)" : ""}"><span class="kp-tag kp-rub">${escHtml(p.rubrika || "Rubrika")}</span></button>`}
               ${p.goyaHavola ? `<a class="kp-tag" href="${escHtml(p.goyaHavola)}" target="_blank" rel="noopener" style="text-decoration:none;gap:4px">${kpI(KPI.link)}G'oya</a>` : ""}
             </div>
             ${p.tavsif ? `<div style="font-size:var(--fs-13, 13px);color:var(--t2);margin-top:8px;white-space:pre-wrap">${escHtml(p.tavsif)}</div>` : ""}</div>`;
@@ -37089,6 +37144,9 @@
           if (v === (qiymat || "")) return kpRenderPost();
           saqla(v);
         };
+      }
+      function kpMetaBuyurtmachi(el) {
+        kpInlineTahrir(el, kpk.d.post.buyurtmachi, "Buyurtmachi", (v) => (v ? kpPostPatch({ buyurtmachi: v }) : kpRenderPost()));
       }
       function kpMavzuTahrir(el) {
         kpInlineTahrir(el, kpk.d.post.mavzu, "Mavzu", (v) => (v ? kpPostPatch({ mavzu: v }) : kpRenderPost()));
@@ -37419,6 +37477,67 @@
           if (v === "muddat") return kpBosqichOyna(p.bosqich);
         });
       }
+      // ── Alohida buyurtma (egasi, 2026-12-17) ───────────────────────
+      // Oylik rejadan tashqari, loyihalarimizda yo'q odamga bir martalik
+      // video/dizayn. Doskada oddiy post kabi yuradi, Ncoin ham oddiy post
+      // kabi; loyiha foizi va trekerga ta'sir qilmaydi, Tabelda xodim
+      // qatorida «Alohida ishlar» bo'lib chiqadi. Jamoa yo'q — shuning
+      // uchun kim nima qilishi shu yerda tanlanadi.
+      async function kpAlohidaOyna() {
+        const xodimlar = (await kpXodimlarYukla())
+          .filter((u) => u && u.username && u.username !== "nasafdigital_manager")
+          .map((u) => ({ username: u.username, ism: `${u.firstName || u.first_name || ""} ${u.lastName || u.last_name || ""}`.trim() || u.username, lav: u.job_title || u.jobTitle || "" }));
+        const KALIT = { smm: /smm/i, mobilograf: /mobil|video|operator/i, montajchi: /montaj|editor/i, dizayner: /dizayn|design/i };
+        const sel = (rol, lbl, izoh) => {
+          // Lavozimi mos kelganlar ro'yxat boshida.
+          const tartib = [...xodimlar].sort((a, b) => KALIT[rol].test(b.lav) - KALIT[rol].test(a.lav) || a.ism.localeCompare(b.ism));
+          return `<label class="l">${lbl} <small style="color:var(--t3);font-weight:400">${izoh}</small></label>
+            <select class="kp-sy-sel" data-rol="${rol}"><option value="">— tanlanmagan —</option>${tartib.map((u) => `<option value="${escHtml(u.username)}">${escHtml(u.ism)}${u.lav ? ` · ${escHtml(u.lav)}` : ""}</option>`).join("")}</select>`;
+        };
+        const st = { format: "reels" };
+        const m = kpModal("Alohida buyurtma", `
+          <div style="font-size:var(--fs-13, 13px);color:var(--t2);margin-bottom:4px">Oylik rejadan tashqari ish. Loyiha foiziga va trekerga ta'sir qilmaydi, Tabelda «Alohida ishlar»da ko'rinadi.</div>
+          <label class="l">Buyurtmachi</label><input type="text" id="kp-al-b" maxlength="120" placeholder="Masalan: To'y — Akmal aka">
+          <label class="l">Mavzu</label><input type="text" id="kp-al-m" maxlength="300" placeholder="Nima olinadi">
+          <label class="l">Format</label>
+          <div class="kp-seg" id="kp-al-f">${Object.entries(KP_FORMAT).map(([k, l]) => `<button type="button" data-f="${k}" class="${k === st.format ? "on" : ""}">${l}</button>`).join("")}</div>
+          <label class="l">Topshirish sanasi</label><input type="date" id="kp-al-s" value="${(() => { const d = new Date(kpBugunISO() + "T00:00:00"); d.setDate(d.getDate() + 7); return isoOf(d); })()}">
+          ${sel("smm", "SMM", "g'oya, tekshiruv, topshirish")}
+          <div id="kp-al-v">${sel("mobilograf", "Mobilograf", "syomka")}${sel("montajchi", "Montajchi", "montaj")}</div>
+          <div id="kp-al-d" hidden>${sel("dizayner", "Dizayner", "dizayn")}</div>
+          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-al-ok">Yaratish</button></div>`, "kp-al-mod");
+        m.querySelector("#kp-al-b").focus();
+        m.querySelectorAll("#kp-al-f button").forEach((b) => (b.onclick = () => {
+          st.format = b.dataset.f;
+          m.querySelectorAll("#kp-al-f button").forEach((x) => x.classList.toggle("on", x === b));
+          m.querySelector("#kp-al-v").hidden = st.format !== "reels";
+          m.querySelector("#kp-al-d").hidden = st.format === "reels";
+        }));
+        m.querySelector("#kp-al-ok").onclick = async (e) => {
+          const buyurtmachi = m.querySelector("#kp-al-b").value.trim();
+          if (!buyurtmachi) { m.querySelector("#kp-al-b").focus(); return showToast("Buyurtmachi nomini yozing"); }
+          const masullar = {};
+          m.querySelectorAll("select[data-rol]").forEach((x) => {
+            const ko = x.closest("[hidden]");
+            if (x.value && !ko) masullar[x.dataset.rol] = x.value;
+          });
+          e.target.disabled = true;
+          try {
+            const d = await kpApi("/api/kontent/alohida", { method: "POST", body: {
+              buyurtmachi, mavzu: m.querySelector("#kp-al-m").value.trim(), format: st.format,
+              sana: m.querySelector("#kp-al-s").value || null, masullar,
+            } });
+            m.remove();
+            showToast("Alohida buyurtma ochildi");
+            kpUmumiyDoska(true);
+            kpOchPost(d.id);
+          } catch (err) {
+            e.target.disabled = false;
+            showToast(err.message);
+          }
+        };
+      }
+
       function kpBekor(p) {
         const bekor = !p.bekor;
         const ishla = async (sabab) => {
@@ -37625,7 +37744,7 @@
           });
           m.querySelector("#kp-ms-n").textContent = [...st.q].filter((u) => u !== st.u).length || "";
           const asosiyOzgardi = (st.u || null) !== (y?.masul?.username || null);
-          const zamena = asosiyOzgardi && st.u && (!asl || st.u !== asl.username);
+          const zamena = asosiyOzgardi && st.u && asl && st.u !== asl.username;
           m.querySelector("#kp-ms-sb").hidden = !zamena;
           m.querySelectorAll("#kp-ms-s button").forEach((b) => b.classList.toggle("on", b.dataset.v === st.sabab));
           m.querySelector("#kp-ms-i").hidden = st.sabab !== "other";
@@ -37636,7 +37755,7 @@
         m.querySelector("#kp-ms-i").oninput = (e) => (st.izoh = e.target.value);
         m.querySelector("[data-yop]")?.addEventListener("click", () => m.remove());
         const saqla = async (username) => {
-          const zamena = username && (!asl || username !== asl.username);
+          const zamena = username && asl && username !== asl.username;
           // Faqat qo'shimchalar o'zgarsa — asosiy mas'ul (va sabab) so'ralmaydi.
           const asosiyOzgardi = (username || asl?.username || null) !== (y?.masul?.username || null);
           if (asosiyOzgardi && zamena && !st.sabab) return showToast("Sababini tanlang");
