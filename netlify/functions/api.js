@@ -8073,9 +8073,22 @@ app.get("/api/kontent/doska", auth, async (req, res) => {
     for (const project of pr.rows) {
       const { cycle } = await ensureCurrentCycle(db, project);
       const plan = await kpPlanOl(project.id, cycle.period_start);
-      loyihalar.push({ slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null, plan: !!plan });
-      if (!plan) continue;
-      const r = await db.query(`select * from kontent_posts where plan_id = $1 and not bekor order by sana nulls last, nomer`, [plan.id]);
+      // Avval faqat joriy davr plani olinardi. Xato (2026-12-17, Anhor):
+      // loyiha noyabr qarzida edi, postlar noyabr planida. Post «Joylandi»
+      // ga o'tib noyabrning oxirgi katagini to'ldirdi — davr yopildi,
+      // dekabr ochildi, dekabr plani esa yo'q. Natijada joylangan post
+      // ham, hali «G'oya»dagi post ham doskadan o'zidan o'zi yo'qoldi.
+      // Endi oldingi planlardan ham olinadi: tugallanmagan postlar va
+      // shu davr ichida joylanganlari (ular «Joylandi» ustunida qoladi).
+      const r = await db.query(
+        `select p.* from kontent_posts p join kontent_plans k on k.id = p.plan_id
+          where k.project_id = $1 and not p.bekor
+            and (k.period_start = $2
+                 or (k.period_start < $2 and (p.bosqich <> 'joylandi' or p.joylandi_at >= $2::date)))
+          order by p.sana nulls last, p.nomer`,
+        [project.id, cycle.period_start],
+      );
+      loyihalar.push({ slug: project.slug, label: project.label, color: project.color, logo: project.logo_url || null, plan: !!plan || r.rows.length > 0 });
       if (!r.rows.length) continue;
       const jamoa = await kpJamoa(project.id);
       const huquq = await kpHuquq(req, project, jamoa);
