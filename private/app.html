@@ -36892,7 +36892,12 @@
         } else if (p.bosqich === "joylandi" && (t || h.ozi)) {
           foot = `<div class="kp-pk-foot"><div class="row"><button class="kp-btn lg" onclick="kpJoylanmagan('${p.id}')">${kpI(KPI.undo)}Joylanmagan — qaytarish</button></div></div>`;
         }
-        const asosiy = `${sar}${holat}${qaytdi}${mijozda}${goya}${ssen}${syomka}${fayl}`;
+        // «G'oya» bloki (Qisqacha / Maqsad / Hook / Referenslar) panelda
+        // ko'rsatilmaydi — egasi 2026-12-17: «kerak emas». Prod'da 11 postdan
+        // birortasida to'ldirilmagan edi; ma'lumot ustuni (goya) bazada
+        // qoladi, qaytarish kerak bo'lsa ${goya} ni shu qatorga qo'shing.
+        void goya;
+        const asosiy = `${sar}${holat}${qaytdi}${mijozda}${ssen}${syomka}${fayl}`;
         el.innerHTML = hdr + (kpk.toliq && kpDesk()
           ? `<div class="kp-pk-body"><div class="kp-pk-wrap"><div style="display:flex;flex-direction:column;gap:12px">${asosiy}</div><div class="kp-pk-side">${izoh}</div></div></div>`
           : `<div class="kp-pk-body">${asosiy}${izoh}</div>`) + foot;
