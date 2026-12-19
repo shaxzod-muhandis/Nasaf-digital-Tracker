@@ -12099,13 +12099,18 @@
         .d4-banner-txt span { font: 400 var(--fs-13_5, 13.5px) Onest, system-ui, sans-serif; color: var(--t2); margin-left: 8px; }
         .d4-banner-act { font: 600 var(--fs-14, 14px) Onest, system-ui, sans-serif; flex: none; }
 
-        .d4-stats { display: flex; gap: 16px; }
+        /* Raqamlar o'zgarganda «sakramasin» — jadval va ko'rsatkichlarda
+           raqamlar bir xil kenglikda (tabular-nums). */
+        table, .m5-kpi-v, .d4-stat-v, .m5-row-txt span { font-variant-numeric: tabular-nums; }
+        .d4-statsw { display: flex; flex-direction: column; gap: 12px; }
+        .d4-stats { display: flex; gap: 12px; }
+        .d4-stats .d4-stat-v { font-size: 22px; }
         .d4-stat, .d4-card {
           background: var(--surf); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--bd2);
         }
         .d4-stat { flex: 1; min-width: 0; padding: 14px 18px; }
         .d4-stat-l { font: 500 var(--fs-13, 13px) Onest, system-ui, sans-serif; color: var(--t2); }
-        .d4-stat-v { font: 700 28px Sora, system-ui, sans-serif; letter-spacing: -0.02em; color: var(--ink); margin-top: 4px; }
+        .d4-stat-v { font: 700 28px Sora, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--ink); margin-top: 4px; }
         .d4-stat-v.warn { color: var(--st-behind); }
         .d4-stat-v.bad { color: var(--red); }
         .d4-stat-s { font: 400 var(--fs-12_5, 12.5px) Onest, system-ui, sans-serif; color: var(--t3); }
@@ -12758,7 +12763,7 @@
         #screen-profile .pf-name { font: 700 22px Sora, system-ui, sans-serif; letter-spacing: -0.015em; }
         #screen-profile .f-label { text-transform: none; letter-spacing: 0; font: 500 var(--fs-13, 13px) Onest, system-ui, sans-serif; color: var(--t2); }
         #screen-profile .pf-ncoin-card {
-          background: linear-gradient(135deg, #fff7ec, var(--nav-coin-bg)); box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.22);
+          background: var(--nav-coin-bg); box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.22);
           border-radius: 14px; padding: 18px 20px;
         }
         #screen-profile .pf-ncoin-blob { display: none; }
@@ -13194,6 +13199,14 @@
         .m5-kpi-l { font: 500 var(--fs-12_5, 12.5px) Onest, system-ui, sans-serif; color: var(--t2); }
         .m5-kpi-v { font: 700 24px Sora, system-ui, sans-serif; letter-spacing: -0.02em; color: var(--ink); margin-top: 2px; line-height: 1.27; }
         .m5-kpi-v.bad { color: var(--red); }
+        .m5-kpi-v.warn { color: var(--st-behind); }
+        /* Telefonda kichik kartalar bitta ustunda, ixcham qator: nom chapda,
+           raqam o'ngda — bosh karta birinchi va eng katta bo'lib qoladi. */
+        .m5-kpis.bk-kichik { grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+        .bk-kichik .m5-kpi { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 10px; padding: 10px 14px; }
+        .bk-kichik .m5-kpi-l { grid-column: 1; grid-row: 1; }
+        .bk-kichik .m5-kpi-s { grid-column: 1; grid-row: 2; }
+        .bk-kichik .m5-kpi-v { grid-column: 2; grid-row: 1 / 3; font-size: 20px; margin: 0; align-self: center; }
         .m5-kpi-s { font-size: var(--fs-12, 12px); color: var(--t3); }
         .m5-cap { font: 600 var(--fs-12, 12px) Onest, system-ui, sans-serif; color: var(--t3); letter-spacing: 0.04em; text-transform: uppercase; padding: 0 4px; }
         .m5-card { background: var(--surf); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--bd2); overflow: hidden; }
@@ -14485,8 +14498,11 @@
       .kp-dcol { background: var(--surf2); border: 1px solid var(--bd1); border-radius: 12px; padding: 8px; min-height: 140px; }
       .kp-dcol.drop { border-color: var(--brand); background: var(--nav-act-bg); }
       .kp-dcol-h { display: flex; align-items: center; gap: 7px; padding: 2px 2px 8px; font: 600 var(--fs-12_5, 12.5px) Onest, system-ui, sans-serif; color: var(--ink); }
-      .kp-dcol-h .ic { width: 22px; height: 22px; border-radius: 6px; background: var(--c); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
-      [data-theme="dark"] .kp-dcol-h .ic { color: #0b1220; }
+      /* Ustun ikonkasi: avval har bosqichga o'z rangli kvadrati bor edi —
+         7 xil rang bir ekranda, ma'nosiz bezak (2026-12-19, dizayn
+         qoidalari: «ikonka ostida rangli plashka yo'q»). Endi kichik,
+         kulrang; bosqichni nom aytadi. */
+      .kp-dcol-h .ic { width: 22px; height: 22px; color: var(--t3); display: inline-flex; align-items: center; justify-content: center; }
       .kp-dcol-h .ic svg { width: 13px; height: 13px; }
       .kp-dcol-h small { display: block; font-weight: 400; font-size: var(--fs-10_5, 10.5px); color: var(--t3); }
       .kp-dcol-h .n { margin-left: auto; font-size: var(--fs-11_5, 11.5px); color: var(--t3); background: var(--surf); border-radius: 99px; padding: 1px 7px; }
@@ -14561,9 +14577,33 @@
       .kp-fv { font-size: var(--fs-13_5, 13.5px); line-height: 1.5; white-space: pre-wrap; min-height: 20px; border-radius: 6px; }
       .kp-fv.bo { color: var(--t4); }
       .kp-ref { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--bd2); border-radius: 10px; margin-top: 6px; text-decoration: none; color: var(--ink); }
-      .kp-ref .th { width: 34px; height: 34px; border-radius: 8px; background: linear-gradient(135deg, #f97316, #db2777); color: #fff; display: inline-flex; align-items: center; justify-content: center; font: 700 var(--fs-12, 12px) Onest; flex: none; }
-      .kp-ref .th.tt { background: #111827; }
+      .kp-ref .th { width: 34px; height: 34px; border-radius: 8px; background: var(--surf2); color: var(--t2); display: inline-flex; align-items: center; justify-content: center; font: 700 var(--fs-12, 12px) Onest; flex: none; }
+      .kp-ref .th.tt { background: var(--surf2); }
       .kp-ref span { flex: 1; min-width: 0; font-size: var(--fs-12_5, 12.5px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      /* Bugun — bosh karta (telefon va desktop uchun umumiy). */
+        .bk { background: var(--surf); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--bd2); padding: 18px 22px;
+          display: flex; align-items: center; gap: 32px; }
+        .bk-ch { flex: none; }
+        .bk-l { font: 500 var(--fs-13, 13px) Onest, system-ui, sans-serif; color: var(--t2); }
+        .bk-v { font: 700 44px/1.1 Sora, system-ui, sans-serif; letter-spacing: -0.03em; color: var(--brand); margin: 4px 0 6px;
+          font-variant-numeric: tabular-nums; }
+        .bk-s { display: flex; align-items: center; gap: 8px; font: 400 var(--fs-12_5, 12.5px) Onest, system-ui, sans-serif; color: var(--t3); }
+        .bk-farq { font: 600 var(--fs-12, 12px)/1 Onest, system-ui, sans-serif; padding: 4px 7px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+        .bk-farq.up { background: var(--st-ahead-bg); color: var(--st-ahead); }
+        .bk-farq.down { background: var(--st-debt-bg); color: var(--st-debt); }
+        .bk-farq.teng { background: var(--st-onplan-bg); color: var(--st-onplan); }
+        .bk-qism { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-left: 32px; border-left: 1px solid var(--bd2); }
+        .bk-q span { font: 500 var(--fs-13, 13px) Onest, system-ui, sans-serif; color: var(--t2); }
+        .bk-q b { display: block; font: 700 22px Sora, system-ui, sans-serif; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+        .bk-q b i { font-style: normal; font-weight: 500; font-size: 15px; color: var(--t3); }
+        .bk-bar { height: 4px; border-radius: 99px; background: var(--track); margin-top: 8px; overflow: hidden; }
+        .bk-bar s { display: block; height: 100%; background: var(--brand); border-radius: 99px; }
+        @media (max-width: 859px) {
+          .bk { flex-direction: column; align-items: stretch; gap: 14px; padding: 16px; }
+          .bk-v { font-size: 40px; }
+          .bk-qism { padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--bd2); gap: 16px; }
+          .bk-q b { font-size: 19px; }
+        }
       .kp-ref small { display: block; font-size: var(--fs-11, 11px); color: var(--t3); }
       .kp-ssen-tb { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--bd2); border-radius: 10px 10px 0 0; background: var(--surf2); }
       .kp-ssen-tb button { all: unset; cursor: pointer; min-width: 28px; height: 28px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
@@ -14892,7 +14932,7 @@
         .kp-page { max-width: none; }
         .kp-dcol { padding: 10px; border-radius: 14px; scroll-snap-align: start; }
         .kp-dcol-h { font-size: var(--fs-14, 14px); gap: 9px; padding: 2px 4px 10px; }
-        .kp-dcol-h .ic { width: 28px; height: 28px; border-radius: 8px; }
+        .kp-dcol-h .ic { width: 22px; height: 22px; }
         .kp-dcol-h .ic svg { width: 15px; height: 15px; }
         .kp-dcol-h small { font-size: var(--fs-11_5, 11.5px); }
         .kp-dcol-h .n { font-size: var(--fs-12_5, 12.5px); padding: 2px 9px; }
@@ -17937,8 +17977,7 @@
           </button>`;
         }
         const farq = t.overallPct - t.expectedPct;
-        const farqMatn =
-          Math.abs(farq) <= PROJ_REJA_TOLERANCE ? "rejada" : farq > 0 ? `+${farq}% rejadan oldinda` : `${Math.abs(farq)}% rejadan ortda`;
+        void farq;
         const kpi = (l, v, sub, cls = "") =>
           `<div class="m5-kpi"><div class="m5-kpi-l">${l}</div><div class="m5-kpi-v${cls}">${v}</div><div class="m5-kpi-s">${sub}</div></div>`;
         // 2026-11-30, egasi: Loyihalar sahifasi kabi — foiz bo'yicha kamayib.
@@ -17955,10 +17994,10 @@
           .join("");
         return `<div class="m5-page">
           ${banner}
-          <div class="m5-kpis">
-            ${kpi("Umumiy bajarilish", `${t.overallPct}%`, farqMatn)}
-            ${kpi("Bajarildi", `${t.doneAll} / ${t.totalTasks}`, "post va stories")}
-            ${kpi("Ortda", behindCount, "loyiha")}
+          ${bugunBoshKarta(t)}
+          <div class="m5-kpis bk-kichik">
+            ${kpi("Rejada", list.filter((p) => ["ahead", "onplan", "done"].includes(projStatus(p))).length, "loyiha")}
+            ${kpi("Ortda", behindCount, "loyiha", behindCount ? " warn" : "")}
             ${kpi("Qarz", debtList.length, "loyiha", debtList.length ? " bad" : "")}
           </div>
           <div class="m5-cap">Loyihalar holati</div>
@@ -17967,6 +18006,33 @@
       }
       function m5Badge(p) {
         return pjMark("m5-badge", p, d4ProjColor(p));
+      }
+
+      // Bosh karta (2026-12-19, egasi bergan dizayn qoidalari): avval 4 ta
+      // bir xil karta yonma-yon edi — ko'z qaysi raqam asosiy ekanini
+      // bilmasdi. Endi «Umumiy bajarilish» bitta katta karta: foiz brend
+      // rangida (urg'u ikonkaga emas, raqamga), rejadan farq — yashil/
+      // qizil belgi (bir xil «+5%» matni emas), ostida post va stories
+      // alohida. Qolgan uchtasi kichik, ostida bir qatorda.
+      function bugunBoshKarta(t) {
+        let k = 0, dk = 0, st = 0, ds = 0;
+        planProjects().forEach((p) => { k += p.k; dk += p.doneK; st += p.s; ds += p.doneS; });
+        const farq = t.overallPct - t.expectedPct;
+        const belgi = Math.abs(farq) <= PROJ_REJA_TOLERANCE
+          ? `<span class="bk-farq teng">Rejada</span>`
+          : farq > 0
+            ? `<span class="bk-farq up">▲ ${farq}%</span>`
+            : `<span class="bk-farq down">▼ ${Math.abs(farq)}%</span>`;
+        const farqIzoh = Math.abs(farq) <= PROJ_REJA_TOLERANCE ? "reja bilan teng" : farq > 0 ? "rejadan oldinda" : "rejadan ortda";
+        const qism = (nom, d, j) => `<div class="bk-q"><span>${nom}</span><b>${d}<i> / ${j}</i></b><div class="bk-bar"><s style="width:${j ? Math.min(100, Math.round((d / j) * 100)) : 0}%"></s></div></div>`;
+        return `<div class="bk">
+          <div class="bk-ch">
+            <div class="bk-l">Umumiy bajarilish</div>
+            <div class="bk-v">${t.overallPct}%</div>
+            <div class="bk-s">${belgi}<span>${farqIzoh} · bugun reja ${t.expectedPct}%</span></div>
+          </div>
+          <div class="bk-qism">${qism("Post", dk, k)}${qism("Stories", ds, st)}</div>
+        </div>`;
       }
 
       function buildTodayDesktopHtml(t) {
@@ -18003,11 +18069,17 @@
             <div class="d4-stat-v${cls}">${v}</div>
             <div class="d4-stat-s">${s}</div>
           </div>`;
-        const stats = `<div class="d4-stats">
-          ${stat("Umumiy bajarilish", `${t.overallPct}%`, farqMatn)}
-          ${stat("Bajarildi", `${t.doneAll} / ${t.totalTasks}`, "post va stories")}
+        // «Bajarildi 73/173» kartasi o'rniga «Rejada» — post/stories
+        // soni endi bosh kartada, ikki marta ko'rsatilmaydi.
+        const rejadaCount = list.filter((p) => ["ahead", "onplan", "done"].includes(projStatus(p))).length;
+        void farqMatn;
+        const stats = `<div class="d4-statsw">
+          ${bugunBoshKarta(t)}
+          <div class="d4-stats">
+          ${stat("Rejada", rejadaCount, "loyiha")}
           ${stat("Ortda", behindCount, "loyiha", behindCount ? " warn" : "")}
           ${stat("Qarz", debtList.length, "loyiha", debtList.length ? " bad" : "")}
+          </div>
         </div>`;
 
         // Jadval — foiz bo'yicha kamayib, 100% tepada (2026-11-30, egasi;
