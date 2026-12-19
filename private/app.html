@@ -37685,17 +37685,19 @@
           ${p.keyingi !== "joylandi" ? `<label class="l">${escHtml(KP_BOSQICH[p.keyingi].rol)}ga izoh (ixtiyoriy)</label><textarea id="kp-ot-i" placeholder="Nimaga e'tibor bersin"></textarea>` : ""}
           <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-ot-ok">${kpI(KPI.check)}${escHtml(p.keyingiTugma)}</button></div>`);
         m.querySelector("#kp-ot-ok").onclick = async (e) => {
-          e.currentTarget.disabled = true;
+          // await'dan keyin e.currentTarget null — tugmani ushlab qolamiz.
+          const tugma = e.currentTarget;
+          tugma.disabled = true;
           const f = m.querySelector("#kp-ot-f")?.value.trim();
           const izoh = m.querySelector("#kp-ot-i")?.value.trim();
-          if (f && !/^https?:\/\//i.test(f)) { e.currentTarget.disabled = false; return showToast("Havola https:// bilan boshlansin"); }
+          if (f && !/^https?:\/\//i.test(f)) { tugma.disabled = false; return showToast("Havola https:// bilan boshlansin"); }
           try {
             if (faylKerak && f !== (p.faylHavola || "")) await kpApi(`/api/kontent/postlar/${p.id}`, { method: "PATCH", body: { faylHavola: f || null } });
             if (izoh) await kpApi(`/api/kontent/postlar/${p.id}/izoh`, { method: "POST", body: { matn: izoh } });
             m.remove();
             await kpOtkaz(p, null);
           } catch (err) {
-            e.currentTarget.disabled = false;
+            tugma.disabled = false;
             showToast(err.message);
           }
         };
@@ -37765,10 +37767,16 @@
         const ishB = yol.includes("montaj") ? "montaj" : "dizayn";
         const st = { b: bosqichga || ishB, chip: [] };
         const oldingi = yol.slice(0, yol.indexOf(p.bosqich));
+        // Joylangan postni doskada orqaga sudrash (egasi, 2026-12-19:
+        // «xato chiqarib yubordim»): server joylangan postni to'g'ridan-
+        // to'g'ri qaytarmaydi, avval «Joylanmagan» (katak va Ncoin bekor)
+        // kerak. Ikki qadamni shu yerda ketma-ket qilamiz.
+        const joylangan = p.bosqich === "joylandi";
         const m = kpModal("Tuzatishga qaytarish", `
           <label class="l">Qaysi bosqichga</label><div class="kp-chips" id="kp-tz-b">${oldingi.map((b) => `<button data-v="${b}" class="${b === st.b ? "on" : ""}">${KP_BOSQICH[b].nom}${p.yol.find((y) => y.bosqich === b)?.masul ? " · " + escHtml(p.yol.find((y) => y.bosqich === b).masul.ism) : ""}</button>`).join("")}</div>
           <label class="l">Nima tuzatiladi</label><div class="kp-chips" id="kp-tz-c">${KP_QAYTARISH_SABAB.map((s) => `<button data-v="${escHtml(s)}">${escHtml(s)}</button>`).join("")}</div>
           <label class="l">Batafsil (majburiy)</label><textarea id="kp-tz-t" placeholder="Masalan: musiqa baland, oxirgi kadrda logotip yo'q"></textarea>
+          ${joylangan ? `<div class="kp-fv" style="margin-top:10px;color:var(--t2);font-size:var(--fs-12_5,12.5px)">Post joylangan edi — trekerdagi post katagi va Ncoin bekor qilinadi.</div>` : ""}
           <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-tz-ok">${kpI(KPI.undo)}Qaytarish</button></div>`);
         m.querySelector("#kp-tz-b").onclick = (e) => {
           const b = e.target.closest("button");
@@ -37786,15 +37794,29 @@
           const matn = m.querySelector("#kp-tz-t").value.trim();
           const sabab = [st.chip.join(", "), matn].filter(Boolean).join(": ");
           if (!matn && !st.chip.length) return showToast("Nima tuzatilishini yozing");
-          e.currentTarget.disabled = true;
+          // Tugmani o'zgaruvchida ushlaymiz: await'dan keyin
+          // e.currentTarget null bo'ladi — avval xatoda «disabled=false»
+          // o'zi xato berib, tugma o'chiq qolar va xato matni chiqmasdi.
+          const tugma = e.currentTarget;
+          tugma.disabled = true;
           try {
+            if (joylangan) {
+              const j = await kpApi(`/api/kontent/postlar/${p.id}/joylanmagan`, { method: "POST" });
+              refreshMyNcoin?.();
+              if (st.b === "mijozda") {
+                m.remove();
+                kpPostKeldi(j.post);
+                if (kpk.d && kpk.d.post.id === p.id) await kpPostQayta();
+                return showToast("Mijozdaga qaytarildi — trekerdagi katak olib tashlandi");
+              }
+            }
             const d = await kpApi(`/api/kontent/postlar/${p.id}/tuzatish`, { method: "POST", body: { bosqichga: st.b, sabab } });
             m.remove();
             kpPostKeldi(d.post);
             if (kpk.d && kpk.d.post.id === p.id) await kpPostQayta();
             showToast(`${KP_BOSQICH[st.b].nom}ga qaytarildi${d.post.masul ? " — " + d.post.masul.ism + "ga xabar ketdi" : ""}`);
           } catch (err) {
-            e.currentTarget.disabled = false;
+            tugma.disabled = false;
             showToast(err.message);
           }
         };
