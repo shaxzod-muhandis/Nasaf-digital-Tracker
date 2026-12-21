@@ -4001,11 +4001,13 @@ app.get("/api/projects", auth, async (req, res) => {
         [project.id],
       );
       const kpR = await db.query(
+        // kontentPlan — loyihada BIROR kontent plan bormi (2026-12-21,
+        // egasi): bor bo'lsa post katagi qo'lda belgilanmaydi (checksPatch).
         `select (select 1 from kontent_plans pl join kontent_posts p on p.plan_id = pl.id and not p.bekor
-                  where pl.project_id = $1 and pl.period_start = $2 limit 1) as bor,
+                  where pl.project_id = $1 limit 1) as bor,
                 coalesce((select json_object_agg(katak_seq, id) from kontent_posts
-                  where katak_cycle_id = $3 and katak_seq is not null), '{}'::json) as kataklar`,
-        [project.id, summary.cycle.period_start, summary.cycle.id],
+                  where katak_cycle_id = $2 and katak_seq is not null), '{}'::json) as kataklar`,
+        [project.id, summary.cycle.id],
       );
       return {
         id: project.slug,
@@ -7093,12 +7095,19 @@ async function checksPatch(req, res) {
           code: "KONTENT_POST",
         });
       }
-      if (checked) {
+      // 2026-12-21 (egasi): avval faqat SHU davr plani bo'lsa yopilardi —
+      // Anhor'da dekabr plani hali yozilmagan paytda (17-dekabr) dekabr
+      // 1-katagi qo'lda bosildi, o'sha post esa noyabr qarzini ham yopgan
+      // edi — bitta post ikki marta hisoblandi. Endi loyihada BIROR
+      // kontent plan bo'lsa, post katagini hech kim (admin ham) qo'lda
+      // belgilamaydi — o'tgan davrga ham. Faqat Kontent'dan «Joylandi».
+      // Plani umuman yo'q loyihada qo'lda belgilash ochiq; stories o'zgarmaydi.
+      if (checked && !ichkiJoylash) {
         const kpBor = await db.query(
           `select 1 from kontent_plans pl
              join kontent_posts p on p.plan_id = pl.id and not p.bekor
-            where pl.project_id = $1 and pl.period_start = $2 limit 1`,
-          [project.id, cycle.period_start],
+            where pl.project_id = $1 limit 1`,
+          [project.id],
         );
         if (kpBor.rows[0]) {
           return res.status(409).json({

@@ -25798,7 +25798,14 @@
       // Ikkala to'r birga: bajarilgan katakda chiqqan sana, keyingi
       // bo'sh katak chiziqli ramkada. Katak qidirish shart emas —
       // pastdagi tugma keyingi raqamni o'zi oladi.
+      // Post katagi qo'lda belgilanmaydigan loyiha (kontent plan bor —
+      // egasi, 2026-12-21): «Post N ni belgilash» tugmasi, «keyingi»
+      // ramkasi va «+ qo'shimcha» chiqmaydi. Post faqat Kontent'dan.
+      function trkQolPostYopiq(p, type) {
+        return type === "k" && !!p.kontentPlan;
+      }
       function mkgNextFree(p, type) {
+        if (trkQolPostYopiq(p, type)) return null;
         const jami = type === "k" ? p.k : p.s;
         const checks = p.checks || {};
         for (let i = 1; i <= jami; i++) if (!checks[`${type}-${i}`]) return i;
@@ -25864,7 +25871,7 @@
               <span class="mkg-num">${i}</span>${past}
             </button>`;
         }
-        if (trkRejaToliq(p, type)) {
+        if (trkRejaToliq(p, type) && !trkQolPostYopiq(p, type)) {
           kataklar += `<button type="button" class="mkg-cell qosh-add" onclick="openCheckModal('${escArg(p.id)}','${type}',${trkQoshimchaKeyingi(p, type)})" title="Rejadan ortiq bajarilgan ishni qo'shish">
               <span class="mkg-num">+</span><span class="mkg-date">qo'shimcha</span>
             </button>`;
@@ -25904,6 +25911,7 @@
         const sn = mkgNextFree(p, "s");
         const btn = (type, n) => {
           if ((type === "k" ? p.k : p.s) === 0) return "";
+          if (trkQolPostYopiq(p, type)) return "";
           const nom = type === "k" ? "Post" : "Stories";
           if (!n) return `<button type="button" class="mkg-act${type === "s" ? " s" : ""}" disabled>${nom} — hammasi bajarildi</button>`;
           return `<button type="button" class="mkg-act${type === "s" ? " s" : ""}" onclick="openCheckModal('${escArg(p.id)}','${type}',${n})">+ ${nom} ${n}</button>`;
@@ -26260,7 +26268,7 @@
           const ost = on ? sana : i === keyingi && tur === "k" ? "keyingi" : "";
           kataklar += `<button type="button" class="m5-cell ${cls}${i > jami && !on ? " qosh" : ""}" onclick="openCheckModal('${escArg(p.id)}','${tur}',${i})"><span class="n">${i}</span>${ost ? `<span class="d">${escHtml(ost)}</span>` : ""}</button>`;
         }
-        if (trkRejaToliq(p, tur)) {
+        if (trkRejaToliq(p, tur) && !trkQolPostYopiq(p, tur)) {
           kataklar += `<button type="button" class="m5-cell qosh-add" onclick="openCheckModal('${escArg(p.id)}','${tur}',${trkQoshimchaKeyingi(p, tur)})"><span class="n">+</span><span class="d">qo'shimcha</span></button>`;
         }
         const legend = tur === "s"
@@ -26354,7 +26362,7 @@
               <span class="n">${i}</span>${ost ? `<span class="d">${escHtml(ost)}</span>` : ""}
             </button>`;
         }
-        if (trkRejaToliq(p, type)) {
+        if (trkRejaToliq(p, type) && !trkQolPostYopiq(p, type)) {
           kataklar += `<button type="button" class="trk-d4-cell qosh-add" onclick="openCheckModal('${escArg(p.id)}','${type}',${trkQoshimchaKeyingi(p, type)})" title="Rejadan ortiq bajarilgan ishni qo'shish">
               <span class="n">+</span><span class="d">qo'shimcha</span>
             </button>`;
@@ -26822,6 +26830,11 @@
         // qo'lda belgilanmaydi — post Kontent plan'da «Joylandi» bo'lganda
         // o'zi belgilanadi. Postdan kelgan katak bosilsa — postning o'zi
         // ochiladi (qaytarish ham o'sha yerda). Stories — avvalgidek qo'lda.
+        // 2026-12-21: o'tgan davrga (davr) ham — plani bor loyihada post
+        // katagi hech qayerda qo'lda belgilanmaydi.
+        if (type === "k" && davr && p.kontentPlan) {
+          return showToast("Post katagi Kontent plan orqali — post «Joylandi» bo'lganda o'zi belgilanadi");
+        }
         if (type === "k" && !davr) {
           const kpPost = (p.kontentKataklar || {})[num];
           if (kpPost) return kpOchPost(kpPost);
