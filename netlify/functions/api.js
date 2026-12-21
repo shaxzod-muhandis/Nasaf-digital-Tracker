@@ -7710,6 +7710,16 @@ async function kpKatakDavri(post) {
   }
   const start = post.hisob === "keyingi" ? addDays(pl.period_end, 1) : pl.period_start;
   const c = (await db.query(`select * from project_cycles where project_id = $1 and period_start = $2`, [post.project_id, start])).rows[0];
+  // O'tgan oy plani posti, o'sha oy davri esa allaqachon YOPILGAN —
+  // post hozirgi (faol) davrga yoziladi, savol berilmaydi (egasi,
+  // 2026-12-21). Avval yopiq noyabr 10/10 to'la bo'lgani uchun dekabrda
+  // joylangan noyabr posti «reja to'lgan — qaysi oy hisobiga?» deb
+  // so'ralar, «joriy» tanlansa yopiq noyabrga 11-katak (ortiqcha) bo'lib
+  // yozilar, dekabr esa bo'sh qolardi. Yopiq davrga katak yozilmaydi.
+  if (c && c.status === "closed" && post.hisob !== "keyingi") {
+    const a = (await db.query(`select * from project_cycles where project_id = $1 and status = 'active' limit 1`, [post.project_id])).rows[0];
+    if (a && a.period_start > c.period_start) return { plan: pl, start: a.period_start, cycle: a };
+  }
   return { plan: pl, start, cycle: c || null };
 }
 
