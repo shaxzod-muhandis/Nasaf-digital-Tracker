@@ -35715,7 +35715,7 @@
           </div>
           <div class="kp-page" style="padding-bottom:0;padding-top:4px">
             <div class="kp-seg">
-              <button class="${kp.umumiyTab === "doska" ? "on" : ""}" onclick="kpUmumiyDoska()">Doska</button>
+              <button class="${kp.umumiyTab === "doska" ? "on" : ""}" onclick="kpUmumiyDoska(true)">Doska</button>
               <button class="${kp.umumiyTab === "hammasi" ? "on" : ""}" onclick="kp.umumiyTab='hammasi';kpRenderUmumiy()">Hamma loyihalar</button>
               <button class="${kp.umumiyTab === "menga" ? "on" : ""}" onclick="kp.umumiyTab='menga';kpRenderUmumiy()">Menga${menga ? ` · ${menga}` : ""}</button>
             </div>
@@ -35725,7 +35725,11 @@
         if (kp.xato && !kp.umumiy) return kpEkranHtml(kpUmumiyHdr() + `<div class="kp-page">${d4ErrHtml("kpYuklaUmumiy()", kp.xato)}</div>`);
         if (!kp.umumiy) return;
         const body = kp.umumiyTab === "menga" ? kpMeningHtml() : kp.umumiyTab === "doska" ? kpUmumiyDoskaHtml() : kpUmumiyHtml();
+        // Fonda yangilanganda doskaning yonga surilgan joyi saqlansin.
+        const sl = document.getElementById("kp-doska")?.scrollLeft || 0;
         kpEkranHtml(kpUmumiyHdr() + `<div class="kp-page" style="padding-top:12px">${body}</div>`);
+        const ds = document.getElementById("kp-doska");
+        if (sl && ds) ds.scrollLeft = sl;
       }
 
       // ── E1: Umumiy manzara ─────────────────────────────────────────
@@ -35808,17 +35812,49 @@
       // Egasi (2026-12-14): Vazifalardagidek, hamma loyihaning kontent
       // jarayoni bitta doskada; kerak bo'lsa bitta loyihaga filtrlanadi.
       async function kpUmumiyDoska(qayta) {
+        const tabYangi = kp.umumiyTab !== "doska";
         kp.umumiyTab = "doska";
         if (!kp.doska || qayta) {
-          if (!kp.doska) kpRenderUmumiy();
+          // Bor nusxa darhol ko'rinadi, yangisi orqa fonda keladi.
+          if (!kp.doska || tabYangi) kpRenderUmumiy();
+          // Ketma-ket so'rovlarda eski javob kechikib kelsa, yangi
+          // qo'shilgan kartani o'chirib yubormasin — faqat oxirgisi olinadi.
+          const n = (kp.doskaSorov = (kp.doskaSorov || 0) + 1);
           try {
-            kp.doska = await kpApi("/api/kontent/doska");
+            const d = await kpApi("/api/kontent/doska");
+            if (n !== kp.doskaSorov) return;
+            kp.doska = d;
             kp.doskaXato = null;
           } catch (e) {
+            if (n !== kp.doskaSorov) return;
             kp.doskaXato = e.message;
           }
         }
         if (kp.sahifa === "umumiy" && activeTab === "kontent" && kp.umumiyTab === "doska") kpRenderUmumiy();
+      }
+      // Loyiha planidagi postlarni umumiy doskaga ko'chiradi. Avval jadvalda
+      // qo'shilgan post doskada faqat sahifa yangilanganda chiqardi, chunki
+      // doska eski nusxadan chizilardi (egasi, 2026-12-25). Qaysi post
+      // doskaga tushishi /api/kontent/doska dagi qoida bilan bir xil.
+      function kpDoskagaKochir(plan, postlar) {
+        if (!kp.doska || !plan) return;
+        const L = kp.doska.loyihalar.find((l) => l.slug === plan.loyiha.slug);
+        if (!L) return;
+        const joriy = plan.davr.joriy;
+        const otgan = !joriy && plan.davr.start <= kpBugunISO();
+        (postlar || plan.postlar).forEach((p) => {
+          const i = kp.doska.postlar.findIndex((x) => x.id === p.id);
+          if (p.bekor) {
+            if (i !== -1) kp.doska.postlar.splice(i, 1);
+            return;
+          }
+          const mengami = kpMenmi(p, plan.men);
+          if (i !== -1) kp.doska.postlar[i] = { ...kp.doska.postlar[i], ...p, mengami };
+          else if (joriy || (otgan && p.bosqich !== "joylandi")) {
+            L.plan = true;
+            kp.doska.postlar.push({ ...p, loyiha: { slug: L.slug, label: L.label, color: L.color, logo: L.logo }, tahrir: plan.huquq.tahrir, mengami });
+          }
+        });
       }
       function kpDoskaFiltr() {
         const q = (kp.dq || "").trim().toLowerCase();
@@ -35938,10 +35974,12 @@
           pageSyncBack();
         }
         document.getElementById("bottom-nav").style.display = "";
+        kpDoskagaKochir(kp.plan);
         kp.sahifa = "umumiy";
         kp.plan = null;
         kpYuklaUmumiy();
         kpRenderUmumiy();
+        if (kp.umumiyTab === "doska") kpUmumiyDoska(true);
       }
       async function kpYuklaPlan() {
         if (!kp.plan) kpEkranHtml(`<div class="kp-page" style="padding-top:20px">${kpSkeleton()}</div>`);
@@ -36778,6 +36816,7 @@
               return yop();
             }
             band = true;
+            const plan = kp.plan;
             tr.classList.add("saqlanmoqda");
             try {
               const r = await kpApi(`/api/kontent/plan/${encodeURIComponent(kp.slug)}/postlar`, {
@@ -36785,6 +36824,18 @@
                 body: { davr: kp.davr, rejim: "qoshish", postlar: [{ format: "reels", ...o }] },
               });
               tr.remove();
+              // Javob kelguncha foydalanuvchi plandan chiqib ketgan (yoki
+              // boshqa loyihani ochgan) bo'lsa — post shu plan orqali
+              // doskaga tushadi, ochiq sahifaga tegilmaydi.
+              if (kp.plan !== plan) {
+                if (kp.plan && kp.plan.loyiha.slug === plan.loyiha.slug && kp.plan.davr.start === plan.davr.start) return kpYuklaPlan();
+                kpDoskagaKochir(plan, r.postlar);
+                if (kp.sahifa === "umumiy" && kp.umumiyTab === "doska" && activeTab === "kontent") {
+                  kpRenderUmumiy();
+                  kpUmumiyDoska(true);
+                }
+                return;
+              }
               kp.plan.postlar.push(...(r.postlar || []));
               kpRubQosh(o.rubrika);
               const faol = kp.plan.postlar.filter((p) => !p.bekor).length;
@@ -37515,7 +37566,12 @@
               await kpApi(`/api/kontent/postlar/${p.id}`, { method: "DELETE" });
               kpYopPost();
               showToast("Post o'chirildi");
+              if (kp.doska) kp.doska.postlar = kp.doska.postlar.filter((x) => x.id !== p.id);
               if (kp.sahifa === "plan") kpYuklaPlan();
+              else if (kp.umumiyTab === "doska") {
+                kpRenderUmumiy();
+                kpUmumiyDoska(true);
+              }
             } catch (e) { showToast(e.message); }
           }, true);
           if (v === "muddat") return kpBosqichOyna(p.bosqich);
