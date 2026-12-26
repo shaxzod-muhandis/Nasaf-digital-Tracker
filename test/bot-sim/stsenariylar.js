@@ -222,6 +222,31 @@ async function main() {
   const e1db = await db.query(`select t.title, t.due_date::text, p.label from tasks t left join projects p on p.id = t.project_id where t.tg_message_id = $1`, [e1]);
   console.log("   16c tahrirdan keyin:", JSON.stringify(e1db.rows[0]));
 
+  // Botning tasdig'i ham o'zgarishi shart: vazifa yangilanib, guruhda
+  // eski loyiha qolsa, tahrir ishlamagandek ko'rinadi (2026-12-26).
+  step("16c2. Loyiha almashtirildi (+anhor → +east): tasdiq ham yangilanadi");
+  const tasdiqTekshir = async (nom, msgId, loyiha, eskiId) => {
+    const r = (await db.query(`select t.tg_reply_message_id::int as rid, p.label from tasks t left join projects p on p.id = t.project_id where t.tg_message_id = $1`, [msgId])).rows[0];
+    const b = lastBot(G.team.id);
+    const ok = r.label === loyiha && b.id === r.rid && b.text.includes(`Loyiha: ${loyiha}`) && (eskiId === null || (b.id === eskiId.id) === eskiId.joyida);
+    console.log(`   ${ok ? "✅" : "❌"} ${nom}: baza=${r.label}, tasdiq #${b.id}`);
+    if (!ok) process.exitCode = 1;
+    return b.id;
+  };
+  const mt = (l) => `TZ (Yangi yil)\n\nMatn: YANGI YILINGIZ MUBORAK BO'LSIN!\n\n/task @siroj_design 28.12 !o’rta #Dizayn +${l}`;
+  const e6 = await say(U.menejer, G.team, mt("anhor"));
+  let b6 = await tasdiqTekshir("ochildi", e6, "Anhor Park", null);
+  await edit(U.menejer, G.team, e6, mt("east"));
+  b6 = await tasdiqTekshir("tahrir — joyida yangilandi", e6, "East Line", { id: b6, joyida: true });
+  S.tahrirXatosiQoy(1);
+  await edit(U.menejer, G.team, e6, mt("anhor"));
+  b6 = await tasdiqTekshir("Telegram bir marta 502 berdi — qayta urinildi", e6, "Anhor Park", { id: b6, joyida: true });
+  S.botXabariYoqoldi(G.team.id, b6);
+  await edit(U.menejer, G.team, e6, mt("east"));
+  b6 = await tasdiqTekshir("tasdiq o'chirilgan — yangisi yuborildi", e6, "East Line", { id: b6, joyida: false });
+  await edit(U.menejer, G.team, e6, mt("anhor"));
+  await tasdiqTekshir("keyingi tahrir yangi tasdiqda", e6, "Anhor Park", { id: b6, joyida: true });
+
   step("16d. Oddiy xabar keyin /task bilan tahrirlandi; yopilgan vazifa tahriri");
   const e2 = await say(U.menejer, G.team, "Stories uchun 3 ta g'oya");
   await edit(U.menejer, G.team, e2, "Stories uchun 3 ta g'oya\n/task @aziz_smm 12.12 +anhor");

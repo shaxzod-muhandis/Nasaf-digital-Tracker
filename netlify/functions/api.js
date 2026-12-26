@@ -4238,13 +4238,24 @@ async function tgAnswerCallback(callbackQueryId, text, url) {
 // Menyu YANGI xabar yubormaydi, mavjudini almashtiradi — BotFather
 // qanday ishlasa, shunday. Aks holda har bosishda chat yangi
 // xabarlar bilan to'lib ketardi.
+//
+// Qaytadi: `true` — xabar ekranda yangi holatda; `false` — tahrirlab
+// bo'lmadi (chaqiruvchi xohlasa yangi xabar yuboradi).
 async function tgEditMessage(chatId, messageId, text, replyMarkup) {
   try {
-    const tahrir = (x) => fetch(TG_API("editMessageText"), {
+    const bir = (x) => fetch(TG_API("editMessageText"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(x),
     });
+    // Tarmoq uzilishi yoki Telegram'ning vaqtinchalik xatosi (429, 5xx)
+    // — bir marta qayta uriniladi.
+    const tahrir = async (x) => {
+      const j = await bir(x).catch(() => null);
+      if (j && j.status !== 429 && j.status < 500) return j;
+      await new Promise((ok) => setTimeout(ok, 1200));
+      return bir(x);
+    };
     const body = { chat_id: chatId, message_id: messageId, text, parse_mode: "HTML", reply_markup: replyMarkup };
     let r = await tahrir(body);
     let b = r.ok ? {} : await r.json().catch(() => ({}));
@@ -4259,10 +4270,13 @@ async function tgEditMessage(chatId, messageId, text, replyMarkup) {
       // bu xato emas, e'tiborsiz qoldiriladi.
       if (!String(b.description || "").includes("not modified")) {
         console.error("tgEditMessage xato:", r.status, JSON.stringify(b));
+        return false;
       }
     }
+    return true;
   } catch (e) {
     console.error("tgEditMessage fetch xato:", e.message);
+    return false;
   }
 }
 
@@ -4949,8 +4963,19 @@ async function tgHandleTask(m, group, user, oldin = null) {
     // yangilanadi, guruh takror xabarlar bilan to'lmasin.
     if (oldin) {
       const yangi = batafsil + "\n<i>✏️ Xabar tahriri bo'yicha yangilandi</i>";
-      if (!mijozGuruhi && oldin.tg_reply_message_id) await tgEditMessage(m.chat.id, Number(oldin.tg_reply_message_id), yangi);
-      else await javob(yangi);
+      const joyida = !mijozGuruhi && oldin.tg_reply_message_id
+        ? await tgEditMessage(m.chat.id, Number(oldin.tg_reply_message_id), yangi)
+        : false;
+      // Eski tasdiqni tahrirlab bo'lmasa — jim qolinmaydi, yangisi
+      // yuboriladi. Avval vazifa yangilanar, guruhda esa eski loyiha
+      // turaverardi va tahrir ishlamagandek ko'rinardi (2026-12-26).
+      if (!joyida) {
+        const t = await javob(yangi);
+        if (!mijozGuruhi && t && t.message_id) {
+          await db.query(`update tasks set tg_reply_message_id = $2 where id = $1`, [taskId, t.message_id])
+            .catch((e) => console.error("tg_reply_message_id yozilmadi:", e.message));
+        }
+      }
       return;
     }
     let tasdiq;

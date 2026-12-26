@@ -130,6 +130,7 @@ function fakeTelegram(method, body) {
       return tgErr(403, "Forbidden: bot can't initiate conversation with a user");
     }
     if (method === "editMessageText") {
+      if (tahrirXatosi > 0) { tahrirXatosi--; return tgErr(502, "Bad Gateway"); }
       const c = chat(chatId);
       const old = c.msgs.get(body.message_id);
       if (!old) return tgErr(400, "Bad Request: message to edit not found");
@@ -161,6 +162,11 @@ function fakeTelegram(method, body) {
   return tgOk(true);
 }
 let lastCallbackToast = [];
+// Keyingi N ta editMessageText vaqtinchalik xato (502) qaytaradi.
+let tahrirXatosi = 0;
+function tahrirXatosiQoy(n) { tahrirXatosi = n; }
+// Bot xabari Telegram'da endi yo'q (guruh admini o'chirgan).
+function botXabariYoqoldi(chatId, id) { chat(chatId).msgs.delete(id); chat(chatId).order = chat(chatId).order.filter((x) => x !== id); }
 
 const realFetch = global.fetch;
 global.fetch = async (url, opts = {}) => {
@@ -304,7 +310,7 @@ function btnText(m, data) {
 }
 function step(name) { currentStep = name; console.log("▶ " + name); for (const c of chats.values()) c.events.push({ kind: "step", name }); }
 
-module.exports = { webhook, U, G, db, api, say, edit, press, react, lastBot, step, chat, chats, problems, started, plain, BOT, start, finish };
+module.exports = { tahrirXatosiQoy, botXabariYoqoldi, webhook, U, G, db, api, say, edit, press, react, lastBot, step, chat, chats, problems, started, plain, BOT, start, finish };
 
 async function start() {
   const server = app.listen(0);
