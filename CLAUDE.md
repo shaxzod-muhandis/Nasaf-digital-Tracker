@@ -207,6 +207,28 @@ qo'shishdan oldin albatta o'qing. Qisqasi:
 - Telefon (<860px) va kompyuter (≥860px) — ikkalasida tekshiring,
   yorug' va qorong'i temada.
 
+## O'zgartirish tartibi
+
+1. **Interfeysga tegishdan oldin `DESIGN.md` ni o'qing.** Bot xabari va
+   tugmasi ham interfeys. `docs/UI-USLUB.md` yoki shu fayl bilan farq
+   bo'lsa, `DESIGN.md` to'g'ri.
+2. **Kod yozishdan oldin** o'zgarish ta'sir qiladigan barcha sahifa,
+   komponent, API, rol va bot xabarlarini toping va ro'yxatini egasiga
+   ko'rsating.
+3. **Bog'liq joylarning hammasini shu ishning o'zida yangilang** — keyinga
+   qoldirmang.
+4. **Mavjud komponentlarni ishlating.** Rang va o'lchamni qo'lda yozmang:
+   `var(--…)` va tayyor klasslardan oling.
+5. **Oxirida test, lint va buildni ishga tushiring** va nima tekshirilmaganini
+   ochiq ayting. Hozir `package.json` da `lint` va `build` buyruqlari yo'q;
+   ular qo'shilguncha o'rniga sintaksis tekshiruvi (testlar — «Buyruqlar»
+   bo'limida, faqat `TEST_DATABASE_URL` bilan):
+
+   ```bash
+   for f in netlify/functions/api.js netlify/functions/lib/*.js; do node --check "$f" || echo "XATO: $f"; done
+   node -e 'const h=require("fs").readFileSync("private/app.html","utf8");for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1]);console.log("app.html: sintaksis toza")'
+   ```
+
 ## Ishni tekshirish va topshirish
 
 1. O'zgarishdan keyin: test (mock yoki test baza) + brauzerda ko'rish

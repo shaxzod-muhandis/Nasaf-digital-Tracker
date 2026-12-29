@@ -18,6 +18,7 @@
 // 2026-09-11). Shu yerdagi qiymat faqat oxirgi chora — ENV o'rnatilgan
 // bo'lsa, u ustun keladi.
 const { yozBildirishnoma } = require("./inbox");
+const { sanaKorinish } = require("./dates");
 const APP_URL = (process.env.APP_URL || "https://nasaf-digital-tracker.vercel.app").replace(/\/$/, "");
 
 // Bitta "Ilovani ochish" tugmasi bo'lgan inline keyboard quradi. `path`
@@ -234,7 +235,7 @@ async function notifyTaskAssigned(db, { assigneeUserId, task, actorUsername }) {
   await yozBildirishnoma(db, assigneeUserId, {
     type: "vazifa",
     title: `Sizga «${task.title}» biriktirildi`,
-    body: [task.projectLabel, task.dueDate ? `Muddat: ${task.dueDate}` : ""].filter(Boolean).join(" · ") || null,
+    body: [task.projectLabel, task.dueDate ? `Muddat: ${sanaKorinish(task.dueDate)}` : ""].filter(Boolean).join(" · ") || null,
     entityType: "task",
     entityId: task.id,
   });
@@ -243,7 +244,7 @@ async function notifyTaskAssigned(db, { assigneeUserId, task, actorUsername }) {
   const chatId = ur.rows[0]?.telegram_chat_id;
   if (!chatId) return { attempted: false, ok: false, reason: "no_chat_id" };
   const byLine = actorUsername ? ` @${actorUsername} tomonidan` : "";
-  const dueLine = task.dueDate ? `\n📅 Muddat: ${task.dueDate}` : "";
+  const dueLine = task.dueDate ? `\n📅 Muddat: ${sanaKorinish(task.dueDate)}` : "";
   const projLine = task.projectLabel ? `\n📁 ${escHtml(task.projectLabel)}` : "";
   const descLine = task.description ? `\n\n📝 ${escHtml(task.description)}` : "";
   const text = `🆕 <b>Sizga${byLine} yangi vazifa biriktirildi</b>\n${escHtml(task.title)}${projLine}${dueLine}${descLine}`;
@@ -385,10 +386,10 @@ function projectPct(doneK, k, doneS, s) {
 
 // Xodimga shaxsiy pacing-eslatma matnini quradi (bir nechta loyiha bo'yicha)
 function buildPacingMessage(stats) {
-  let text = `📊 <b>Kontent reja bo'yicha holat</b>\n─────────────────\n\n`;
+  let text = `📊 <b>Kontent reja bo'yicha holat</b>\n\n`;
   stats.forEach((p) => {
     const emoji = progressEmoji(p.overallP);
-    text += `${emoji} <b>${p.label}</b> — ${p.overallP}% (davr oxiri: ${p.periodEnd})\n`;
+    text += `${emoji} <b>${escHtml(p.label)}</b> — ${p.overallP}% (davr oxiri: ${sanaKorinish(p.periodEnd)})\n`;
     if (p.remK > 0)
       text += `   📝 Post: qoldi <b>${p.remK}</b> ta${p.weekK > 0 ? ` → shu hafta <b>${p.weekK} ta</b>` : ""}\n`;
     if (p.remS > 0)

@@ -1,5 +1,8 @@
 # UI uslubi — Nasaf Digital Tracker
 
+> **Asosiy dizayn hujjati — [`DESIGN.md`](../DESIGN.md)** (2026-12-29). Bu fayl
+> tushuntirishlar uchun saqlangan; farq bo'lsa, `DESIGN.md` to'g'ri.
+
 Yangi ekran, komponent yoki o'zgarish qo'shishdan oldin shu faylni o'qing.
 Maqsad: ilova bitta odam chizgandek ko'rinishi. Yangi narsa mavjud
 narsaga **o'xshab** qurilsin — ko'chirib, moslab — noldan emas.

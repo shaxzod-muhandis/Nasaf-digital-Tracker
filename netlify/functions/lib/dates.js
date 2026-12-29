@@ -67,8 +67,23 @@ function dayDiff(aStr, bStr) {
   return Math.round((b - a) / 86400000);
 }
 
+// "2026-11-05" → "5-noyabr" (`hafta` bilan — "5-noyabr, payshanba").
+// Yil faqat joriy yildan farq qilsa yoziladi. Bot xabarlarining hammasi
+// shundan foydalanadi: avval `/task` tasdig'i "5-noyabr" derdi,
+// biriktirish va eslatma xabarlari esa xom `2026-11-05` chiqarardi.
+const OYLAR = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+const HAFTA = ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
+function sanaKorinish(iso, { hafta = false } = {}) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+  if (!m) return String(iso || "");
+  const kun = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  const yil = m[1] !== todayTashkent().slice(0, 4) ? ` ${m[1]}` : "";
+  return `${+m[3]}-${OYLAR[+m[2] - 1]}${yil}` + (hafta ? `, ${HAFTA[kun.getUTCDay()]}` : "");
+}
+
 module.exports = {
   todayTashkent,
+  sanaKorinish,
   parseDate,
   addDays,
   addMonthsClamped,

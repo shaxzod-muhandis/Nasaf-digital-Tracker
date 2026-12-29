@@ -36,7 +36,7 @@ const {
   ensureCurrentCycle,
   getProjectCycleSummary,
 } = require("./lib/cycles");
-const { todayTashkent, dayDiff, addDays, addMonthsClamped, cycleBounds } = require("./lib/dates");
+const { todayTashkent, sanaKorinish, dayDiff, addDays, addMonthsClamped, cycleBounds } = require("./lib/dates");
 const {
   APP_URL,
   appOpenButton,
@@ -2478,7 +2478,7 @@ app.post("/api/announcements", auth, async (req, res) => {
     : null;
 
   const escapeHtml = (value) => value.replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[char]));
-  const text = `📣 <b>@${escapeHtml(req.user.username)} e’loni</b>\n\n${escapeHtml(message)}`;
+  const text = `📣 <b>@${escapeHtml(req.user.username)} e'loni</b>\n\n${escapeHtml(message)}`;
   const replyMarkup = appOpenButton();
 
   // Ilova ichida ham (D29) — Telegram'i bo'lmagan faol xodimga ham.
@@ -4423,15 +4423,7 @@ function tgParseDate(token) {
 // "2026-11-25" → "25-noyabr, chorshanba". Botda sanalar avval ISO
 // shaklida chiqardi, odamlar esa `25.11` deb yozadi va "25-noyabr" deb
 // gapiradi — tasdiqni o'qib, to'g'ri kun tushganini darhol ko'rish uchun.
-const TG_OYLAR = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
-const TG_HAFTA = ["yakshanba", "dushanba", "seshanba", "chorshanba", "payshanba", "juma", "shanba"];
-function tgSanaKorinish(iso, { hafta = true } = {}) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
-  if (!m) return String(iso || "");
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  const yil = m[1] !== todayTashkent().slice(0, 4) ? ` ${m[1]}` : "";
-  return `${+m[3]}-${TG_OYLAR[+m[2] - 1]}${yil}` + (hafta ? `, ${TG_HAFTA[d.getUTCDay()]}` : "");
-}
+const tgSanaKorinish = (iso, { hafta = true } = {}) => sanaKorinish(iso, { hafta });
 
 const TG_DARAJA_NOMI = { high: "Yuqori", medium: "O'rta", low: "Past", urgent: "Shoshilinch" };
 
@@ -5060,12 +5052,6 @@ function escHtmlTg(t) {
 // ularga ko'rinmasligi kerak. Guruhda faqat "yubordim" degan bir
 // qator qoladi, ya'ni guruh ham ifloslanmaydi.
 const TG_OCHIQ_HOLATLAR = ["backlog", "todo", "in_progress", "review"];
-const TG_HOLAT_NOMI = {
-  backlog: "rejada",
-  todo: "boshlanmagan",
-  in_progress: "jarayonda",
-  review: "tekshiruvda",
-};
 
 // userIds = null bo'lsa — hamma xodim.
 async function tgVazifalarniOl(userIds) {
@@ -5128,10 +5114,10 @@ function tgVazifalarMatn(rows, bugun) {
     const kech = o.ishlar.filter((t) => t.due_date && t.due_date < bugun).length;
     const qatorlar = o.ishlar.slice(0, TG_MAX_ISH).map((t) => {
       const muddat = t.due_date
-        ? (t.due_date < bugun ? `⚠ ${tgSanaKorinish(t.due_date, { hafta: false })} (o'tgan)` : tgSanaKorinish(t.due_date, { hafta: false }))
+        ? (t.due_date < bugun ? `⚠️ ${tgSanaKorinish(t.due_date, { hafta: false })} (o'tgan)` : tgSanaKorinish(t.due_date, { hafta: false }))
         : "muddatsiz";
       const loyiha = t.project_label ? ` · ${escHtmlTg(t.project_label)}` : "";
-      return `• ${escHtmlTg(t.title)}\n   ${muddat} · ${TG_HOLAT_NOMI[t.status] || t.status}${loyiha}`;
+      return `• ${escHtmlTg(t.title)}\n   ${muddat} · ${TASK_STATUS_LABEL_UZ[t.status] || t.status}${loyiha}`;
     });
     const qoldi = o.ishlar.length - qatorlar.length;
     const blok =
@@ -5214,7 +5200,7 @@ async function tgLoyihalarMatn(user) {
       const d = sm.outstandingDebt;
       const qp = d.totalPosts != null ? d.totalPosts : d.remainingPosts;
       const qs = d.totalStories != null ? d.totalStories : d.remainingStories;
-      blok += `\n   ⚠ Qarz: ${qp} post, ${qs} stories`;
+      blok += `\n   ⚠️ Qarz: ${qp} post, ${qs} stories`;
     }
     bloklar.push(blok);
   }
@@ -5896,7 +5882,7 @@ async function tgHandleVazifalar(m, group, user) {
   const toliq = `<b>${sarlavha}</b>\n\n` + (matn || "Ochiq ish yo'q.");
 
   const yuborildi = user.telegram_chat_id
-    ? await sendMsg(db, user.telegram_chat_id, toliq, { replyMarkup: appOpenButton("vazifalar") })
+    ? await sendMsg(db, user.telegram_chat_id, toliq, { replyMarkup: appOpenButton("?tab=tasks") })
     : { ok: false };
 
   if (yuborildi.ok) {
@@ -8015,12 +8001,7 @@ async function kpXabar(post, project, userId, sarlavha, qatorlar = []) {
     .catch((e) => console.error("Kontent xabari:", e.message));
 }
 
-function kpUzunMuddat(iso) {
-  if (!iso) return "";
-  const [, m, d] = iso.split("-").map(Number);
-  const oy = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"][m - 1];
-  return `${d}-${oy}`;
-}
+const kpUzunMuddat = (iso) => sanaKorinish(iso);
 
 // Postni keyingi bosqichga o'tkazish — ilova ham, bot tugmasi ham shuni
 // chaqiradi. `kutilganBosqich` — eski tugma ikki marta bosilsa post
@@ -9535,7 +9516,7 @@ app.post("/api/tasks", auth, async (req, res) => {
           ? ` — <b>${escHtmlTg(task.assignees.map((a) => a.name).join(", "))}</b>ga`
           : "") +
         `\n${escHtmlTg(task.title)}` +
-        (task.dueDate ? `\n📅 Muddat: ${task.dueDate}` : "");
+        (task.dueDate ? `\n📅 Muddat: ${sanaKorinish(task.dueDate)}` : "");
       notifyTaskEvent(db, {
         actorUserId: req.user.id,
         overviewText,
@@ -10714,7 +10695,7 @@ app.post("/api/cycles/rollover", async (req, res) => {
         await Promise.allSettled(recipients.map((r) => sendMsg(db, r.chatId, text, { replyMarkup: appOpenButton() })));
       }
       if (closedNow.length > 0) {
-        const newText = `🆕 <b>${escHtmlTg(project.label)}</b> — yangi davr boshlandi (${cycle.period_start} – ${cycle.period_end}).`;
+        const newText = `🆕 <b>${escHtmlTg(project.label)}</b> — yangi davr boshlandi (${sanaKorinish(cycle.period_start)} – ${sanaKorinish(cycle.period_end)}).`;
         const recipients = await resolveRecipients(db, "__system__", project.id);
         await Promise.allSettled(recipients.map((r) => sendMsg(db, r.chatId, newText, { replyMarkup: appOpenButton() })));
       }
@@ -10822,15 +10803,15 @@ app.post("/api/reminder/run", async (req, res) => {
         .map((it) => {
           const daysLeft = dayDiff(today, it.due_date); // musbat = hali oldinda, manfiy = o'tib ketgan
           if (daysLeft < 0)
-            return `❗ <b>${escHtmlTg(it.title)}</b> — muddati (${it.due_date}) o'tib ketdi. Nima sababdan bajarilmadi? Vazifani yoping yoki uning holatini aniqlang.`;
+            return `❗ <b>${escHtmlTg(it.title)}</b> — muddati (${sanaKorinish(it.due_date)}) o'tib ketdi. Nima sababdan bajarilmadi? Vazifani yoping yoki uning holatini aniqlang.`;
           if (daysLeft === 0) return `📌 <b>${escHtmlTg(it.title)}</b> — bugun tugaydi. Iltimos, bajarib qo'ying.`;
           if (daysLeft === 1) return `⏰ <b>${escHtmlTg(it.title)}</b> — ertaga tugaydi.`;
           return `⏰ <b>${escHtmlTg(it.title)}</b> — muddatiga ${daysLeft} kun qoldi.`;
         })
         .join("\n");
       const name = items[0]?.first_name;
-      const greeting = name ? `${name}, sizga` : "Sizga";
-      const text = `📋 <b>${greeting} biriktirilgan vazifalar bo'yicha eslatma</b>\n─────────────────\n\n${lines}`;
+      const greeting = name ? `${escHtmlTg(name)}, sizga` : "Sizga";
+      const text = `📋 <b>${greeting} biriktirilgan vazifalar bo'yicha eslatma</b>\n\n${lines}`;
       sends.push(
         sendMsg(db, chatId, text, { replyMarkup: appOpenButton("?tab=tasks") })
           .then(() => results.push({ username, status: "sent", kind: "task" }))
@@ -10857,10 +10838,10 @@ app.post("/api/reminder/run", async (req, res) => {
         .map((row) => {
           const overdueDays = -dayDiff(today, row.due_date);
           const empName = row.first_name || row.username;
-          return `📵 <b>${escHtmlTg(row.title)}</b> — ${empName} (@${row.username}), muddatidan ${overdueDays} kun o'tdi (${row.due_date}). Shaxsan bog'laning.`;
+          return `📵 <b>${escHtmlTg(row.title)}</b> — ${escHtmlTg(empName)} (@${row.username}), muddatidan ${overdueDays} kun o'tdi (${sanaKorinish(row.due_date)}). Shaxsan bog'laning.`;
         })
         .join("\n");
-      const adminText = `🚨 <b>E'tibor: ${escalated.length} ta vazifa 2+ kundan beri kechikmoqda</b>\n─────────────────\n\n${escLines}`;
+      const adminText = `🚨 <b>E'tibor: ${escalated.length} ta vazifa 2+ kundan beri kechikmoqda</b>\n\n${escLines}`;
       for (const admin of adminR.rows) {
         sends.push(
           sendMsg(db, admin.telegram_chat_id, adminText, { replyMarkup: appOpenButton("?tab=tasks") })
@@ -10910,9 +10891,9 @@ app.post("/api/birthdays/run", async (req, res) => {
     const lines = usersR.rows.map((u) => {
       const name = u.first_name ? `${u.first_name} ${u.last_name || ""}`.trim() : `@${u.username}`;
       const turning = targetYear - new Date(u.birth_date).getUTCFullYear();
-      return `🎂 <b>${name}</b> (@${u.username}) — tug'ilgan kuni ${target}, shu kuni ${turning} yoshga to'ladi.`;
+      return `🎂 <b>${escHtmlTg(name)}</b> (@${u.username}) — tug'ilgan kuni ${sanaKorinish(target)}, shu kuni ${turning} yoshga to'ladi.`;
     });
-    const text = `🎉 <b>Yaqinlashib kelayotgan tug'ilgan kun (2 kundan keyin)</b>\n─────────────────\n\n${lines.join("\n")}`;
+    const text = `🎉 <b>Yaqinlashib kelayotgan tug'ilgan kun (2 kundan keyin)</b>\n\n${lines.join("\n")}`;
 
     const adminsR = await db.query(
       `select telegram_chat_id from users where role = 'super_admin' and is_active and telegram_chat_id is not null`,
