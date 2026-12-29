@@ -64,7 +64,7 @@ const BOSQICH_ROLI = {
 const ROL_NOMI = {
   smm: "SMM",
   mobilograf: "Mobilograf",
-  montajchi: "Montajchi",
+  montajchi: "Montajor",
   dizayner: "Dizayner",
 };
 

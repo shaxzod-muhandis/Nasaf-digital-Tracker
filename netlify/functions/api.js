@@ -39,6 +39,7 @@ const {
 const { todayTashkent, sanaKorinish, dayDiff, addDays, addMonthsClamped, cycleBounds } = require("./lib/dates");
 const {
   APP_URL,
+  odamIsmi,
   appOpenButton,
   sendMsg,
   resolveRecipients,
@@ -1328,9 +1329,9 @@ async function pickProjectColor(soralgan) {
 }
 
 const POSITION_LABEL_UZ = {
-  montajchi: "Montajchi",
+  montajchi: "Montajor",
   mobilograf: "Mobilograf",
-  smm: "SMM manager",
+  smm: "SMM",
   dizayner: "Dizayner",
   kopirayter: "Kopirayter",
   boshqa: "Boshqa",
@@ -1510,7 +1511,7 @@ const TABEL_CYCLES_SQL = `
 // uchun qoida ta'rif bilan bir joyda turadi.
 // ═══════════════════════════════════════════════════════════════════════
 const TABEL_ROLES = [
-  { key: "smm", label: "SMM manager", rule: "Reja: post + barcha stories" },
+  { key: "smm", label: "SMM", rule: "Reja: post + barcha stories" },
   { key: "mobilograf", label: "Mobilograf", rule: "Reja: post + atmosferali stories" },
   { key: "montajchi", label: "Montajor", rule: "Reja: post + atmosferali stories" },
   // 2026-11-28: dizayner tayyorlagan karusel/dizayn post (checks.post_kind
@@ -2450,7 +2451,7 @@ app.post("/api/permissions/notify", auth, async (req, res) => {
       if (!row || !row.telegram_chat_id) continue;
       await sendMsg(
         db, row.telegram_chat_id,
-        `📁 <b>Sizga @${req.user.username} tomonidan «${escHtmlTg(project.label)}» loyihasiga ruxsat berildi.</b>\nRolingiz: ${POSITION_LABEL_UZ[row.role] || row.role}`,
+        `📁 <b>Sizga ${escHtmlTg(odamIsmi(req.user))} tomonidan «${escHtmlTg(project.label)}» loyihasiga ruxsat berildi.</b>\nRolingiz: ${POSITION_LABEL_UZ[row.role] || row.role}`,
         { replyMarkup: appOpenButton() },
       );
       yuborildi.push(uname);
@@ -2478,7 +2479,7 @@ app.post("/api/announcements", auth, async (req, res) => {
     : null;
 
   const escapeHtml = (value) => value.replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[char]));
-  const text = `📣 <b>@${escapeHtml(req.user.username)} e'loni</b>\n\n${escapeHtml(message)}`;
+  const text = `📣 <b>${escapeHtml(odamIsmi(req.user))} e'loni</b>\n\n${escapeHtml(message)}`;
   const replyMarkup = appOpenButton();
 
   // Ilova ichida ham (D29) — Telegram'i bo'lmagan faol xodimga ham.
@@ -2491,7 +2492,7 @@ app.post("/api/announcements", auth, async (req, res) => {
     );
     await yozBildirishnoma(db, ichR.rows.map((u) => u.id), {
       type: "elon",
-      title: `@${req.user.username} e'loni`,
+      title: `${odamIsmi(req.user)} e'loni`,
       body: message.slice(0, 1000),
     });
   }
@@ -3282,7 +3283,7 @@ app.post("/api/events", auth, async (req, res) => {
       evRescheduleReminders(id),
       evSendInvites(id, "REQUEST"),
       evNotify(id, boshqalar,
-        `📅 <b>Yangi reja:</b> ${escHtmlTg(v.title)}\n${evFmtRange(v.start_at, v.end_at, v.all_day)}${joyLine}\nQo'shdi: @${req.user.username}`),
+        `📅 <b>Yangi reja:</b> ${escHtmlTg(v.title)}\n${evFmtRange(v.start_at, v.end_at, v.all_day)}${joyLine}\nQo'shdi: ${escHtmlTg(odamIsmi(req.user))}`),
     ]).then((r) => r.forEach((x) => x.status === "rejected" && console.error("[reja yaratildi, yon ish xato]", x.reason)));
 
     const r = await db.query(`${EV_SELECT} where e.id = $1`, [id]);
@@ -5716,7 +5717,7 @@ async function tgHandleCallback(cq) {
       ? await kpOtkaz(postId, user, { kutilganBosqich: qism })
       : await kpOtkaz(postId, user, { hisob: { k: "keyingi", q: "qarz" }[qism] || "joriy" });
     const asl = escHtmlTg(cq.message.text || "");
-    const ochish = { text: "Ochish", web_app: { url: `${APP_URL}/?kontent=${postId}` } };
+    const ochish = appOpenButton(`?kontent=${postId}`).inline_keyboard[0][0];
     if (r.status === 200) {
       await tgEditMessage(chat.id, cq.message.message_id,
         `${asl}\n\n✅ ${escHtmlTg(KP.BOSQICH_NOMI[r.post.bosqich])} bosqichiga o'tkazildi`,
@@ -5869,10 +5870,10 @@ async function tgHandleVazifalar(m, group, user) {
       sarlavha = "Hamma xodimlarning ochiq ishlari";
     } else {
       const uname = arg.replace(/^@/, "").split(/\s+/)[0].toLowerCase();
-      const u = await db.query(`select id from users where lower(username) = $1`, [uname]);
+      const u = await db.query(`select id, username, first_name, last_name, full_name from users where lower(username) = $1`, [uname]);
       if (!u.rows[0]) return javob(`@${escHtmlTg(uname)} — bunday xodim topilmadi.`);
       userIds = [u.rows[0].id];
-      sarlavha = `@${escHtmlTg(uname)} ning ochiq ishlari`;
+      sarlavha = `${escHtmlTg(odamIsmi(u.rows[0]))} — ochiq ishlar`;
     }
   }
 
@@ -7982,7 +7983,7 @@ async function kpTarix(postId, userId, tur, { bosqichdan = null, bosqichga = nul
   );
 }
 
-// Yangi mas'ulga xabar: Telegram (ikki tugma: "Ochish" va keyingi
+// Yangi mas'ulga xabar: Telegram (ikki tugma: "Ilovani ochish" va keyingi
 // bosqich tugmasi — ishni botdan chiqmay topshirsa bo'ladi) + ilova ichida.
 async function kpXabar(post, project, userId, sarlavha, qatorlar = []) {
   if (!userId) return;
@@ -7991,13 +7992,14 @@ async function kpXabar(post, project, userId, sarlavha, qatorlar = []) {
   await yozBildirishnoma(db, userId, { type: "kontent", html, entityType: "kontent_post", entityId: post.id });
   const u = (await db.query(`select telegram_chat_id from users where id = $1`, [userId])).rows[0];
   if (!u?.telegram_chat_id || !process.env.BOT_TOKEN) return;
-  const tugmalar = [{ text: "Ochish", web_app: { url: `${APP_URL}/?kontent=${post.id}` } }];
+  // Har tugma alohida qatorda: yonma-yon tursa telefonda matn kesiladi.
+  const tugmalar = [[appOpenButton(`?kontent=${post.id}`).inline_keyboard[0][0]]];
   const keyingi = KP.keyingiBosqich(post.format, post.bosqich);
   if (keyingi && post.bosqich !== "mijozda") {
     // callback_data ≤ 64 bayt: "kp:" + uuid(36) + ":" + bosqich.
-    tugmalar.push({ text: KP.OTKAZISH[keyingi], callback_data: `kp:${post.id}:${post.bosqich}` });
+    tugmalar.push([{ text: KP.OTKAZISH[keyingi], callback_data: `kp:${post.id}:${post.bosqich}` }]);
   }
-  await sendMsg(db, u.telegram_chat_id, html, { replyMarkup: { inline_keyboard: [tugmalar] } })
+  await sendMsg(db, u.telegram_chat_id, html, { replyMarkup: { inline_keyboard: tugmalar } })
     .catch((e) => console.error("Kontent xabari:", e.message));
 }
 
@@ -8143,7 +8145,7 @@ app.get("/api/kontent/umumiy", auth, async (req, res) => {
       });
       // Montajchi/dizayner umuman yo'q — post yo'li to'xtab qoladi.
       const yoqRollar = [];
-      if (faol.some((p) => p.format === "reels") && !jamoa.rollar.montajchi) yoqRollar.push("Montajchi");
+      if (faol.some((p) => p.format === "reels") && !jamoa.rollar.montajchi) yoqRollar.push("Montajor");
       if (faol.some((p) => p.format === "reels") && !jamoa.rollar.mobilograf) yoqRollar.push("Mobilograf");
       if (faol.some((p) => p.format !== "reels") && !jamoa.rollar.dizayner) yoqRollar.push("Dizayner");
       const oddiyOy = cycle.period_start.slice(8) === "01" && addDays(cycle.period_end, 1).slice(8) === "01";
@@ -8689,7 +8691,7 @@ app.put("/api/kontent/postlar/:id/syomka", auth, async (req, res) => {
     await Promise.allSettled([
       evRescheduleReminders(ev.id),
       evSendInvites(ev.id, "REQUEST"),
-      evNotify(ev.id, yangilar, `🎬 <b>Yangi reja:</b> ${escHtmlTg(v.title)}\n${evFmtRange(v.start_at, v.end_at, false)}${joyLine}\nQo'shdi: @${req.user.username}`),
+      evNotify(ev.id, yangilar, `🎬 <b>Yangi reja:</b> ${escHtmlTg(v.title)}\n${evFmtRange(v.start_at, v.end_at, false)}${joyLine}\nQo'shdi: ${escHtmlTg(odamIsmi(req.user))}`),
     ]).then((rr) => rr.forEach((q) => q.status === "rejected" && console.error("[syomka reja, yon ish]", q.reason)));
     res.json({ ok: true, post: await kpPostJavob(r.rows[0], jamoa), syomka: await kpSyomkaReja(r.rows[0]) });
   } catch (e) {
@@ -9511,7 +9513,7 @@ app.post("/api/tasks", auth, async (req, res) => {
     // xodimlar oqimida yo'qolib ketadi).
     if (req.body.notifyTelegram !== false) {
       const overviewText =
-        `📋 <b>@${req.user.username}</b> yangi vazifa yaratdi` +
+        `📋 <b>${escHtmlTg(odamIsmi(req.user))}</b> yangi vazifa yaratdi` +
         (task.assignees.length
           ? ` — <b>${escHtmlTg(task.assignees.map((a) => a.name).join(", "))}</b>ga`
           : "") +
@@ -9713,7 +9715,7 @@ app.patch("/api/tasks/:id", auth, async (req, res) => {
           `${TASK_STATUS_LABEL_UZ[before.status] || before.status} → ${TASK_STATUS_LABEL_UZ[task.status] || task.status}`;
         const personalText = `🔄 <b>Vazifangiz holati o'zgardi</b>\n${escHtmlTg(task.title)}\n${statusLine}`;
         const overviewText =
-          `🔄 <b>@${req.user.username}</b>: <b>${escHtmlTg(task.title)}</b>\n${statusLine}` +
+          `🔄 <b>${escHtmlTg(odamIsmi(req.user))}</b>: <b>${escHtmlTg(task.title)}</b>\n${statusLine}` +
           (task.assignees.length ? `\n👤 ${escHtmlTg(task.assignees.map((a) => a.name).join(", "))}` : "");
         notifyTaskEvent(db, {
           actorUserId: req.user.id,
@@ -9836,7 +9838,7 @@ app.patch("/api/tasks/:id", auth, async (req, res) => {
       });
       // Yangi mas'ul allaqachon shaxsiy xabar oldi (yuqorida) — bu esa
       // faqat yaratuvchi va adminlar uchun nazorat xabari.
-      const overviewText = `👤 <b>@${req.user.username}</b>: <b>${escHtmlTg(task.title)}</b> vazifasi ${escHtmlTg(task.assigneeName || "boshqa xodim")}ga qayta biriktirildi`;
+      const overviewText = `👤 <b>${escHtmlTg(odamIsmi(req.user))}</b>: <b>${escHtmlTg(task.title)}</b> vazifasi ${escHtmlTg(task.assigneeName || "boshqa xodim")}ga qayta biriktirildi`;
       notifyTaskEvent(db, {
         actorUserId: req.user.id,
         createdByUserId: existing.created_by,
@@ -11196,7 +11198,7 @@ app.get("/api/debug", auth, async (req, res) => {
 app.post("/api/test-notify", auth, async (req, res) => {
   if (!requireAdmin(req, res)) return;
   if (!process.env.BOT_TOKEN) return res.status(500).json({ error: "BOT_TOKEN yo'q" });
-  const text = `🔔 <b>Test xabar</b>\n✅ Nasaf Digital (Postgres) ishlayapti!\n👤 Admin: @${req.user.username}`;
+  const text = `🔔 <b>Test xabar</b>\n✅ Nasaf Digital (Postgres) ishlayapti!\n👤 Admin: ${escHtmlTg(odamIsmi(req.user))}`;
   // Takrorlar olib tashlanadi: ENV ro'yxatida bir xil id ikki marta
   // yozilgan bo'lsa, xabar ham ikki marta ketardi.
   const envIds = [

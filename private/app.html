@@ -15880,7 +15880,7 @@
         // Bazadagi kod `montajchi` o'zgarmaydi, faqat yozuv.
         montajchi: "Montajor",
         mobilograf: "Mobilograf",
-        smm: "SMM manager",
+        smm: "SMM",
         dizayner: "Dizayner",
         kopirayter: "Kopirayter",
         boshqa: "Boshqa",
@@ -18626,7 +18626,7 @@
         high: "Yuqori",
         medium: "O'rta",
         low: "Past",
-        no_priority: "Ustuvorlik yo'q",
+        no_priority: "Daraja yo'q",
       };
       const TASK_PRIORITY_RANK = { urgent: 0, high: 1, medium: 2, low: 3, no_priority: 4 };
       // Backenddagi isDesignerJob bilan bir xil — faqat
@@ -19226,7 +19226,7 @@
       }
       // Filtr tanlash oynasi — barcha to'rt chip uchun bitta funksiya.
       function openTaskFilterPicker(key) {
-        const titles = { assignee: "Xodim", project: "Loyiha", priority: "Ustuvorlik", tag: "Teg" };
+        const titles = { assignee: "Xodim", project: "Loyiha", priority: "Daraja", tag: "Teg" };
         let options = [];
         if (key === "assignee") {
           options = computeWorkload(tasksList).map((w) => ({ v: w.username, label: w.name }));
@@ -19359,7 +19359,7 @@
             </div>
             ${tbChipHtml("assignee", "Xodim", tbChipCurrent("assignee"))}
             ${tbChipHtml("project", "Loyiha", tbChipCurrent("project"))}
-            ${tbChipHtml("priority", "Ustuvorlik", tbChipCurrent("priority"))}
+            ${tbChipHtml("priority", "Daraja", tbChipCurrent("priority"))}
             ${tbChipHtml("tag", "Teg", tbChipCurrent("tag"))}
             <div style="flex:1"></div>
             <button type="button" class="tb-sort" onclick="openTaskSortPicker()"><span>Saralash:</span> <b>${escHtml((TASK_SORTS.find((o) => o.k === taskSort) || TASK_SORTS[0]).label)}</b></button>
@@ -20233,7 +20233,7 @@
                 </div>
                 <div class="detail-prop-row"><div class="detail-prop-label">${taskAssignees(t).length > 1 ? "Mas'ullar" : "Mas'ul"}</div><div class="detail-prop-val" style="display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap">${taskAvatarsHtml(t, "avatar avatar-sm")}${escHtml(taskAssigneeNames(t) || "Biriktirilmagan")}</div></div>
                 <div class="detail-prop-row">
-                  <div class="detail-prop-label">Ustuvorlik</div>
+                  <div class="detail-prop-label">Daraja</div>
                   <div class="detail-prop-val">${
                     isAdmin
                       ? `<select class="f-input" style="width:auto;padding:4px 8px;font-size:var(--fs-12_5, 12.5px)" onchange="setTaskPriority('${escArg(t.id)}', this.value)">${Object.entries(
@@ -20419,7 +20419,7 @@
         if (!a.detail) return a.kind === "created" ? "vazifani yaratdi" : "";
         const [oldV, newV] = splitDetail(a.detail);
         if (a.kind === "status_change") return `${TASK_STATUS_LABEL[oldV] || oldV} → ${TASK_STATUS_LABEL[newV] || newV}`;
-        if (a.kind === "priority_change") return `Ustuvorlik: ${TASK_PRIORITY_LABEL[oldV] || oldV} → ${TASK_PRIORITY_LABEL[newV] || newV}`;
+        if (a.kind === "priority_change") return `Daraja: ${TASK_PRIORITY_LABEL[oldV] || oldV} → ${TASK_PRIORITY_LABEL[newV] || newV}`;
         if (a.kind === "deadline_change")
           return `Muddat: ${oldV ? fmtDay(parseISO(oldV)) : "—"} → ${newV ? fmtDay(parseISO(newV)) : "—"}`;
         if (a.kind === "start_change")
@@ -20556,7 +20556,7 @@
           if (!res.ok)
             throw new Error((await res.json().catch(() => ({}))).error || "Xato");
           document.querySelector(".overlay")?.remove();
-          showToast("✅ Navbatga qo'yildi");
+          showToast("Navbatga qo'yildi");
           await loadTasks();
           refreshAllViews();
           refreshTaskDetailIfOpen(id);
@@ -20576,7 +20576,7 @@
           });
           if (!res.ok)
             throw new Error((await res.json().catch(() => ({}))).error || "Xato");
-          showToast("✅ Yangilandi");
+          showToast("Yangilandi");
           await loadTasks();
           refreshAllViews();
           refreshTaskDetailIfOpen(id);
@@ -20646,9 +20646,9 @@
           showToast(
             awardNcoin
               ? creatorGotBonus
-                ? `✅ Yangilandi — ${taskNcoinAmount(t)} + ${TASK_CREATOR_NCOIN_AMOUNT} Ncoin berildi`
-                : `✅ Yangilandi — ${taskNcoinAmount(t)} Ncoin berildi`
-              : "✅ Yangilandi",
+                ? `Yangilandi — ${taskNcoinAmount(t)} + ${TASK_CREATOR_NCOIN_AMOUNT} Ncoin berildi`
+                : `Yangilandi — ${taskNcoinAmount(t)} Ncoin berildi`
+              : "Yangilandi",
           );
           await loadTasks();
           refreshAllViews();
@@ -20688,7 +20688,7 @@
           if (!res.ok)
             throw new Error((await res.json().catch(() => ({}))).error || "Xato");
           document.querySelector(".overlay")?.remove();
-          showToast("✅ Saqlandi");
+          showToast("Saqlandi");
           await loadTasks();
           refreshAllViews();
           refreshTaskDetailIfOpen(id);
@@ -20711,7 +20711,7 @@
               if (!res.ok)
                 throw new Error((await res.json().catch(() => ({}))).error || "Xato");
               document.querySelector(".overlay")?.remove();
-              showToast("✅ O'chirildi");
+              showToast("O'chirildi");
               await loadTasks();
               refreshAllViews();
               if (isTaskDetailScreenOpen()) closeTaskDetailScreen();
@@ -20752,7 +20752,7 @@
           const res = await apiFetch(`/api/tasks/${id}`, { method: "PATCH", body: JSON.stringify({ dueDate }) });
           if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Xato");
           document.querySelector(".overlay")?.remove();
-          showToast("✅ Muddat yangilandi");
+          showToast("Muddat yangilandi");
           await loadTasks();
           refreshAllViews();
           refreshTaskDetailIfOpen(id);
@@ -20788,7 +20788,7 @@
           const res = await apiFetch("/api/tasks", { method: "POST", body: JSON.stringify(body) });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || "Xato");
-          showToast("✅ Nusxa yaratildi");
+          showToast("Nusxa yaratildi");
           await loadTasks();
           refreshAllViews();
           openTaskActions(data.task.id);
@@ -20821,7 +20821,7 @@
       const NTV3_TITLES = {
         kimga: "Kim bajaradi",
         muddat: "Ish vaqti",
-        ustuvorlik: "Ustuvorlik",
+        ustuvorlik: "Daraja",
         loyiha: "Loyiha",
         teglar: "Teglar",
         navbat: "Navbat",
@@ -21576,7 +21576,7 @@
           p.bars
             ? `<span class="ntf-bars">${[0, 1, 2].map((i) => `<i${i < p.bars ? ` style="background:${p.color}"` : ""}></i>`).join("")}</span>`
             : "";
-        return `${ntfLbl("Ustuvorlik", {})}
+        return `${ntfLbl("Daraja", {})}
           <div class="ntf-seg four" role="group">
             ${NTF_PRIORITIES.map(
               (p) =>
@@ -22139,7 +22139,7 @@
           // maydonlar o'sha yerda hisoblanadi.
           await loadProjects();
           ntfPickProject(d.project?.id || slugifyLocal(nom));
-          showToast(`✅ ${nom} yaratildi`);
+          showToast(`${nom} yaratildi`);
         } catch (e) {
           ntfSheetState.saving = false;
           showToast("⚠ " + e.message);
@@ -22360,10 +22360,10 @@
             if (activeTab === "admin" && adminActiveTab === "feedback") renderAdminActiveTab();
           }
           if (tahrir) {
-            showToast("✅ Saqlandi");
+            showToast("Saqlandi");
           } else {
             const nota = describeNotifyResult(data.notify);
-            showToast("✅ Vazifa yaratildi" + nota, nota.includes("⚠") ? 4000 : 2200);
+            showToast("Vazifa yaratildi" + nota, nota.includes("⚠") ? 4000 : 2200);
           }
           await loadTasks();
           refreshAllViews();
@@ -25966,7 +25966,7 @@
           const ok = await copyToClipboard(d.url);
           // Nusxalash ishlamasa (Telegram WebView ba'zan rad etadi)
           // havolaning o'zi ekranda qoladi — qo'lda belgilab olinadi.
-          showToast(ok ? "✅ Havola nusxalandi — mijozga yuboring" : "⚠ Nusxalanmadi, havolani qo'lda oling");
+          showToast(ok ? "Havola nusxalandi — mijozga yuboring" : "⚠ Nusxalanmadi, havolani qo'lda oling");
           await loadProjects();
           refreshAllViews();
           if (!ok) fbShowUrl(slug, d.url);
@@ -25978,7 +25978,7 @@
       function fbShowUrl(slug, url) {
         const { body } = makeSheet("Mijozga yuboriladigan havola");
         body.innerHTML = `<div class="fb-url">${escHtml(url)}</div>
-          <button class="btn btn-soft" style="margin-top:12px" onclick="copyToClipboard('${escArg(url)}').then(ok=>showToast(ok?'✅ Nusxalandi':'⚠ Qo\\'lda belgilang'))">Yana nusxalash</button>`;
+          <button class="btn btn-soft" style="margin-top:12px" onclick="copyToClipboard('${escArg(url)}').then(ok=>showToast(ok?'Nusxalandi':'⚠ Qo\\'lda belgilang'))">Yana nusxalash</button>`;
       }
 
       // ── Oylar bo'yicha ko'rish ───────────────────────────────────
@@ -26031,7 +26031,7 @@
                    <div class="l">Javob kutilmoqda</div>
                    <div class="d">Havola ochilgan, mijoz hali belgilamagan.</div>
                  </div>
-                 <button class="btn btn-soft" style="margin-top:12px" onclick="copyToClipboard('${escArg(m.url || "")}').then(ok=>showToast(ok?'✅ Havola nusxalandi':'⚠ Qo\\'lda belgilang'))">Havolani nusxalash</button>`
+                 <button class="btn btn-soft" style="margin-top:12px" onclick="copyToClipboard('${escArg(m.url || "")}').then(ok=>showToast(ok?'Havola nusxalandi':'⚠ Qo\\'lda belgilang'))">Havolani nusxalash</button>`
           }`;
       }
 
@@ -27086,7 +27086,7 @@
           const opts = cwdRoleOptions(role).filter((o) => mkMatch(o.name, o.sub));
           if (!opts.length) return `<div class="mk-empty">Topilmadi</div>`;
           // Mos lavozim birinchi guruhda; qolganlari ikkinchi guruhda.
-          const roleLbl = role === "montajchi" ? "Montajchilar" : role === "dizayner" ? "Dizaynerlar" : "Mobilograflar";
+          const roleLbl = role === "montajchi" ? "Montajorlar" : role === "dizayner" ? "Dizaynerlar" : "Mobilograflar";
           const mos = opts.filter((o) => o.roleMatch);
           const qolgan = opts.filter((o) => !o.roleMatch);
           const chiz = (o) => {
@@ -27183,7 +27183,7 @@
       const MK_KIND_MATN = {
         atmospheric: ["Atmosferali", "Syomka va montaj qilingan qisqa video"],
         info: ["Gapirib beriladigan", "SMM o'zi tayyorlaydi, montaj va syomka yo'q"],
-        post: ["Video post", "Mobilograf oladi, montajchi montaj qiladi"],
+        post: ["Video post", "Mobilograf oladi, montajor montaj qiladi"],
         design: ["Dizayn post (karusel)", "Dizayner tayyorlaydi, video va montaj yo'q"],
       };
       function mkKindCardHtml(kind) {
@@ -27193,7 +27193,7 @@
         const c = MK_COIN[kind];
         const qatorlar =
           kind === "atmospheric" || kind === "post"
-            ? [["Video olgan", c.video], ["Montajchi", c.montaj], ["SMM — chiqaradi", c.smm]]
+            ? [["Video olgan", c.video], ["Montajor", c.montaj], ["SMM — chiqaradi", c.smm]]
             : kind === "design"
               ? [["Dizayner", c.dizayn], ["SMM — chiqaradi", c.smm]]
               : [["SMM — tayyorlaydi va chiqaradi", c.smm]];
@@ -27319,7 +27319,7 @@
         const tanla = [];
         const yoz = [];
         if (pickers && !cwd.videographerUserId) tanla.push("video olgan");
-        if (pickers && !cwd.editorUserId) tanla.push("montajchi");
+        if (pickers && !cwd.editorUserId) tanla.push("montajor");
         // Montaj/video ham so'ralsa uch sabab yonma-yon turadi —
         // o'shanda "almashtirish sababi" qaysi roldan ekani bilinmaydi.
         if (cwdIsSub() && !cwd.reason) tanla.push(pickers ? "SMM sababi" : "almashtirish sababi");
@@ -27327,7 +27327,7 @@
         // Mobilograf/montajor almashgan bo'lsa ularning sababi ham
         // majburiy — tabelda alohida ustun bo'lib ko'rsatiladi.
         [["mobilograf", "mobReason", "mobNote", "mobilograf sababi", "mobilograf izohi"],
-         ["montajchi", "monReason", "monNote", "montajchi sababi", "montajchi izohi"]]
+         ["montajchi", "monReason", "monNote", "montajor sababi", "montajor izohi"]]
           .forEach(([role, rk, nk, sNom, iNom]) => {
             if (!pickers || !cwdRoleIsSub(role)) return;
             if (!cwd[rk]) tanla.push(sNom);
@@ -27672,7 +27672,7 @@
               name: cwdRoleName("montajchi", cwd.editorUserId),
               username: cwdRoleUsername("montajchi", cwd.editorUserId),
               avatarUrl: cwdRoleAvatar("montajchi", cwd.editorUserId),
-              placeholder: "Montajchini tanlang",
+              placeholder: "Montajorni tanlang",
               required: true,
               coin: c.montaj,
               onclick: "openCwdPick('montaj')",
@@ -27691,7 +27691,7 @@
             })
           : "";
         const smm = mkRowHtml({
-          label: pickers || cwdIsDesign() ? "Chiqardi (SMM)" : "SMM manager",
+          label: pickers || cwdIsDesign() ? "Chiqardi (SMM)" : "SMM",
           name: smmName,
           username: cwd.performerId,
           avatarUrl: smmUser.avatarUrl || smmUser.avatar_url,
@@ -27815,7 +27815,7 @@
             </div>`;
         }
         // Xodim tanlash: tepada qidiruv, ostida guruhlangan ro'yxat.
-        const ph = key === "montaj" ? "Montajchini qidirish" : key === "video" ? "Mobilografni qidirish" : key === "dizayn" ? "Dizaynerni qidirish" : "Ism bo'yicha qidirish";
+        const ph = key === "montaj" ? "Montajorni qidirish" : key === "video" ? "Mobilografni qidirish" : key === "dizayn" ? "Dizaynerni qidirish" : "Ism bo'yicha qidirish";
         return `${mkSearchHtml(ph)}<div id="mk-list">${mkOptsHtml(key)}</div>
           ${key === "kim" && !isAdmin ? `<div class="mk-foot-note">Loyihadan tashqari xodimni faqat admin qo'ya oladi</div>` : ""}`;
       }
@@ -28212,7 +28212,7 @@
         npState.s = t.storiesTarget;
         npState.tplPanelOpen = false;
         renderNewProjectForm();
-        showToast(`✅ "${t.name}" shabloni qo'llanildi`);
+        showToast(`"${t.name}" shabloni qo'llanildi`);
       }
       function npDeleteTemplate(id, name, ev) {
         ev.stopPropagation();
@@ -28293,7 +28293,7 @@
           npTemplates.push(d.template);
           document.getElementById("np-tpl-modal")?.remove();
           if (document.getElementById("np-overlay")) renderNewProjectForm();
-          showToast(`✅ "${name}" shablon sifatida saqlandi`);
+          showToast(`"${name}" shablon sifatida saqlandi`);
         } catch (e) {
           showToast("⚠ " + e.message);
           btn.disabled = false;
@@ -28700,7 +28700,7 @@
             if (pr.ok) perms = await pr.json();
           } catch (e) {}
           closeNewProjectSheet();
-          showToast("✅ " + label + " yaratildi!");
+          showToast("" + label + " yaratildi");
         } catch (e) {
           npState.saving = false;
           showToast("⚠ " + e.message);
@@ -29151,7 +29151,7 @@
           if (!res.ok) throw new Error(d.error || "Xato");
           await loadStaff();
           renderStaffTab(document.getElementById("admin-body"));
-          showToast(`✅ ${name} qo'shildi`);
+          showToast(`${name} qo'shildi`);
         } catch (e) {
           showToast("⚠ " + e.message);
         }
@@ -29191,7 +29191,7 @@
           await loadStaff();
           document.querySelector(".overlay")?.remove();
           renderAdminActiveTab();
-          showToast("✅ Saqlandi");
+          showToast("Saqlandi");
         } catch (e) {
           showToast("⚠ " + e.message);
         }
@@ -29207,7 +29207,7 @@
                 throw new Error((await res.json().catch(() => ({}))).error || "Xato");
               await loadStaff();
               renderAdminActiveTab();
-              showToast("✅ O'chirildi");
+              showToast("O'chirildi");
             } catch (e) {
               showToast("⚠ " + e.message);
             }
@@ -29979,7 +29979,7 @@
             body: JSON.stringify({ kind: v("kind"), project: v("project"), assigneeId: v("assignee") }),
           });
           if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Xato");
-          showToast("✅ Saqlandi");
+          showToast("Saqlandi");
           btn.closest(".overlay")?.remove();
           tgGroups = null;
           renderAdminActiveTab();
@@ -30127,7 +30127,7 @@
             body: JSON.stringify({ kind: qiymat("kind"), project: qiymat("project"), assigneeId: qiymat("assignee") }),
           });
           if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Xato");
-          showToast("✅ Saqlandi");
+          showToast("Saqlandi");
           tgGroups = null;
           renderAdminActiveTab();
         } catch (e) {
@@ -30150,7 +30150,7 @@
           });
           if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Xato");
           el.dataset.old = el.value;
-          showToast("✅ Saqlandi");
+          showToast("Saqlandi");
         } catch (e) {
           // Saqlanmagan tanlov ekranda qolib ketmasin: odam uni
           // saqlangan deb o'ylardi.
@@ -30560,11 +30560,10 @@
       function rbRoleLabel(role) {
         return POSITION_LABELS[role] || role || "Boshqa";
       }
-      // Kartadagi qator tor: "SMM manager" ism uchun joy qoldirmaydi.
-      // Menyu va oynalarda to'liq nom ishlatiladi.
-      const RB_ROLE_SHORT = { smm: "SMM" };
+      // Rol nomi hamma joyda bitta — «SMM» (DESIGN.md 7-bo'lim), shuning
+      // uchun kartadagi tor qator ham to'liq nomni ishlatadi.
       function rbRoleShort(role) {
-        return RB_ROLE_SHORT[role] || rbRoleLabel(role);
+        return rbRoleLabel(role);
       }
       function rbSmmOf(p) {
         return (p?.members || []).find((m) => m.role === "smm") || null;
@@ -31299,7 +31298,7 @@
           const d = await res.json();
           if (!res.ok) throw new Error(d.error || "Xato");
           inp.value = "";
-          showToast(`✅ @${username} qo'shildi`);
+          showToast(`@${username} qo'shildi`);
           await rbLoad();
         } catch (e) {
           showToast("⚠ " + e.message);
@@ -31393,7 +31392,7 @@
           if (!res.ok)
             throw new Error((await res.json().catch(() => ({}))).error || "Xato");
           document.querySelector(".overlay")?.remove();
-          showToast("✅ Holat yangilandi");
+          showToast("Holat yangilandi");
           await refreshUsersView();
         } catch (e) {
           showToast("⚠ " + e.message);
@@ -31429,7 +31428,7 @@
           if (!res.ok)
             throw new Error((await res.json().catch(() => ({}))).error || "Xato");
           document.querySelector(".overlay")?.remove();
-          showToast("✅ Saqlandi");
+          showToast("Saqlandi");
           await refreshUsersView();
         } catch (e) {
           showToast("⚠ " + e.message);
@@ -31533,7 +31532,7 @@
           const d = await res.json();
           if (!res.ok) throw new Error(d.error || "Xato");
           inp.value = "";
-          showToast(`✅ @${username} admin qilindi`);
+          showToast(`@${username} admin qilindi`);
           await refreshAdminList();
         } catch (e) {
           showToast("⚠ " + e.message);
@@ -31554,7 +31553,7 @@
               });
               if (!res.ok)
                 throw new Error((await res.json().catch(() => ({}))).error || "Xato");
-              showToast(`✅ @${username} admin emas`);
+              showToast(`@${username} admin emas`);
               await refreshAdminList();
             } catch (e) {
               showToast("⚠ " + e.message);
@@ -32072,7 +32071,7 @@
           const d = await res.json();
           if (!res.ok) throw new Error(d.error || "Xato");
           document.querySelector(".overlay")?.remove();
-          showToast(`✅ ${name} saqlandi`);
+          showToast(`${name} saqlandi`);
           refreshNShopAdminList();
         } catch (e) {
           showToast("⚠ " + e.message);
@@ -32116,7 +32115,7 @@
           });
           if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Xato");
           document.querySelector(".overlay")?.remove();
-          showToast(`✅ ${qty} dona qo'shildi`);
+          showToast(`${qty} dona qo'shildi`);
           refreshNShopAdminList();
         } catch (e) {
           showToast("⚠ " + e.message);
@@ -32142,7 +32141,7 @@
             body: JSON.stringify({ isArchived: true }),
           });
           if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Xato");
-          showToast("✅ Arxivlandi");
+          showToast("Arxivlandi");
           refreshNShopAdminList();
         } catch (e) {
           showToast("⚠ " + e.message);
@@ -32156,7 +32155,7 @@
             try {
               const res = await apiFetch(`/api/ncoin/admin/products/${productId}`, { method: "DELETE" });
               if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Xato");
-              showToast("✅ O'chirildi");
+              showToast("O'chirildi");
               refreshNShopAdminList();
             } catch (e) {
               showToast("⚠ " + e.message);
@@ -32197,7 +32196,7 @@
             body: JSON.stringify({ isArchived: false }),
           });
           if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Xato");
-          showToast("✅ Qaytarildi");
+          showToast("Qaytarildi");
           document.querySelector(".overlay")?.remove();
           refreshNShopAdminList();
         } catch (e) {
@@ -32348,7 +32347,7 @@
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error || "Xatolik");
           input.value = "";
-          showToast(`✅ ${data.sent}/${data.total} foydalanuvchiga yuborildi`);
+          showToast(`${data.sent}/${data.total} foydalanuvchiga yuborildi`);
         } catch (error) {
           showToast("⚠ " + error.message);
         }
@@ -33010,7 +33009,7 @@
               myProfile.celebrationSoundUrl = data.url;
               myProfile.celebrationSoundStart = 0;
             }
-            showToast("✅ Qo'shiq saqlandi — endi parchani tanlang");
+            showToast("Qo'shiq saqlandi — endi parchani tanlang");
             renderProfilePage();
           } catch (e) {
             say("⚠ " + e.message, "var(--red)");
@@ -33029,7 +33028,7 @@
             myProfile.celebrationSoundUrl = null;
             myProfile.celebrationSoundStart = 0;
           }
-          showToast("✅ Standart qarsaklarga qaytarildi");
+          showToast("Standart qarsaklarga qaytarildi");
           renderProfilePage();
         } catch (e) {
           showToast("⚠ " + e.message);
@@ -33091,7 +33090,7 @@
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || "Xato");
-          showToast(`✅ ${data.name}ga ${amount > 0 ? "+" : ""}${fmtNcoin(amount)} Ncoin yuborildi`);
+          showToast(`${data.name}ga ${amount > 0 ? "+" : ""}${fmtNcoin(amount)} Ncoin yuborildi`);
           if (amountInput) amountInput.value = "";
           if (noteInput) noteInput.value = "";
           if (myProfile?.username === username || currentUser === username) {
@@ -33218,7 +33217,7 @@
             const d = await r.json().catch(() => ({}));
             if (!r.ok) throw new Error(d.error || "Xato");
             if (myProfile) myProfile.avatarUrl = myProfile.avatar_url = d.url;
-            showToast("✅ Rasm yangilandi");
+            showToast("Rasm yangilandi");
             if (typeof renderProfilePage === "function") renderProfilePage();
             renderMeAvatars();
           } catch (e) {
@@ -33291,7 +33290,7 @@
         try {
           const res = await apiFetch("/api/me", { method: "PATCH", body: JSON.stringify(body) });
           if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Xato");
-          showToast("✅ Profil saqlandi");
+          showToast("Profil saqlandi");
           const meRes = await apiFetch("/api/me");
           if (meRes.ok) myProfile = (await meRes.json()).user;
           renderProfilePage();
@@ -33567,7 +33566,7 @@
           setMyNcoinBalance(data.balance);
           // Xarid holati bor bo'lsa (D07): mahsulot hali qo'lga berilmagan.
           showToast(
-            `✅ ${data.product.name} sizniki! Yangi balans: ${fmtNcoin(data.balance)} Ncoin`,
+            `${data.product.name} sizniki! Yangi balans: ${fmtNcoin(data.balance)} Ncoin`,
           );
           renderNShopScreen();
         } catch (e) {
@@ -34415,7 +34414,7 @@
             const d = await r.json().catch(() => ({}));
             if (!r.ok) throw new Error(d.error || "Xato");
             peLogoKeldi(slug, d.url);
-            showToast("✅ Logo yangilandi");
+            showToast("Logo yangilandi");
           } catch (e) {
             showToast("⚠ " + e.message);
           }
@@ -34474,7 +34473,7 @@
           histState.loaded = false;
           refreshAllViews();
           document.querySelector(".overlay")?.remove();
-          showToast("✅ Saqlandi!");
+          showToast("Saqlandi");
         } catch (e) {
           showToast("⚠ " + e.message);
           if (btn) {
@@ -34662,7 +34661,7 @@
             const matn = xohlangan
               ? `<b>${nom} ${i}</b> bajarilgan deb belgilanadi. Ish sanasi <b>bugungi kun</b> bo'lib yoziladi va jamoaga Ncoin beriladi.`
               : `<b>${nom} ${i}</b> belgisi olib tashlanadi.<br><br>` +
-                `<span style="color:var(--red)">Bu ish uchun berilgan Ncoin qaytarib olinadi, montajchi/mobilograf yozuvi va ish sanasi esa butunlay yo'qoladi — qayta belgilaganda ular tiklanmaydi.</span>`;
+                `<span style="color:var(--red)">Bu ish uchun berilgan Ncoin qaytarib olinadi, montajor/mobilograf yozuvi va ish sanasi esa butunlay yo'qoladi — qayta belgilaganda ular tiklanmaydi.</span>`;
             showConfirmModal(
               xohlangan ? "Belgilansinmi?" : "Belgi olib tashlansinmi?",
               matn + `<br><br><span style="color:var(--t3);font-size:var(--fs-12, 12px)">${escHtml(info?.day ? "Hozirgi sana: " + info.day : "Davr: o'tgan")}</span>`,
@@ -34670,7 +34669,7 @@
                 const openIds = [...body.querySelectorAll(".cycle-item.open")].map((n) => n.id);
                 try {
                   const data = await onCheck(projectSlug, type, i, xohlangan, cycleId);
-                  showToast(data?.isDebt ? "⚠ Hali ham qarz bor" : "✅ Yangilandi");
+                  showToast(data?.isDebt ? "⚠ Hali ham qarz bor" : "Yangilandi");
                   await refreshHistoryBody(body, projectSlug);
                   openIds.forEach((id) => document.getElementById(id)?.classList.add("open"));
                 } catch (e) {
@@ -34707,7 +34706,7 @@
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || "Xato");
-          showToast("✅ Davr sanasi tuzatildi");
+          showToast("Davr sanasi tuzatildi");
           await loadProjects();
           refreshAllViews();
           const body = document.querySelector(".sheet-body");
@@ -34797,7 +34796,7 @@
               histState.loaded = false;
               if (trackerProjectId === slug) closeTracker();
               else refreshAllViews();
-              showToast(`✅ "${label}" arxivlandi`);
+              showToast(`"${label}" arxivlandi`);
             } catch (e) {
               showToast("⚠ " + e.message);
               if (btn) btn.disabled = false;
@@ -35507,7 +35506,7 @@
         goya: { nom: "G'oya", rol: "SMM", ico: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/>' },
         ssenariy: { nom: "Ssenariy", rol: "SMM", ico: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>' },
         syomka: { nom: "Syomka", rol: "Mobilograf", ico: '<path d="M3 8a2 2 0 0 1 2-2h3l1.5-2h5L16 6h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.5" r="3.5"/>' },
-        montaj: { nom: "Montaj", rol: "Montajchi", ico: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>' },
+        montaj: { nom: "Montaj", rol: "Montajor", ico: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>' },
         dizayn: { nom: "Dizayn", rol: "Dizayner", ico: '<circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.5 5.5 0 0 0 22 11c0-5-4.5-9-10-9Z"/>' },
         tekshiruv: { nom: "Tekshiruv", rol: "SMM", ico: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' },
         mijozda: { nom: "Mijozda", rol: "SMM", ico: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>' },
@@ -36065,7 +36064,7 @@
       }
       function kpJamoaHtml() {
         const J = kp.plan.jamoa;
-        const ROL = { smm: "SMM", mobilograf: "Mobilograf", montajchi: "Montajchi", dizayner: "Dizayner", kopirayter: "Kopirayter", boshqa: "Boshqa" };
+        const ROL = { smm: "SMM", mobilograf: "Mobilograf", montajchi: "Montajor", dizayner: "Dizayner", kopirayter: "Kopirayter", boshqa: "Boshqa" };
         if (!J.length) return `<div class="kp-card kp-empty">Loyihaga xodim biriktirilmagan. Boshqaruv → Ruxsatlar bo'limida qo'shing.</div>`;
         return `<div class="kp-card">${J.map((a) => `<div class="kp-men-r">${kpAv(a, "lg")}<div class="t"><b>${escHtml(a.toliqIsm)}</b><small>@${escHtml(a.username)}</small></div><span class="kp-tag">${ROL[a.rol] || escHtml(a.rol || "")}</span></div>`).join("")}</div>
           <div class="kp-pastehint">Bosqich egalari shu jamoadan olinadi (Ruxsatlar). Bitta post uchun boshqa odamni post kartasida «Almashtirish» bilan tanlang.</div>`;
@@ -37439,7 +37438,7 @@
             kpRenderPost();
             kpPostKeldi(r.post);
             if (typeof kal !== "undefined" && kal) kal.items = [];
-            showToast(S ? "Syomka yangilandi" : "Syomka kalendarga qo'shildi ✓");
+            showToast(S ? "Syomka yangilandi" : "Syomka kalendarga qo'shildi");
           } catch (err) {
             e.target.disabled = false;
             e.target.textContent = S ? "Saqlash" : "Kalendarga qo'shish";
@@ -37583,7 +37582,7 @@
           <div class="kp-seg" id="kp-al-f">${Object.entries(KP_FORMAT).map(([k, l]) => `<button type="button" data-f="${k}" class="${k === st.format ? "on" : ""}">${l}</button>`).join("")}</div>
           <label class="l">Topshirish sanasi</label><input type="date" id="kp-al-s" value="${(() => { const d = new Date(kpBugunISO() + "T00:00:00"); d.setDate(d.getDate() + 7); return isoOf(d); })()}">
           ${sel("smm", "SMM", "g'oya, tekshiruv, topshirish")}
-          <div id="kp-al-v">${sel("mobilograf", "Mobilograf", "syomka")}${sel("montajchi", "Montajchi", "montaj")}</div>
+          <div id="kp-al-v">${sel("mobilograf", "Mobilograf", "syomka")}${sel("montajchi", "Montajor", "montaj")}</div>
           <div id="kp-al-d" hidden>${sel("dizayner", "Dizayner", "dizayn")}</div>
           <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-al-ok">Yaratish</button></div>`, "kp-al-mod");
         m.querySelector("#kp-al-b").focus();
@@ -37897,7 +37896,7 @@
         return kpXodimlarK;
       }
       function kpOdamlarRoyxati() {
-        const J = kpk.d.jamoa.map((a) => ({ ...a, jamoada: true, lavozim: { smm: "SMM", mobilograf: "Mobilograf", montajchi: "Montajchi", dizayner: "Dizayner" }[a.rol] || a.rol }));
+        const J = kpk.d.jamoa.map((a) => ({ ...a, jamoada: true, lavozim: { smm: "SMM", mobilograf: "Mobilograf", montajchi: "Montajor", dizayner: "Dizayner" }[a.rol] || a.rol }));
         const bor = new Set(J.map((a) => a.username));
         const boshqa = (kpXodimlarK || allUsers || [])
           .filter((u) => u && u.username && !bor.has(u.username) && u.username !== "nasafdigital_manager" && u.isActive !== false && u.is_active !== false)

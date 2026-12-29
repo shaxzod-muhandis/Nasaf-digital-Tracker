@@ -30,6 +30,19 @@ function appOpenButton(path = "") {
   return { inline_keyboard: [[{ text: "📱 Ilovani ochish", web_app: { url } }]] };
 }
 
+// Xabarda odam ISMI bilan yoziladi, `@username` emas (egasi, 2026-12-29).
+// Ismi kiritilmagan bo'lsa — zaxira sifatida @username.
+function odamIsmi(u) {
+  if (!u) return "";
+  const ism = [u.first_name, u.last_name].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
+  return ism || String(u.full_name || "").trim() || `@${u.username}`;
+}
+async function aktyorIsmi(db, username) {
+  if (!username) return "";
+  const r = await db.query(`select username, first_name, last_name, full_name from users where username = $1`, [username]);
+  return odamIsmi(r.rows[0] || { username });
+}
+
 // Matndagi `<`, `>` va `&` ni Telegram HTML'i uchun xavfsiz qiladi.
 // Vazifa nomi, loyiha nomi kabi odam yozgan har qanday qiymat xabarga
 // shu orqali qo'shilishi kerak.
@@ -161,7 +174,7 @@ async function notifyCheckChange(db, { actorUserId, actorUsername, project, cycl
   ];
 
   const text =
-    `👤 <b>@${escHtml(actorUsername)}</b>\n` +
+    `👤 <b>${escHtml(await aktyorIsmi(db, actorUsername))}</b>\n` +
     `📁 <b>${escHtml(project.label)}</b>\n` +
     `${actionLine}\n` +
     `📊 Qoldi: ${remParts.join(", ")}`;
@@ -243,7 +256,7 @@ async function notifyTaskAssigned(db, { assigneeUserId, task, actorUsername }) {
   const ur = await db.query(`select telegram_chat_id from users where id = $1`, [assigneeUserId]);
   const chatId = ur.rows[0]?.telegram_chat_id;
   if (!chatId) return { attempted: false, ok: false, reason: "no_chat_id" };
-  const byLine = actorUsername ? ` @${actorUsername} tomonidan` : "";
+  const byLine = actorUsername ? ` ${escHtml(await aktyorIsmi(db, actorUsername))} tomonidan` : "";
   const dueLine = task.dueDate ? `\n📅 Muddat: ${sanaKorinish(task.dueDate)}` : "";
   const projLine = task.projectLabel ? `\n📁 ${escHtml(task.projectLabel)}` : "";
   const descLine = task.description ? `\n\n📝 ${escHtml(task.description)}` : "";
@@ -342,7 +355,7 @@ async function notifyProjectAssigned(db, { assigneeUserId, actorUsername, projec
   const ur = await db.query(`select telegram_chat_id from users where id = $1`, [assigneeUserId]);
   const chatId = ur.rows[0]?.telegram_chat_id;
   if (!chatId) return;
-  const byLine = actorUsername ? ` @${actorUsername} tomonidan` : "";
+  const byLine = actorUsername ? ` ${escHtml(await aktyorIsmi(db, actorUsername))} tomonidan` : "";
   const text = `📁 <b>Sizga${byLine} loyihaga ruxsat berildi</b>\n${escHtml(projectLabel)}`;
   await sendMsg(db, chatId, text, { replyMarkup: appOpenButton() });
 }
@@ -401,6 +414,7 @@ function buildPacingMessage(stats) {
 }
 
 module.exports = {
+  odamIsmi,
   APP_URL,
   escHtml,
   htmldanMatn,

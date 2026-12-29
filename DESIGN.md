@@ -121,8 +121,8 @@ Faqat ikonka: `.icon-btn` (3942), `.m5-hbtn` (13333), `.kp-ibtn` (14239).
 
 | Vazifa | Ishlatiladi | Satr |
 |---|---|---|
-| Oyna, forma ✔ | `makeSheet(title, {wide, drawer})` | 32363 |
-| Tasdiq so'rash ✔ | `showConfirmModal(…)`, Promise ko'rinishi `uiConfirm(…)` | 34721, 34765 |
+| Oyna, forma ✔ | `makeSheet(title, {wide, drawer})` | 32362 |
+| Tasdiq so'rash ✔ | `showConfirmModal(…)`, Promise ko'rinishi `uiConfirm(…)` | 34720, 34764 |
 
 Eski variantlar (`kpModal`, `rbModal`, `kpTasdiq` va boshqalar) yangi joyda
 ishlatilmaydi. Brauzerning `alert`, `confirm`, `prompt` oynalari ishlatilmaydi: Telegram
@@ -166,8 +166,8 @@ WebView'da ochilmaydi.
 
 ## 6. Bot xabarlari
 
-`parse_mode: HTML`. Shaxsiy xabar — `sendMsg` (`lib/notify.js:61`), guruhdagi
-javob — `tgReply` (`api.js:4166`).
+`parse_mode: HTML`. Shaxsiy xabar — `sendMsg` (`lib/notify.js:74`), guruhdagi
+javob — `tgReply` (`api.js:4167`).
 
 **Tuzilishi:**
 
@@ -184,7 +184,9 @@ Vazifa yoki post nomi
 - Odam yozgan har qanday matn (`title`, `label`, ism) `escHtml` /
   `escHtmlTg` dan o'tadi: aks holda `<` belgisi butun xabarni buzadi.
 - Odam ismi bilan yoziladi ✔, `@username` emas: «Ali Valiyev yangi vazifa
-  yaratdi».
+  yaratdi». Manba — `odamIsmi(u)` (`lib/notify.js`); ismi yo'q bo'lsa
+  `@username`. Adminga «shaxsan bog'laning» va tug'ilgan kun xabarida ism
+  yonida `@username` ham qoladi: bosib yozish uchun.
 - Ro'yxatda `•`, bir qatordagi faktlar orasida ` · `.
 - Xabar 4096 belgidan oshmaydi; ortig'i «…va yana N ta».
 - Mijoz guruhida ichki tafsilot (mas'ul, muddat, xato) yozilmaydi.
@@ -207,10 +209,10 @@ Vazifa yoki post nomi
 | Tugma | Matn | Qayerdan |
 |---|---|---|
 | Ilovaga o'tish ✔ | «📱 Ilovani ochish» | `appOpenButton(path)`, `lib/notify.js:28` |
-| Kontent posti ✔ | «📱 Ilovani ochish» va bosqich tugmasi (kodda hali «Ochish») | `kpXabar`, `api.js` (7994) |
+| Kontent posti ✔ | «📱 Ilovani ochish» va bosqich tugmasi, har biri alohida qatorda | `kpXabar`, `api.js` (7994) |
 | Bosqichga o'tkazish | «Montajga o'tkazish» … | `OTKAZISH`, `lib/kontent.js:76` |
-| Ortga | «« Orqaga», «« Bosh menyu» | `TG_ORQAGA`, `api.js:5227` |
-| Doimiy menyu | «📋 Vazifalarim», «📊 Loyihalar holati» … | `PASTKI`, `api.js:5248` |
+| Ortga | «« Orqaga», «« Bosh menyu» | `TG_ORQAGA`, `api.js:5228` |
+| Doimiy menyu | «📋 Vazifalarim», «📊 Loyihalar holati» … | `PASTKI`, `api.js:5249` |
 
 - `callback_data` 64 baytdan oshmaydi. Bosilganda huquq qayta tekshiriladi.
 - `web_app` tugmasi guruhda ishlamaydi, u yerda `t.me/<bot>?start=` havolasi.
@@ -219,12 +221,12 @@ Vazifa yoki post nomi
 
 | Tushuncha | Yozuv | Manba |
 |---|---|---|
-| Vazifa holati | Backlog · Boshlanmagan · Jarayonda · Tekshiruvda · Bajarilgan · Bajarilmadi · Bekor qilingan | `app.html:18615`, `api.js:71` |
-| Loyiha holati | Bajarildi · Oldinda · Rejada · Ortda · Jiddiy ortda · Qarz | `app.html:17222`, `api.js:5154`, TV |
-| Kontent bosqichi | G'oya · Ssenariy · Syomka · Montaj · Dizayn · Tekshiruv · Mijozda · Joylandi | `lib/kontent.js:20`, `app.html:35506` |
-| `montajchi` roli ✔ | Montajor (bazadagi kod `montajchi` o'zgarmaydi) | A3 |
-| `smm` roli ✔ | SMM | A10 |
-| Vazifa muhimligi ✔ | Daraja | A7 |
+| Vazifa holati | Backlog · Boshlanmagan · Jarayonda · Tekshiruvda · Bajarilgan · Bajarilmadi · Bekor qilingan | `app.html:18615`, `api.js:72` |
+| Loyiha holati | Bajarildi · Oldinda · Rejada · Ortda · Jiddiy ortda · Qarz | `app.html:17222`, `api.js:5155`, TV |
+| Kontent bosqichi | G'oya · Ssenariy · Syomka · Montaj · Dizayn · Tekshiruv · Mijozda · Joylandi | `lib/kontent.js:20`, `app.html:35505` |
+| `montajchi` roli ✔ | Montajor (bazadagi kod `montajchi` o'zgarmaydi) | `app.html:15881`, `api.js` `POSITION_LABEL_UZ`, `lib/kontent.js` `ROL_NOMI` |
+| `smm` roli ✔ | SMM (kishining lavozimi erkin matn, unga tegilmaydi) | o'sha joylar |
+| Vazifa muhimligi ✔ | Daraja | `app.html` `TASK_PRIORITY_LABEL`, `api.js` `TG_DARAJA_NOMI` |
 
 Bittasi o'zgarsa, manbalarning hammasi shu ishning o'zida o'zgaradi.
 
@@ -235,18 +237,15 @@ Hali tuzatilmagan. Tuzatilgani shu ro'yxatdan o'chiriladi.
 
 ### A. Bir nechta variant: egasi tanlagan, kod hali o'tkazilmagan
 
+Nomlar va matnlar (Montajor, SMM, Daraja, «Saqlandi», botda ism, «📱 Ilovani
+ochish») 2026-12-29 da o'tkazildi. Qolgani ko'rinishga tegadi.
+
 | № | Nima | Qaror (2026-12-29) | Hozirgi variantlar va joyi |
 |---|---|---|---|
-| A1 | Tugma | `.btn` va `.kp-btn` | `.btn` `app.html:8155` · `.kp-btn` `:14212` · `.m5-btn` `:13358` · `.d4-btn-primary` `:12065` · `.np2-btn-primary` `:3588` · `.ntf-btn` `:6814` · `.pf5-btn` `:13829` · `.kal-newbtn` `:10724` · `.kal-d4-btn` `:12942` · `.kal-pop-btn` `:11042` · `.cf-btn` `:13604` · `.pd-btn` `:9398` · `.kr-btn` `:34863` |
+| A1 | Tugma | `.btn` va `.kp-btn` | `.btn` `app.html:8155` · `.kp-btn` `:14212` · `.m5-btn` `:13358` · `.d4-btn-primary` `:12065` · `.np2-btn-primary` `:3588` · `.ntf-btn` `:6814` · `.pf5-btn` `:13829` · `.kal-newbtn` `:10724` · `.kal-d4-btn` `:12942` · `.kal-pop-btn` `:11042` · `.cf-btn` `:13604` · `.pd-btn` `:9398` · `.kr-btn` `:34862` |
 | A2 | Asosiy shrift | Sora sarlavhada, Onest matnda | Sora: `CLAUDE.md:204`, `docs/UI-USLUB.md`, `app.html:320` · Onest: `app.html:12050`, `:12397`, `:14171` va boshqa ekranlar |
-| A3 | `montajchi` roli | Montajor | «Montajor»: `app.html:15881`, `:26289`, `:27932`, `:30761`, `api.js:1515`, `:7302` · «Montajchi»: `app.html:27089`, `:27196`, `:27675`, `:35510`, `:36068`, `:37586`, `api.js:1331`, `:8146`, `lib/kontent.js:67` |
-| A4 | Oyna | `makeSheet` | `makeSheet` `app.html:32363` · `kpModal` `:36725` · `rbModal` `:31113` · `ntfOpenSheet` `:21878` · `.kal-form` `:11062` · `#np-overlay` `:13540` |
-| A5 | Tasdiq so'rash | `showConfirmModal` | `showConfirmModal` `app.html:34721` · `kpTasdiq` `:36733` · `mk-confirm` `:12355` |
-| A6 | Muvaffaqiyat toast'i | «Saqlandi», belgisiz | «✅ Saqlandi» `app.html:20691`, `:22363`, `:29194` · «Saqlandi» `:36114`, `:37188`, `:37875` · «✅ Saqlandi!» `:34477` |
-| A7 | Vazifa muhimligi | Daraja | «Daraja»: `app.html:18891`, `:19169`, `:19493`, `:21408`, `api.js:4944` · «Ustuvorlik»: `app.html:19229`, `:19362`, `:20236`, `:20422`, `:20824`, `:21579` |
-| A8 | Botda odam nomi | Ism | `@username`: `api.js:9514`, `:9716`, `:9839`, `lib/notify.js:164` · ism: `api.js:4928`, `:10814`, jamoa ro'yxati |
-| A9 | Botdan ilovaga o'tish | «📱 Ilovani ochish» | «📱 Ilovani ochish» `lib/notify.js:30` · «Ochish» `api.js:5719`, `:7994` |
-| A10 | SMM roli | SMM | «SMM manager»: `app.html:15883`, `:27694`, `api.js:1333`, `:1513` · «SMM»: `app.html:35506`, `:36068`, `lib/kontent.js` |
+| A4 | Oyna | `makeSheet` | `makeSheet` `app.html:32362` · `kpModal` `:36724` · `rbModal` `:31112` · `ntfOpenSheet` `:21878` · `.kal-form` `:11062` · `#np-overlay` `:13540` |
+| A5 | Tasdiq so'rash | `showConfirmModal` | `showConfirmModal` `app.html:34720` · `kpTasdiq` `:36732` · `mk-confirm` `:12355` |
 | A11 | Holat pill | `.d4-pill` | `.st-pill` 22px/7 `app.html:8524` · `.d4-pill` 24px/8 `:12149`, `:12367` · `.m5-pill` 24px/8 `:13636` |
 | A12 | Segment | `.kp-seg` | `app.html:2841`, `:7713`, `:9591`, `:10684`, `:14224`, `:6607`, `:1603`, `:13216`, `:12926`, `:12686` (10 xil) |
 | A13 | Bo'sh holat | `.empty` | `app.html:2327`, `:1951`, `:4727`, `:5257`, `:7056`, `:11221`, `:11712`, `:12175`, `:12698`, `:13348`, `:14241` |
