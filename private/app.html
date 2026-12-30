@@ -340,13 +340,13 @@
          fayl boshida: keyin `font:` bilan oilasini o'zi aytgan qoida ustun. */
       .ld-mark, .hdr-title, .tempo-pct, .nshop-stats-value, .pf-hdr-title, .pf-name,
       .pf-ncoin-value, .pf-tasks-stat b, .tb2-h1, .tb2-card-n, .tb2-xpay b, .tb2-panel-t,
-      .tb2-tile b, .fb-kpi-v, .rb-dlg-t, .rb-udet-n, .mini-stat-val, .act-stat-row-val,
+      .tb2-tile b, .fb-kpi-v, .rb-udet-n, .mini-stat-val, .act-stat-row-val,
       .trk-name, .np-ov-title, .preview-title, .tm-stat-n, .ntv3-title, .act-h1, .act-dn,
       .act-wn, .act-pn, .act-mh1, .act-mn, .act-whdr-t, .actu-name, .actu-kpi b, .actu-bign,
-      .actu-pnum, .actu-ptitle, .ntf-h1, .ntf-title-in, .ntf-sheet-t, .tdm-title, .td-title,
+      .actu-pnum, .actu-ptitle, .ntf-h1, .ntf-title-in, .tdm-title, .td-title,
       .sheet-title, .dcard-pct, .pd-top-t, .pd-name, .pd-stat-pct, .pd-stat-v, .d2-stat-n,
-      .stat-val, .kal-title, .kal-pop-t, .kal-f-t, .kal-sd-n, .mk-done-t, .mk-left-v,
-      .mk-det-num, .mk-det-t, .mk-dlg-t, .kr-logo, .kr-h, .kr-codes input {
+      .stat-val, .kal-title, .kal-pop-t, .kal-sd-n, .mk-done-t, .mk-left-v,
+      .mk-det-num, .mk-det-t, .kr-logo, .kr-h, .kr-codes input {
         font-family: var(--f-h);
       }
       .num {
@@ -2069,17 +2069,6 @@
       .rb-menu-sep { height: 1px; background: var(--bd1); margin: 4px 0; }
 
       /* ── Oynalar ──────────────────────────────────────────────── */
-      .rb-ov {
-        position: fixed; inset: 0; z-index: 130; background: rgba(14,23,38,.35);
-        display: flex; align-items: center; justify-content: center; padding: 16px;
-      }
-      .rb-dlg {
-        width: 100%; max-width: 440px; max-height: 86vh; overflow: auto;
-        background: var(--surf); border-radius: 14px; padding: 18px;
-      }
-      .rb-dlg-h { margin-bottom: 12px; }
-      .rb-dlg-t { font-size: 17px; font-weight: 700; color: var(--ink); }
-      .rb-dlg-s { font-size: var(--fs-13, 13px); color: var(--t3); margin-top: 2px; }
       .rb-dlg-list { display: flex; flex-direction: column; gap: 2px; max-height: 46vh; overflow: auto; }
       .rb-pick {
         display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 11px; cursor: pointer;
@@ -2089,12 +2078,7 @@
       .rb-pick-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
       .rb-pick-n { font-size: var(--fs-13_5, 13.5px); font-weight: 500; color: var(--ink); }
       .rb-pick-s { font-size: var(--fs-12, 12px); color: var(--t3); }
-      .rb-dlg-f { margin-top: 14px; }
-      .rb-dlg-note { font-size: var(--fs-12, 12px); color: var(--t3); margin-bottom: 10px; }
-      .rb-dlg-btns { display: flex; gap: 8px; justify-content: flex-end; }
-      .rb-dlg-btns .btn { width: auto; padding: 0 16px; }
-      .rb-swap p { font-size: var(--fs-13_5, 13.5px); line-height: 1.55; color: var(--ink); }
-      .rb-swap-n { color: var(--t3) !important; font-size: var(--fs-12_5, 12.5px) !important; margin-top: 8px; }
+      .rb-dlg-note { font-size: var(--fs-12, 12px); color: var(--t3); margin-top: 12px; }
 
       /* ── «Qaytarish» xabari ───────────────────────────────────── */
       .rb-toast {
@@ -6822,44 +6806,12 @@
       }
 
       /* ── Pastdan chiqadigan oyna (16d) ───────────────────────────── */
-      .ntf-sheet-ov {
-        position: fixed;
-        inset: 0;
-        z-index: 870;
-        background: rgba(14, 23, 38, 0.35);
-        display: flex;
-        align-items: flex-end;
-      }
-      .ntf-sheet {
-        width: 100%;
-        background: var(--bg);
-        border-radius: 14px 14px 0 0;
-        /* Tepada 70px bo'sh joy qoladi — ostida nima turganini
-           ko'rsatadi va yopish uchun bosiladigan joy bo'ladi. */
-        max-height: calc(100% - 70px);
-        padding: 10px 16px 0;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        font-family: "Onest", -apple-system, BlinkMacSystemFont, sans-serif;
-      }
-      .ntf-grab {
-        width: 38px;
-        height: 5px;
-        border-radius: 99px;
-        background: var(--track);
-        margin: 0 auto 12px;
-        flex: none;
-      }
-      .ntf-sheet-hdr { display: flex; align-items: center; gap: 10px; flex: none; }
-      .ntf-sheet-t {
-        flex: 1;
-        min-width: 0;
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: -0.015em;
-        color: var(--marker);
-      }
+      /* Tanlagich: qidiruv joyida turadi, ro'yxatning o'zi suriladi. */
+      .sheet.ntf-sheet { background: var(--bg); }
+      .ntf-sheet > .sheet-hdr .sheet-title { flex: 1; }
+      .ntf-sheet > .sheet-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+      .ntf-sheet > .sheet-foot { border-top: 0; padding: 0 16px 16px; }
+      .ntf-sheet > .sheet-foot .btn { width: 100%; }
       .ntf-sheet-n { font-size: var(--fs-12_5, 12.5px); font-weight: 600; color: var(--nav-act-ink, var(--brand)); }
       .ntf-search {
         display: flex;
@@ -6930,7 +6882,6 @@
         border-radius: 0;
         padding: 0;
       }
-      .ntf-sheet-foot { flex: none; padding: 10px 0 calc(26px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 0px))); }
       .ntf-prow {
         display: flex;
         align-items: center;
@@ -8052,6 +8003,26 @@
         padding: 16px 20px calc(24px + var(--tg-safe-bottom, 0px));
         overflow-y: auto;
       }
+      /* Pastda qotib turadigan tugmalar qatori (makeSheet `foot`). */
+      .sheet-foot { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--bd1); flex: none; }
+      .sheet-foot .btn { width: auto; padding: 0 18px; flex: none; white-space: nowrap; }
+      .sheet.bor-foot > .sheet-body { padding-bottom: 18px !important; }
+      /* Telefonda izoh tepada, tugmalar ostida teng kenglikda — uzun
+         yozuvli tugma («Kalendarga qo'shish») chetga chiqib ketmaydi. */
+      @media (max-width: 859px) {
+        .sheet-foot { flex-wrap: wrap; padding: 12px 16px; }
+        .sheet-foot > div { flex: 1 1 100%; }
+        .sheet-foot > div:empty { display: none; }
+        .sheet-foot .btn { flex: 1 1 auto; padding: 0 12px; }
+      }
+      /* Kalendar va syomka formasi uzun — kompyuterda ekranni to'liqroq egallaydi. */
+      @media (min-width: 860px) {
+        .overlay > .sheet.kal-form { max-width: 560px; max-height: calc(100vh - 48px); }
+      }
+      /* Oyna ichining oxirida turadigan ikki teng tugma. */
+      .sheet-acts { display: flex; gap: 10px; margin-top: 18px; }
+      .sheet-acts .btn { flex: 1; width: auto; min-width: 0; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
+      .sheet-acts .btn svg { width: 16px; height: 16px; flex: none; }
       .f-group {
         margin-bottom: 14px;
       }
@@ -8150,7 +8121,7 @@
          qo'yilgan tugma nega bosilmasligini aytmaydi. */
       .btn.dim { opacity: 0.45; }
       /* Tugmalar yonma-yon turadigan qatorlar: kenglik matnga qarab. */
-      .ntf-acts .btn, .ntf-newrow .btn, .kal-f-foot .btn, .np-ov-footer .btn { width: auto; padding: 0 18px; flex: none; white-space: nowrap; }
+      .ntf-acts .btn, .ntf-newrow .btn, .np-ov-footer .btn { width: auto; padding: 0 18px; flex: none; white-space: nowrap; }
       .m5-bar2 .btn, .nshop5-foot .btn, .cf-acts .btn { flex: 1; width: auto; min-width: 0; padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .btn-soft:disabled,
       .btn-green:disabled,
@@ -8297,7 +8268,7 @@
       }
       .datepicker-pop {
         position: fixed;
-        z-index: 1450; /* kalendar oynasi (.kal-ov, 1300) ustida ham */
+        z-index: 1450; /* kalendar oynasi (1300) ustida ham */
         width: 280px;
         background: var(--surf);
         border-radius: 14px;
@@ -10979,37 +10950,7 @@
       .kal-pop-foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 
       /* ── Yaratish / tahrirlash oynasi ────────────────────────────── */
-      .kal-ov {
-        position: fixed;
-        inset: 0;
-        z-index: 1300;
-        background: rgba(15, 23, 42, 0.45);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-      }
-      .kal-form {
-        width: 560px;
-        max-width: 100%;
-        max-height: 100%;
-        background: var(--surf);
-        border-radius: 14px;
-        box-shadow: 0 30px 80px rgba(15, 23, 42, 0.3);
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-      .kal-f-hdr {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 16px 20px;
-        border-bottom: 1px solid var(--bd2);
-        flex: none;
-      }
-      .kal-f-t { flex: 1; font-size: 16px; font-weight: 700; color: var(--marker); }
-      .kal-f-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+      .kal-f-body { display: flex; flex-direction: column; gap: 14px; }
       .kal-f-title {
         width: 100%;
         height: 46px;
@@ -11093,14 +11034,6 @@
         color: var(--st-behind);
       }
       .kal-warn b { font-weight: 700; }
-      .kal-f-foot {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 14px 20px;
-        border-top: 1px solid var(--bd2);
-        flex: none;
-      }
       .kal-f-note { flex: 1; font-size: var(--fs-12, 12px); color: var(--v3-t4); }
       .kal-f-err {
         flex: 1;
@@ -11249,13 +11182,6 @@
           z-index: 500;
         }
         /* Oynalar pastdan chiqadi */
-        .kal-ov { padding: 0; align-items: flex-end; }
-        .kal-form {
-          width: 100%;
-          border-radius: 14px 14px 0 0;
-          max-height: 92vh;
-          padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 0px));
-        }
         .kal-f-grid { flex-direction: column; }
         .kal-pop {
           left: 0 !important;
@@ -11701,43 +11627,6 @@
       .mk-audit { font-size: var(--fs-11_5, 11.5px); color: var(--v3-t4); margin-top: 10px; flex: none; }
 
       /* ── 11-ekran · Tasdiqlash oynasi ─────────────────────────────── */
-      .mk-ov {
-        position: fixed;
-        inset: 0;
-        z-index: 1400;
-        background: rgba(15, 23, 42, 0.45);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-      }
-      .mk-dlg {
-        width: 420px;
-        max-width: 100%;
-        background: var(--surf);
-        border-radius: 14px;
-        padding: 22px;
-        box-shadow: 0 30px 80px rgba(15, 23, 42, 0.32);
-      }
-      .mk-dlg-t { font-size: 18px; font-weight: 700; color: var(--marker); line-height: 1.25; }
-      .mk-dlg-s { font-size: var(--fs-13_5, 13.5px); line-height: 1.5; color: var(--v3-t2); margin-top: 8px; }
-      .mk-dlg-list {
-        margin-top: 14px;
-        border: 1px solid var(--bd2);
-        border-radius: 12px;
-        overflow: hidden;
-      }
-      .mk-dlg-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px 13px;
-        font-size: var(--fs-13_5, 13.5px);
-        color: var(--marker);
-        border-top: 1px solid var(--bd1);
-      }
-      .mk-dlg-row:first-child { border-top: 0; }
-      .mk-dlg-row b { font-weight: 700; color: var(--red); }
       .ntv3-submit.danger { background: var(--red); color: #fff; }
       .ntv3-submit.danger:hover { filter: brightness(1.05); }
       /* ── 01-ekran · Loyiha kataklari ───────────────────────────────
@@ -12271,27 +12160,6 @@
         #cwd-foot .ntv3-submit.ghost { margin-top: 0 !important; margin-left: 0; order: -1; min-width: 0; }
       }
 
-      /* ═══ BELGINI OLISH TASDIG'I · DESKTOP (dizayn D11) ══════════════ */
-      @media (min-width: 860px) {
-        #mk-confirm .mk-dlg {
-          width: 400px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px;
-          padding: 20px; border-radius: 14px; font-family: Onest, system-ui, sans-serif;
-        }
-        #mk-confirm .mk-dlg > * { grid-column: 1 / -1; }
-        #mk-confirm .mk-dlg::before {
-          content: ""; grid-column: 1 / -1; width: 40px; height: 40px; border-radius: 12px; margin-bottom: 12px;
-          background: var(--red-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dc2626' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3'/%3E%3C/svg%3E") center / 20px no-repeat;
-        }
-        #mk-confirm .mk-dlg-t { font: 700 20px Sora, system-ui, sans-serif; letter-spacing: -0.015em; }
-        #mk-confirm .mk-dlg > .ntv3-submit {
-          grid-column: auto; height: 44px; margin-top: 16px !important; border-radius: 12px; font-size: var(--fs-14_5, 14.5px);
-        }
-        #mk-confirm .mk-dlg > .ntv3-submit.ghost {
-          order: 1; background: var(--surf); box-shadow: inset 0 0 0 1px var(--bd4); color: var(--ink);
-        }
-        #mk-confirm .mk-dlg > .ntv3-submit.danger { order: 2; }
-      }
-
       /* Holat yorlig'i (d4-pill) — kompyuter dizaynidan, lekin davrlar
          tarixi telefonda ham ishlatadi, shuning uchun umumiy. */
       .d4-pill {
@@ -12609,7 +12477,6 @@
            (860/870) modalnikidan (900) past edi — ro'yxat modal orqasida
            ochilib, chetidan ko'rinib qolardi (2026-11-12, egasi qaytardi). */
         .ntf-pop { z-index: 960; }
-        .ntf-sheet-ov { z-index: 970; }
         #ntf-page .ntf-main { min-height: 320px; }
 
         /* D05 — saralash, Kanban/Ro'yxat */
@@ -13516,6 +13383,10 @@
       .cf-ico svg { width: 20px; height: 20px; }
       .cf-t { font: 700 20px Sora, system-ui, sans-serif; letter-spacing: -0.015em; color: var(--ink); margin-top: 14px; line-height: 1.3; }
       .cf-s { font-size: var(--fs-14, 14px); line-height: 1.5; color: var(--t2); margin-top: 6px; }
+      .cf-list { margin-top: 12px; border: 1px solid var(--bd2); border-radius: 12px; overflow: hidden; text-align: left; }
+      .cf-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 13px; color: var(--ink); border-top: 1px solid var(--bd1); }
+      .cf-row:first-child { border-top: 0; }
+      .cf-row b { font-weight: 700; color: var(--red); }
       .cf-acts { display: flex; gap: 10px; margin-top: 18px; }
       @media (max-width: 859px) {
         /* Toast (33) — pastki menyu ustida, to'liq kenglikda, bittadan. */
@@ -14493,12 +14364,7 @@
       .kp-file a, .kp-file button { margin-left: auto; }
 
       /* Modal (topshirish, qaytarish, mas'ul) */
-      .kp-mod.overlay { align-items: flex-end; }
-      .kp-modal { background: var(--surf); width: 100%; max-width: 460px; border-radius: 20px 20px 0 0; padding: 16px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 0px)));
-        font-family: Onest, system-ui, sans-serif; color: var(--ink); max-height: 88vh; overflow-y: auto; }
-      .kp-modal-h { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-      .kp-modal-h h3 { margin: 0; font: 700 16px Sora, system-ui, sans-serif; flex: 1; }
-      .kp-modal .sheet-close, .kp-pk .sheet-close { all: unset; cursor: pointer; width: 32px; height: 32px; border-radius: 99px; background: var(--chip); color: var(--t2);
+      .kp-pk .sheet-close { all: unset; cursor: pointer; width: 32px; height: 32px; border-radius: 99px; background: var(--chip); color: var(--t2);
         display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex: none; }
       .kp-modal label.l { display: block; font-size: var(--fs-12, 12px); color: var(--t3); margin: 12px 0 5px; }
       .kp-modal textarea, .kp-modal input[type=text], .kp-modal input[type=url], .kp-modal input[type=date] {
@@ -14552,8 +14418,6 @@
       .kp-chips { display: flex; gap: 6px; flex-wrap: wrap; }
       .kp-chips button { all: unset; cursor: pointer; height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--bd3); font: 500 var(--fs-12_5, 12.5px) Onest, system-ui, sans-serif; color: var(--t5); display: inline-flex; align-items: center; }
       .kp-chips button.on { background: var(--ink); color: var(--surf); border-color: var(--ink); }
-      .kp-modal-f { display: flex; gap: 8px; margin-top: 16px; }
-      .kp-modal-f .kp-btn { flex: 1; height: 42px; }
       .kp-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--bd2); border-radius: 12px; margin-bottom: 8px; }
       .kp-opt.on { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
       .kp-opt b { display: block; font-size: var(--fs-13_5, 13.5px); font-weight: 600; }
@@ -14593,7 +14457,7 @@
       .kp-ms-r.on .rd { border: 5px solid var(--brand); }
       .kp-ms-q .kal-chip .kp-av { width: 22px; height: 22px; font-size: 9px; }
       .kp-ms-q .kal-chip[hidden] { display: none; }
-      .kp-ms-mod .kp-modal-f { margin-top: 18px; }
+      .kp-ms-mod .sheet-acts { margin-top: 18px; }
       .kp-kim-avs { position: relative; flex: none; display: flex; }
       /* «+N» — qo'shimcha odamlar. Avval `font: … inherit` yozilgan edi:
          shorthand'da inherit bo'lmaydi, brauzer butun qoidani tashlab
@@ -14658,8 +14522,6 @@
         /* 53f2fbc da bu ikki qator xato bilan pastdagi 860–1199 blokiga
            tushib qolgan edi — 1200px+ ekranda modallar telefon kabi
            pastga yopishib, yarmi ekrandan chiqib ketardi. */
-        .kp-mod.overlay { align-items: center; }
-        .kp-modal { border-radius: 18px; padding: 18px; }
       }
       @media (min-width: 860px) and (max-width: 1199px) {
         /* Tor ekranda izohlar asosiy ustun ostiga tushadi. */
@@ -14847,19 +14709,15 @@
          docs/UI-USLUB.md bo'yicha: oyna burchagi 14px, tugma 46px,
          maydon 44px; sarlavha kompyuterda 18/700, telefonda 20/700
          (mobil dizayndagi sheet sarlavhasi kabi); × kompyuterda 32px. */
-      .kp-modal-f .kp-btn { height: 46px; border-radius: 12px; font-size: var(--fs-14, 14px); }
       .kp-modal input[type=text], .kp-modal input[type=url], .kp-modal input[type=date],
       .kp-modal input[type=time], .kp-modal .kp-sy-sel, .kp-modal .date-field { min-height: 44px; box-sizing: border-box; }
       .cf-card { border-radius: 14px; }
       @media (max-width: 859px) {
-        .kp-modal { border-radius: 14px 14px 0 0; }
-        .kp-modal-h h3 { font: 700 20px/1.25 Sora, system-ui, sans-serif; letter-spacing: -0.015em; }
       }
       @media (min-width: 860px) {
-        .sheet, .kp-modal { border-radius: 14px; }
-        .kp-modal { padding: 20px; }
-        .overlay:not(.drawer) .sheet-title, .kp-modal-h h3, .cf-t, .np-ov-title { font: 700 18px/1.3 Sora, system-ui, sans-serif; letter-spacing: -0.01em; color: var(--ink); }
-        .sheet-close, .kp-modal .sheet-close { width: 32px; height: 32px; }
+        .sheet { border-radius: 14px; }
+        .overlay:not(.drawer) .sheet-title, .cf-t, .np-ov-title { font: 700 18px/1.3 Sora, system-ui, sans-serif; letter-spacing: -0.01em; color: var(--ink); }
+        .sheet-close { width: 32px; height: 32px; }
         /* Sahifa sarlavhasidagi amallar boshqa sahifalardagi asosiy tugma
            («Yangi vazifa», «Yangi loyiha») bilan bir xil — 44px. Plan
            sahifasida 36px edi. */
@@ -16936,7 +16794,7 @@
             qarz ? "Qaysi oy hisobiga?" : "Reja to'lgan — qaysi oy hisobiga?",
             `<div class="hs-izoh">${qarz ? `O'tgan oy qarzi hali yopilmagan${oraliq ? ` (${escHtml(oraliq)})` : ""}. Bu ${nom} qarzni yopadimi yoki keyingi oy uchun oldindan chiqdimi?` : `Bu oy rejasi to'liq bajarilgan — bu ${nom} ortiqcha.`}</div>
             ${variantlar.map(([k, b, sm]) => `<button type="button" class="kp-opt" data-v="${k}"><div><b>${b}</b><small>${sm}</small></div><span class="rd"></span></button>`).join("")}
-            <div class="kp-modal-f"><button class="kp-btn" data-yop>Bekor qilish</button><button class="kp-btn blue" id="hs-ok" disabled>Davom etish</button></div>`,
+            <div class="sheet-acts"><button class="btn btn-soft" data-yop>Bekor qilish</button><button class="btn btn-blue" id="hs-ok" disabled>Davom etish</button></div>`,
             "hs-mod",
           );
           let tanlov = null;
@@ -20780,7 +20638,11 @@
         if (!top) return;
         // O'z yopish tugmasi bo'lsa — o'sha (ba'zi oynalar yopilishda
         // qo'shimcha ish qiladi), bo'lmasa shunchaki olib tashlanadi.
-        const x = top.querySelector(".sheet-close");
+        // Ochiq sana tanlagich oynadan oldin yopiladi. Tasdiq oynasida ×
+        // yo'q — «Bekor qilish» bosiladi: aks holda javob kutayotgan kod
+        // (uiConfirm) javobsiz osilib qolardi.
+        if (document.getElementById("dp-pop")) return closeDatePicker();
+        const x = top.querySelector(".sheet-close, #confirm-cancel-btn");
         if (x) x.click();
         else top.remove();
       }
@@ -21099,7 +20961,7 @@
         if (sc && sc.scrollTop !== top) sc.scrollTop = top;
       }
       function ntfClose() {
-        document.querySelector(".ntf-sheet-ov")?.remove();
+        document.getElementById("ntf-sheet-ov")?.remove();
         document.getElementById("ntf-pop")?.remove();
         document.getElementById("ntf-page")?.remove();
         document.removeEventListener("keydown", ntfKey);
@@ -21114,7 +20976,7 @@
       // yozilgan matn bitta tasodifiy bosishdan yo'qolmasligi kerak.
       function ntfExit() {
         if (!ntf) return;
-        if (document.querySelector(".ntf-sheet-ov") || document.getElementById("ntf-pop")) return ntfCloseLayer();
+        if (document.getElementById("ntf-sheet-ov") || document.getElementById("ntf-pop")) return ntfCloseLayer();
         if (ntf.mode === "new" && ntfDirty()) {
           ntfConfirmExit();
           return;
@@ -21135,22 +20997,21 @@
         return true;
       }
       function ntfConfirmExit(keyin) {
-        const { body, ov } = makeSheet("Chiqasizmi?");
-        body.innerHTML = `<div class="f-hint" style="margin-bottom:16px;font-size:var(--fs-13_5, 13.5px);line-height:1.6">O'zgarishlar qoralamada qoladi — keyin qaytib davom ettirishingiz mumkin.</div>
-          <div style="display:flex;flex-direction:column;gap:9px">
-            <button class="btn btn-soft" id="ntf-stay">Qolish</button>
-            <button class="btn btn-blue" id="ntf-leave">Chiqish</button>
-          </div>`;
-        document.getElementById("ntf-stay").onclick = () => ov.remove();
-        document.getElementById("ntf-leave").onclick = () => {
-          ov.remove();
-          ntfSaveDraft();
-          ntfClose();
-          if (typeof keyin === "function") keyin();
-        };
+        showConfirmModal(
+          "Chiqasizmi?",
+          "O'zgarishlar qoralamada qoladi — keyin qaytib davom ettirishingiz mumkin.",
+          () => {
+            ntfSaveDraft();
+            ntfClose();
+            if (typeof keyin === "function") keyin();
+          },
+          "Chiqish",
+          null,
+          false,
+        );
       }
       function ntfCloseLayer() {
-        document.querySelector(".ntf-sheet-ov")?.remove();
+        document.getElementById("ntf-sheet-ov")?.remove();
         document.getElementById("ntf-pop")?.remove();
         ntfSheetState = null;
         ntfRender();
@@ -21332,16 +21193,11 @@
         const asos = ntf.dueDate ? parseISO(ntf.dueDate) : todayDate();
         m5Due = { y: asos.getFullYear(), m: asos.getMonth(), date: ntf.dueDate || "", time: ntf.dueTime || "" };
         document.getElementById("m5-due-ov")?.remove();
-        const ov = document.createElement("div");
-        ov.className = "overlay";
-        ov.id = "m5-due-ov";
-        ov.style.zIndex = "960";
-        ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
-        ov.innerHTML = `<div class="sheet"><div class="sheet-handle"></div>
-          <div class="sheet-hdr"><div style="flex:1;min-width:0"><div class="sheet-title">Muddat</div><div class="sheet-sub">${escHtml(ntfProjectLabel())}${ntf.title.trim() ? " · " + escHtml(ntf.title.trim().slice(0, 40)) : ""}</div></div>
-            <button class="sheet-close" onclick="this.closest('.overlay').remove()">×</button></div>
-          <div class="sheet-body" id="m5-due-body"></div></div>`;
-        document.body.appendChild(ov);
+        makeSheet("Muddat", {
+          id: "m5-due-ov", z: 960,
+          sub: `${escHtml(ntfProjectLabel())}${ntf.title.trim() ? " · " + escHtml(ntf.title.trim().slice(0, 40)) : ""}`,
+          html: `<div id="m5-due-body"></div>`,
+        });
         m5DueRender();
       }
       function m5DueRender() {
@@ -21783,37 +21639,25 @@
         }
       }
       function ntfOpenSheet(key) {
-        document.querySelector(".ntf-sheet-ov")?.remove();
+        document.getElementById("ntf-sheet-ov")?.remove();
         ntfInitPickState(key);
-        const ov = document.createElement("div");
-        ov.className = "ntf-sheet-ov";
-        ov.onclick = (e) => {
-          if (e.target === ov) ntfCloseSheet();
-        };
         // Sana va soat oynalarida ro'yxat yo'q — ular oq kartaga
         // solinmaydi (`plain`).
         const tekis = key === "sana" || key === "soat";
-        ov.innerHTML = `<div class="ntf-sheet">
-          <div class="ntf-grab"></div>
-          <div class="ntf-sheet-hdr">
-            <div class="ntf-sheet-t">${NTF_SHEET_TITLES[key]}</div>
-            <div class="ntf-sheet-n" id="ntf-sheet-n">${ntfSheetCount()}</div>
-          </div>
-          ${ntfHasSearch(key) ? ntfSearchHtml() + ntfFiltersHtml() : ""}
-          <div class="ntf-sheet-body${tekis ? " plain" : ""}" id="ntf-sheet-body">${ntfSheetBodyHtml()}</div>
-          <div class="ntf-sheet-foot"><button type="button" class="btn btn-blue btn-lg" onclick="ntfCloseSheet()">${ntfSheetDone()}</button></div>
-        </div>`;
-        document.body.appendChild(ov);
-        pageBackStack.push(ntfCloseSheet);
-        pageSyncBack();
+        makeSheet("", {
+          id: "ntf-sheet-ov", z: 970, cls: "ntf-sheet", onClose: ntfCloseSheet,
+          headerHtml: `<div class="sheet-title">${NTF_SHEET_TITLES[key]}</div>
+            <div class="ntf-sheet-n" id="ntf-sheet-n">${ntfSheetCount()}</div>`,
+          html: `${ntfHasSearch(key) ? ntfSearchHtml() + ntfFiltersHtml() : ""}
+          <div class="ntf-sheet-body${tekis ? " plain" : ""}" id="ntf-sheet-body">${ntfSheetBodyHtml()}</div>`,
+          foot: `<button type="button" class="btn btn-blue btn-lg" onclick="ntfCloseSheet()">${ntfSheetDone()}</button>`,
+        });
       }
       function ntfCloseSheet() {
-        const ov = document.querySelector(".ntf-sheet-ov");
+        const ov = document.getElementById("ntf-sheet-ov");
         if (!ov) return;
         ntfCommitPick();
         ov.remove();
-        if (pageBackStack[pageBackStack.length - 1] === ntfCloseSheet) pageBackStack.pop();
-        pageSyncBack();
         ntfSheetState = null;
         ntfRender();
         ntfQueueDraft();
@@ -21834,7 +21678,7 @@
         if (body && ntfSheetState) body.innerHTML = ntfSheetBodyHtml();
         const n = document.getElementById("ntf-sheet-n");
         if (n) n.textContent = ntfSheetCount();
-        const d = document.querySelector(".ntf-sheet-foot .btn");
+        const d = document.querySelector("#ntf-sheet-ov .sheet-foot .btn");
         if (d) d.textContent = ntfSheetDone();
       }
 
@@ -23548,25 +23392,20 @@
       function kalAskScope(ev, amal) {
         if (!ev.recurring) return Promise.resolve("all");
         return new Promise((resolve) => {
-          const ov = document.createElement("div");
-          ov.className = "kal-ov";
-          ov.innerHTML = `<div class="kal-form" style="width:420px">
-              <div class="kal-f-hdr"><div class="kal-f-t">${amal}</div></div>
-              <div class="kal-f-body">
+          // Yopishning har qanday yo'li (×, fon, Esc, «←») — javob «yo'q».
+          const javob = (v) => { ov.remove(); resolve(v); };
+          const { ov } = makeSheet(amal, {
+            z: 1300,
+            onClose: () => javob(""),
+            html: `<div class="kal-f-body">
                 <div class="kal-f-note" style="font-size:var(--fs-13, 13px)">Bu takrorlanuvchi reja. Qaysi nusxalarga tegsin?</div>
                 <button class="btn btn-soft" data-s="one">Faqat shu reja</button>
                 <button class="btn btn-soft" data-s="following">Shu va keyingilari</button>
                 <button class="btn btn-soft" data-s="all">Hammasi</button>
-              </div>
-              <div class="kal-f-foot"><div style="flex:1"></div><button class="btn btn-soft" data-s="">Bekor qilish</button></div>
-            </div>`;
-          ov.onclick = (e) => {
-            const b = e.target.closest("[data-s]");
-            if (!b && e.target !== ov) return;
-            ov.remove();
-            resolve(b ? b.getAttribute("data-s") : "");
-          };
-          document.body.appendChild(ov);
+              </div>`,
+            foot: `<div style="flex:1"></div><button class="btn btn-soft" data-s="">Bekor qilish</button>`,
+          });
+          ov.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => javob(b.dataset.s)));
         });
       }
 
@@ -23648,14 +23487,12 @@
         f.saving = false; f.error = null; f.conflicts = []; f.dirty = false;
         kal.form = f;
 
-        const ov = document.createElement("div");
-        ov.className = "kal-ov";
-        ov.id = "kal-form-ov";
-        ov.onclick = (e) => { if (e.target === ov) kalFormClose(); };
-        document.body.appendChild(ov);
+        // Esc va Telegram «←» ni oynalar boshqaruvchisi (overlayCloseTop)
+        // o'zi × orqali yopadi — bu yerda alohida stek kerak emas.
+        makeSheet(f.id ? "Rejani tahrirlash" : "Yangi reja", {
+          id: "kal-form-ov", z: 1300, cls: "kal-form", foot: "", onClose: kalFormClose,
+        });
         kalFormRender();
-        pageBackStack.push(kalFormClose);
-        pageSyncBack();
         document.addEventListener("keydown", kalFormKey);
         setTimeout(() => document.getElementById("kal-f-title")?.focus(), 30);
       }
@@ -23664,13 +23501,9 @@
         if (f && f.dirty && !(await uiConfirm("Yopilsinmi?", "O'zgarishlar saqlanmaydi.", "Yopish"))) return;
         document.getElementById("kal-form-ov")?.remove();
         kal.form = null;
-        const i = pageBackStack.indexOf(kalFormClose);
-        if (i !== -1) pageBackStack.splice(i, 1);
-        pageSyncBack();
         document.removeEventListener("keydown", kalFormKey);
       }
       function kalFormKey(e) {
-        if (e.key === "Escape") { e.preventDefault(); kalFormClose(); }
         if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); kalSave(); }
       }
       function kalMin2hhmm(m) {
@@ -23688,13 +23521,13 @@
         // Forma to'liq qayta chiziladi (chip bosilganda, band tekshiruvi
         // kelganda) — aylantirish joyi va fokus saqlanadi, aks holda mobilda
         // oyna tepaga sakrab «o'chib-yonardi».
-        const eskiSkrol = ov.querySelector(".kal-f-body")?.scrollTop || 0;
+        const tana = ov.querySelector(".sheet-body");
+        const eskiSkrol = tana.scrollTop;
         const fokus = document.activeElement && ov.contains(document.activeElement) ? document.activeElement : null;
         const fokusKalit = fokus ? (fokus.id ? "#" + fokus.id : fokus.getAttribute("oninput") || fokus.getAttribute("onchange")) : null;
         const fokusJoy = fokus && typeof fokus.selectionStart === "number" ? [fokus.selectionStart, fokus.selectionEnd] : null;
         queueMicrotask(() => {
-          const body = ov.querySelector(".kal-f-body");
-          if (body) body.scrollTop = eskiSkrol;
+          tana.scrollTop = eskiSkrol;
           if (!fokusKalit) return;
           const el = fokusKalit.startsWith("#") ? ov.querySelector(fokusKalit) : [...ov.querySelectorAll("input,textarea,select")].find((x) => (x.getAttribute("oninput") || x.getAttribute("onchange")) === fokusKalit);
           if (el) { el.focus({ preventScroll: true }); if (fokusJoy) try { el.setSelectionRange(...fokusJoy); } catch (e) {} }
@@ -23717,12 +23550,7 @@
               .join("<br>")}${f.conflicts.length > 4 ? `<br>va yana ${f.conflicts.length - 4} ta` : ""}</div></div>`
           : "";
 
-        ov.innerHTML = `<div class="kal-form" onclick="event.stopPropagation()">
-            <div class="kal-f-hdr">
-              <div class="kal-f-t">${f.id ? "Rejani tahrirlash" : "Yangi reja"}</div>
-              <button class="kal-pop-x" onclick="kalFormClose()">✕</button>
-            </div>
-            <div class="kal-f-body">
+        tana.innerHTML = `<div class="kal-f-body">
               <div>
                 <input id="kal-f-title" class="kal-f-title${f.error === "title" ? " bad" : ""}"
                        placeholder="Reja nomi" value="${escHtml(f.title)}" oninput="kalField('title',this.value)" />
@@ -23787,14 +23615,12 @@
                 ${kalCountHtml("note", f.note)}
               </div>
             </div>
-            <div class="kal-f-foot">
-              ${f.error && f.error !== "title"
+`;
+        ov.querySelector(".sheet-foot").innerHTML = `${f.error && f.error !== "title"
                 ? `<div class="kal-f-err">${escHtml(f.error)}</div>`
                 : `<div class="kal-f-note">Tanlanganlarga Telegram'da xabar boradi</div>`}
               <button class="btn btn-soft" onclick="kalFormClose()">Bekor qilish</button>
-              <button class="btn btn-blue" onclick="kalSave()" ${f.saving ? "disabled" : ""}>${f.saving ? "Saqlanmoqda…" : "Saqlash"}</button>
-            </div>
-          </div>`;
+              <button class="btn btn-blue" onclick="kalSave()" ${f.saving ? "disabled" : ""}>${f.saving ? "Saqlanmoqda…" : "Saqlash"}</button>`;
       }
 
       function kalCountHtml(k, val) {
@@ -26729,12 +26555,7 @@
           const kpPost = (p.kontentKataklar || {})[num];
           if (kpPost) return kpOchPost(kpPost);
           if (p.kontentPlan && !(p.checks || {})[key]) {
-            return kpTasdiq(
-              "Post Kontent plan orqali qo'shiladi",
-              `«${escHtml(p.label)}» loyihasida kontent plan bor. Post katagi post «Joylandi» bo'lganda o'zi belgilanadi — kim syomka, montaj qilgani ham postdan olinadi.`,
-              "Kontent planni ochish",
-              () => kpOchPlan(slug),
-            );
+            return showConfirmModal("Post Kontent plan orqali qo'shiladi", `«${escHtml(p.label)}» loyihasida kontent plan bor. Post katagi post «Joylandi» bo'lganda o'zi belgilanadi — kim syomka, montaj qilgani ham postdan olinadi.`, () => kpOchPlan(slug), "Kontent planni ochish");
           }
         }
         const info = davr ? {} : (p.checkDetails || {})[key] || {};
@@ -27457,50 +27278,40 @@
       // ── 11-ekran · Belgini olib tashlash ──────────────────────────
       // Qaytarib bo'lmaydigan amal — oqibat raqamlarda ko'rsatiladi:
       // qarz qancha oshadi va kimdan nechta coin olinadi.
+      let mkOlinmoqda = false;
       function mkConfirmRemove() {
-        if (!cwd || document.getElementById("mk-confirm")) return;
+        if (!cwd || mkOlinmoqda) return;
         const list = mkPeople(true).filter((p) => p.name && p.coin > 0);
         const jami = Math.round(list.reduce((a, p) => a + p.coin, 0) * 100) / 100;
-        const ov = document.createElement("div");
-        ov.className = "mk-ov";
-        ov.id = "mk-confirm";
-        ov.onclick = (e) => {
-          if (e.target === ov) mkCloseConfirm();
-        };
-        ov.innerHTML = `<div class="mk-dlg">
-            <div class="mk-dlg-t">${escHtml(cwd.label)} ${cwd.num} belgisini olasizmi?</div>
-            <div class="mk-dlg-s">Katak bo'sh bo'ladi va reja bo'yicha qarz 1 ${cwd.type === "k" ? "postga" : "storiesga"} oshadi.${list.length ? " Berilgan coinlar qaytarib olinadi:" : ""}</div>
-            ${
-              list.length
-                ? `<div class="mk-dlg-list">${list
-                    .map((p) => `<div class="mk-dlg-row"><span>${escHtml(p.name)}</span><b>−${mkNum(p.coin)}</b></div>`)
-                    .join("")}</div>`
-                : ""
-            }
-            <button type="button" class="ntv3-submit danger" style="margin-top:16px" onclick="mkDoRemove(this)">Belgini olish${jami ? ` · −${mkNum(jami)} Ncoin` : ""}</button>
-            <button type="button" class="ntv3-submit ghost" style="margin-top:8px" onclick="mkCloseConfirm()">Bekor qilish</button>
-          </div>`;
-        document.body.appendChild(ov);
-        pageBackStack.push(mkCloseConfirm);
-        pageSyncBack();
+        const qator = (nom, coin) => `<div class="cf-row"><span>${nom}</span><b>−${mkNum(coin)}</b></div>`;
+        showConfirmModal(
+          `${escHtml(cwd.label)} ${cwd.num} belgisini olasizmi?`,
+          `Katak bo'sh bo'ladi va reja bo'yicha qarz 1 ${cwd.type === "k" ? "postga" : "storiesga"} oshadi.${
+            list.length
+              ? ` Berilgan coinlar qaytarib olinadi:<div class="cf-list">${list.map((p) => qator(escHtml(p.name), p.coin)).join("")}${list.length > 1 ? qator("Jami", jami) : ""}</div>`
+              : ""
+          }`,
+          mkDoRemove,
+          "Belgini olish",
+          null,
+          true,
+        );
       }
-      function mkCloseConfirm() {
-        const ov = document.getElementById("mk-confirm");
-        if (!ov) return;
-        ov.remove();
-        const i = pageBackStack.indexOf(mkCloseConfirm);
-        if (i !== -1) pageBackStack.splice(i, 1);
-        pageSyncBack();
-      }
-      async function mkDoRemove(btn) {
-        setBtnLoading(btn, true, "Olinmoqda…");
+      async function mkDoRemove() {
+        // So'rov ketguncha tepada yuklanish chizig'i turadi; shu orada
+        // boshqa katak ochilgan bo'lsa, uning sahifasi yopilmaydi.
+        const katak = cwd;
+        mkOlinmoqda = true;
+        yukChiziq(true);
         try {
-          await onCheck(cwd.slug, cwd.type, cwd.num, false);
-          mkCloseConfirm();
-          cwdClose();
+          await onCheck(katak.slug, katak.type, katak.num, false);
+          if (cwd === katak) cwdClose();
           showToast("Belgi olib tashlandi");
         } catch (e) {
-          setBtnLoading(btn, false);
+          // Xato matnini onCheck o'zi ko'rsatadi; sahifa ochiq qoladi.
+        } finally {
+          yukChiziq(false);
+          mkOlinmoqda = false;
         }
       }
 
@@ -28155,29 +27966,17 @@
       }
       function npOpenSaveTemplate() {
         document.getElementById("np-tpl-modal")?.remove();
-        const modal = document.createElement("div");
-        modal.id = "np-tpl-modal";
-        modal.className = "overlay";
-        modal.style.zIndex = "900";
-        modal.innerHTML = `
-          <div class="sheet" style="max-width:420px">
-            <div class="sheet-handle"></div>
-            <div style="padding:14px 20px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 0px)))">
-              <div style="font-family:var(--f-h);font-size:16px;font-weight:600;color:var(--ink);margin-bottom:14px">Shablon sifatida saqlash</div>
-              <div class="f-group">
+        makeSheet("Shablon sifatida saqlash", {
+          id: "np-tpl-modal", z: 900,
+          html: `<div class="f-group">
                 <label class="f-label">Shablon nomi</label>
                 <input class="f-input" id="np-tpl-name" placeholder="Masalan: Standart (10+15)"/>
               </div>
-              <div class="f-hint" style="margin-bottom:16px">${npState.k} post + ${npState.s} stories saqlanadi.</div>
-              <div style="display:flex;gap:10px">
+              <div class="f-hint">${npState.k} post + ${npState.s} stories saqlanadi.</div>
+              <div class="sheet-acts">
                 <button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Bekor qilish</button>
                 <button class="btn btn-blue" id="np-tpl-save-btn" onclick="npSaveTemplate()">Saqlash</button>
-              </div>
-            </div>
-          </div>`;
-        document.body.appendChild(modal);
-        modal.addEventListener("click", (e) => {
-          if (e.target === modal) modal.remove();
+              </div>`,
         });
         document.getElementById("np-tpl-name").focus();
       }
@@ -31012,22 +30811,6 @@
       // ── Oynalar ──────────────────────────────────────────────────
       function rbCloseModal() {
         document.getElementById("rb-modal")?.remove();
-        const i = pageBackStack.indexOf(rbCloseModal);
-        if (i !== -1) pageBackStack.splice(i, 1);
-        pageSyncBack();
-      }
-      function rbModal(inner) {
-        rbCloseModal();
-        const ov = document.createElement("div");
-        ov.className = "rb-ov";
-        ov.id = "rb-modal";
-        ov.onclick = (e) => {
-          if (e.target === ov) rbCloseModal();
-        };
-        ov.innerHTML = `<div class="rb-dlg">${inner}</div>`;
-        document.body.appendChild(ov);
-        pageBackStack.push(rbCloseModal);
-        pageSyncBack();
       }
 
       // 4.1 — Xodim qo'shish
@@ -31042,11 +30825,8 @@
           showToast("Qo'shiladigan xodim qolmadi");
           return;
         }
-        rbModal(`
-          <div class="rb-dlg-h">
-            <div class="rb-dlg-t">Xodim qo'shish</div>
-            <div class="rb-dlg-s">${escHtml(p.label)}</div>
-          </div>
+        rbCloseModal();
+        makeSheet("Xodim qo'shish", { id: "rb-modal", sub: escHtml(p.label), html: `
           <div class="rb-dlg-list">
             ${list
               .map((u) => {
@@ -31063,13 +30843,10 @@
               })
               .join("")}
           </div>
-          <div class="rb-dlg-f">
-            <div class="rb-dlg-note">Rol lavozimiga qarab qo'yiladi, keyin o'zgartirish mumkin.</div>
-            <div class="rb-dlg-btns">
+          <div class="rb-dlg-note">Rol lavozimiga qarab qo'yiladi, keyin o'zgartirish mumkin.</div>`,
+          foot: `<div style="flex:1"></div>
               <button type="button" class="btn btn-soft" onclick="rbCloseModal()">Bekor qilish</button>
-              <button type="button" class="btn btn-blue" id="rb-add-btn" disabled onclick="rbAddConfirm('${escArg(slug)}',this)">Xodim tanlang</button>
-            </div>
-          </div>`);
+              <button type="button" class="btn btn-blue" id="rb-add-btn" disabled onclick="rbAddConfirm('${escArg(slug)}',this)">Xodim tanlang</button>` });
       }
       function rbAddSelected() {
         return [...document.querySelectorAll("#rb-modal .rb-pick input:checked")].map((i) => i.value);
@@ -31094,22 +30871,15 @@
         const p = rbProject(slug);
         const smm = rbSmmOf(p);
         if (!p || !smm) return rbAdd(slug, [yangiUsername], { [yangiUsername]: "smm" });
-        rbModal(`
-          <div class="rb-dlg-h">
-            <div class="rb-dlg-t">SMM almashtirilsinmi?</div>
-          </div>
-          <div class="rb-swap">
-            <p><b>${escHtml(p.label)}</b> loyihasida SMM — <b>${escHtml(rbName(smm.username))}</b>
-               Uning o'rniga <b>${escHtml(rbName(yangiUsername))}</b> qo'yiladi,
-               ${escHtml(rbName(smm.username))} loyihadan chiqadi.</p>
-            <p class="rb-swap-n">Eski ishlar Tabelda ${escHtml(rbName(smm.username))} nomida qoladi.</p>
-          </div>
-          <div class="rb-dlg-f">
-            <div class="rb-dlg-btns">
-              <button type="button" class="btn btn-soft" onclick="rbCloseModal()">Bekor qilish</button>
-              <button type="button" class="btn btn-blue" onclick="rbDoSwap('${escArg(slug)}','${escArg(yangiUsername)}',this)">Almashtirish</button>
-            </div>
-          </div>`);
+        const eski = escHtml(rbName(smm.username));
+        showConfirmModal(
+          "SMM almashtirilsinmi?",
+          `<b>${escHtml(p.label)}</b> loyihasida SMM — <b>${eski}</b> Uning o'rniga <b>${escHtml(rbName(yangiUsername))}</b> qo'yiladi, ${eski} loyihadan chiqadi.<br><br>Eski ishlar Tabelda ${eski} nomida qoladi.`,
+          () => rbDoSwap(slug, yangiUsername),
+          "Almashtirish",
+          null,
+          false,
+        );
       }
 
       // ── Xodimlar ko'rinishi ──────────────────────────────────────
@@ -32263,29 +32033,42 @@
       }
 
       // ── SHEET / MODAL ─────────────────────────────────────────────
-      // opts.wide — kengroq sheet (Vazifa detali kabi ikki ustunli
-      // panellar uchun). opts.headerHtml — standart sarlavha matni
-      // o'rniga maxsus HTML (masalan breadcrumb + prev/next tugmalari).
+      // Ilovadagi HAMMA oyna shu yerdan ochiladi (DESIGN.md, 4-bo'lim):
+      //   wide, drawer — kengroq / kompyuterda o'ngdan chiqadigan panel
+      //   sub          — sarlavha ostidagi izoh qatori
+      //   headerHtml   — standart sarlavha o'rniga maxsus HTML
+      //   html, foot   — ichi va pastda qotib turadigan tugmalar qatori
+      //   cls, id, z   — oyna klassi, fon id'si, qatlam (z-index)
+      //   onClose      — ×, fon, Esc va Telegram «←» bosilganda: oynani
+      //                  o'zi yopadi (saqlanmagan matnni so'rash uchun)
       function makeSheet(title, opts = {}) {
         const ov = document.createElement("div");
         // `drawer` — kompyuterda o'ngdan chiqadigan panel (ko'rish uchun,
         // dizayn D12); telefonda oddiy pastki sheet bo'lib qoladi.
         ov.className = "overlay" + (opts.drawer ? " drawer" : "");
+        if (opts.id) ov.id = opts.id;
+        if (opts.z) ov.style.zIndex = opts.z;
+        const yop = opts.onClose || (() => ov.remove());
         ov.onclick = (e) => {
-          if (e.target === ov) ov.remove();
+          if (e.target === ov) yop();
         };
         const sh = document.createElement("div");
-        sh.className = "sheet" + (opts.wide ? " wide" : "");
+        sh.className = "sheet" + (opts.wide ? " wide" : "") + (opts.foot != null ? " bor-foot" : "") + (opts.cls ? " " + opts.cls : "");
+        sh.setAttribute("role", "dialog");
+        sh.setAttribute("aria-modal", "true");
+        const sarl = `<div class="sheet-title">${title}</div>`;
         sh.innerHTML = `
           <div class="sheet-handle"></div>
           <div class="sheet-hdr">
-            ${opts.headerHtml || `<div class="sheet-title">${title}</div>`}
-            <button class="sheet-close" onclick="this.closest('.overlay').remove()">×</button>
+            ${opts.headerHtml || (opts.sub ? `<div style="min-width:0;flex:1">${sarl}<div class="sheet-sub">${opts.sub}</div></div>` : sarl)}
+            <button type="button" class="sheet-close" aria-label="Yopish">×</button>
           </div>
-          <div class="sheet-body"></div>`;
+          <div class="sheet-body">${opts.html || ""}</div>
+          ${opts.foot != null ? `<div class="sheet-foot">${opts.foot}</div>` : ""}`;
+        sh.querySelector(".sheet-close").onclick = () => yop();
         ov.appendChild(sh);
         document.body.appendChild(ov);
-        return { ov, body: sh.querySelector(".sheet-body") };
+        return { ov, body: sh.querySelector(".sheet-body"), foot: sh.querySelector(".sheet-foot") };
       }
 
       // Xodim o'z tug'ilgan kunida ilovani ochganda ko'rsatiladi — "×"
@@ -34624,7 +34407,8 @@
       }
 
       // Telegram WebView confirm() ni qo'llab-quvvatlamaydi — o'z modalimiz
-      function showConfirmModal(title, message, onConfirm, okLabel, onCancel) {
+      // `xavfliMi` berilmasa, xavfli amal tugma yozuvidan aniqlanadi.
+      function showConfirmModal(title, message, onConfirm, okLabel, onCancel, xavfliMi) {
         document.getElementById("confirm-modal")?.remove();
         const modal = document.createElement("div");
         modal.id = "confirm-modal";
@@ -34633,7 +34417,7 @@
         // Tasdiq oynasi (mobil dizayn 34, 2026-11-13): markazdagi karta —
         // ikonka, savol, oqibat, ikki teng tugma; xavfli amal qizil, o'ngda.
         // Avval pastdan chiqadigan sheet edi va telefonda menyu ostida qolardi.
-        const xavfli = !okLabel || /o'chir|olib tashla|bekor|arxiv|chiqar|blok/i.test(okLabel);
+        const xavfli = xavfliMi ?? (!okLabel || /o'chir|olib tashla|bekor|arxiv|chiqar|blok/i.test(okLabel));
         const ico = xavfli
           ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`
           : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>`;
@@ -34671,7 +34455,7 @@
       function uiConfirm(title, message, okLabel) {
         return new Promise((resolve) => {
           showConfirmModal(title, message, () => resolve(true), okLabel, () => resolve(false));
-          // Kalendar oynasi (.kal-ov, z 1300) ustida ko'rinishi uchun.
+          // Kalendar oynasi (z 1300) ustida ko'rinishi uchun.
           const m = document.getElementById("confirm-modal");
           if (m) m.style.zIndex = "1400";
         });
@@ -36046,7 +35830,7 @@
         const m = kpModal(sarlavha, `
           <label class="l">Nomi</label><input type="text" id="kp-ni-nom" value="${escHtml(x.nom)}" placeholder="${ph}" maxlength="60">
           <label class="l">Izoh</label><textarea id="kp-ni-izoh" placeholder="Qisqacha">${escHtml(x.izoh || "")}</textarea>
-          <div class="kp-modal-f">${i >= 0 ? `<button class="kp-btn danger" id="kp-ni-del">O'chirish</button>` : `<button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button>`}<button class="kp-btn blue" id="kp-ni-ok">Saqlash</button></div>`);
+          <div class="sheet-acts">${i >= 0 ? `<button class="btn btn-danger" id="kp-ni-del">O'chirish</button>` : `<button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Bekor qilish</button>`}<button class="btn btn-blue" id="kp-ni-ok">Saqlash</button></div>`);
         m.querySelector("#kp-ni-nom").focus();
         m.querySelector("#kp-ni-ok").onclick = () => {
           const nom = m.querySelector("#kp-ni-nom").value.trim();
@@ -36339,7 +36123,7 @@
           return o;
         }).filter((o) => o.mavzu);
         if (!postlar.length) return showToast("⚠ Nusxada mavzu topilmadi");
-        kpTasdiq(`${postlar.length} ta post qo'shilsinmi?`, `Nusxalangan qatorlar planga qo'shiladi. Ustunlar: ${tartib.filter(Boolean).map((k) => KP_USTUN.find((u) => u.k === k)?.nom).filter(Boolean).join(", ")}.`, "Qo'shish", async () => {
+        showConfirmModal(`${postlar.length} ta post qo'shilsinmi?`, `Nusxalangan qatorlar planga qo'shiladi. Ustunlar: ${tartib.filter(Boolean).map((k) => KP_USTUN.find((u) => u.k === k)?.nom).filter(Boolean).join(", ")}.`, async () => {
           try {
             await kpApi(`/api/kontent/plan/${encodeURIComponent(kp.slug)}/postlar`, { method: "POST", body: { davr: kp.davr, postlar, rejim: "qoshish", xatoBilan: true } });
             showToast(`${postlar.length} ta post qo'shildi`);
@@ -36347,7 +36131,7 @@
           } catch (e) {
             showToast(e.data?.xatolar?.length ? `${e.data.xatolar.length} ta qatorda xato: ${e.data.xatolar[0].matn || e.message}` : e.message);
           }
-        });
+        }, "Qo'shish");
       }
       function kpSozlashMenu(btn) {
         const S = kpSozlama();
@@ -36627,18 +36411,9 @@
       }
 
       // ── Modal yordamchisi ──────────────────────────────────────────
+      // Kontent oynalari: makeSheet, faqat maydon uslublari (.kp-modal) bilan.
       function kpModal(sarlavha, ichi, cls = "") {
-        const ov = document.createElement("div");
-        ov.className = "overlay kp-mod";
-        ov.onclick = (e) => e.target === ov && ov.remove();
-        ov.innerHTML = `<div class="kp-modal ${cls}"><div class="kp-modal-h"><h3>${sarlavha}</h3><button class="sheet-close" onclick="this.closest('.overlay').remove()" aria-label="Yopish">×</button></div>${ichi}</div>`;
-        document.body.appendChild(ov);
-        return ov;
-      }
-      function kpTasdiq(sarlavha, matn, ok, fn, xavfli) {
-        const m = kpModal(sarlavha, `<div style="font-size:var(--fs-13_5, 13.5px);color:var(--t5);line-height:1.5">${matn}</div>
-          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn ${xavfli ? "danger" : "blue"}" id="kp-tq-ok">${ok}</button></div>`);
-        m.querySelector("#kp-tq-ok").onclick = () => { m.remove(); fn(); };
+        return makeSheet(sarlavha, { html: ichi, cls: `kp-modal ${cls}` }).ov;
       }
 
       // ── Yangi post — jadvalning o'zida ─────────────────────────────
@@ -36803,7 +36578,7 @@
           <label class="l">Tavsif</label><textarea id="kp-yp-tavsif" placeholder="Qisqacha: nima ko'rsatamiz, maqsad"></textarea>
           <label class="l">G'oya havolasi (ixtiyoriy)</label><input type="url" id="kp-yp-havola" placeholder="https://instagram.com/reel/…">
           <label class="l">Kim ishlaydi</label><div id="kp-yp-jamoa">${jamoaQator()}</div>
-          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-yp-ok">Qo'shish</button></div>`);
+          <div class="sheet-acts"><button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="btn btn-blue" id="kp-yp-ok">Qo'shish</button></div>`);
         m.querySelector("#kp-yp-mavzu").focus();
         m.querySelector("#kp-yp-f").onclick = (e) => {
           const b = e.target.closest("button");
@@ -37248,16 +37023,10 @@
           return `Syomka · ${d.getDate()}-${KP_OYLAR[d.getMonth()].toLowerCase()}, ${HAFTA[d.getDay()]}`;
         };
         const eslJoriy = S ? String(S.eslatma ?? "") : "60";
-        const ov = document.createElement("div");
-        ov.className = "kal-ov";
-        ov.id = "kp-sy-ov";
-        const yop = () => { ov.remove(); document.removeEventListener("keydown", tugma); };
-        const tugma = (e) => { if (e.key === "Escape" && !document.getElementById("dp-pop")) yop(); };
-        document.addEventListener("keydown", tugma);
-        ov.onclick = (e) => { if (e.target === ov) yop(); };
-        ov.innerHTML = `<div class="kal-form" onclick="event.stopPropagation()">
-            <div class="kal-f-hdr"><div class="kal-f-t" id="kp-sy-t">${escHtml(sarlF(sana))}</div><button class="kal-pop-x" data-yop>✕</button></div>
-            <div class="kal-f-body">
+        const yop = () => ov.remove();
+        const { ov } = makeSheet(`<span id="kp-sy-t">${escHtml(sarlF(sana))}</span>`, {
+          id: "kp-sy-ov", z: 1300, cls: "kal-form",
+          html: `<div class="kal-f-body">
               <div class="kal-f-grid">
                 <div><div class="kal-f-lbl">Sana</div>${renderDateFieldHtml("kp-sy-sana", sana, "Sanani tanlang")}</div>
                 <div><div class="kal-f-lbl">Boshlanishi</div>${vaqtSelectHtml("kal-f-sel", boshi, 'id="kp-sy-b"')}</div>
@@ -37273,12 +37042,11 @@
               <div><div class="kal-f-lbl">Joy</div><input class="kal-f-in" id="kp-sy-j" maxlength="200" value="${escHtml(S?.joy ?? p.syomkaJoy ?? "")}" placeholder="Masalan: Granix ofisi, Qarshi"></div>
               <div><div class="kal-f-lbl">Izoh</div><textarea class="kal-f-area" id="kp-sy-i" maxlength="400" placeholder="Kiyim, rekvizit, kerakli jihozlar…">${escHtml(S?.izoh || "")}</textarea></div>
             </div>
-            <div class="kal-f-foot">
-              ${S ? `<button class="btn btn-danger" id="kp-sy-del">O'chirish</button>` : `<div class="kal-f-note">Tanlanganlarga Telegram'da xabar boradi</div>`}
+`,
+          foot: `${S ? `<button class="btn btn-danger" id="kp-sy-del">O'chirish</button>` : `<div class="kal-f-note">Tanlanganlarga Telegram'da xabar boradi</div>`}
               <button class="btn btn-soft" data-yop>Bekor qilish</button>
-              <button class="btn btn-blue" id="kp-sy-ok">${S ? "Saqlash" : "Kalendarga qo'shish"}</button>
-            </div></div>`;
-        document.body.appendChild(ov);
+              <button class="btn btn-blue" id="kp-sy-ok">${S ? "Saqlash" : "Kalendarga qo'shish"}</button>`,
+        });
         const m = ov;
         m.querySelectorAll("[data-yop]").forEach((b) => (b.onclick = yop));
         // Kalendar formasidagi kabi: tanlanganlar shu vaqtda band bo'lsa —
@@ -37378,7 +37146,7 @@
       function kpRefQosh() {
         const m = kpModal("Referens", `<label class="l">Havola</label><input type="url" id="kp-rf-u" placeholder="https://instagram.com/reel/…">
           <label class="l">Izoh (ixtiyoriy)</label><input type="text" id="kp-rf-i" placeholder="Nimasi yoqdi">
-          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-rf-ok">Qo'shish</button></div>`);
+          <div class="sheet-acts"><button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="btn btn-blue" id="kp-rf-ok">Qo'shish</button></div>`);
         m.querySelector("#kp-rf-u").focus();
         m.querySelector("#kp-rf-ok").onclick = () => {
           const url = m.querySelector("#kp-rf-u").value.trim();
@@ -37398,7 +37166,7 @@
         const p = kpk.d.post;
         const m = kpModal("Fayl havolasi", `<label class="l">Havola (Telegram, Google Drive…)</label><input type="url" id="kp-fl-u" value="${escHtml(p.faylHavola || "")}" placeholder="https://t.me/c/…">
           <label class="l">Izoh (ixtiyoriy)</label><input type="text" id="kp-fl-i" value="${escHtml(p.faylIzoh || "")}" placeholder="Masalan: 14 fayl, 2-dubl yaxshi">
-          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-fl-ok">Saqlash</button></div>`);
+          <div class="sheet-acts"><button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="btn btn-blue" id="kp-fl-ok">Saqlash</button></div>`);
         m.querySelector("#kp-fl-u").focus();
         m.querySelector("#kp-fl-ok").onclick = async () => {
           const u = m.querySelector("#kp-fl-u").value.trim();
@@ -37411,7 +37179,7 @@
       function kpMetaSana(btn) {
         const p = kpk.d.post;
         const m = kpModal("Joylash sanasi", `${renderDateFieldHtml("kp-ms", p.sana || "", "Sana tanlang")}<div class="kp-pastehint">Bosqich muddatlari shu sanadan orqaga hisoblanadi (qo'lda o'zgartirilganlaridan tashqari).</div>
-          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-ms-ok">Saqlash</button></div>`);
+          <div class="sheet-acts"><button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="btn btn-blue" id="kp-ms-ok">Saqlash</button></div>`);
         m.querySelector("#kp-ms-ok").onclick = () => { const v = m.querySelector("#kp-ms").value; m.remove(); kpPostPatch({ sana: v || null }); };
         void btn;
       }
@@ -37446,7 +37214,7 @@
         if (!items.length) return showToast("⚠ Bu post uchun amal yo'q");
         kpDropdown(btn, items, (v) => {
           if (v === "bekor") return kpBekor(p);
-          if (v === "ochir") return kpTasdiq("Post o'chirilsinmi?", "Post plandan butunlay o'chiriladi. Buni qaytarib bo'lmaydi.", "O'chirish", async () => {
+          if (v === "ochir") return showConfirmModal("Post o'chirilsinmi?", "Post plandan butunlay o'chiriladi. Buni qaytarib bo'lmaydi.", async () => {
             try {
               await kpApi(`/api/kontent/postlar/${p.id}`, { method: "DELETE" });
               kpYopPost();
@@ -37458,7 +37226,7 @@
                 kpUmumiyDoska(true);
               }
             } catch (e) { showToast(e.message); }
-          }, true);
+          }, "O'chirish", null, true);
           if (v === "muddat") return kpBosqichOyna(p.bosqich);
         });
       }
@@ -37490,7 +37258,7 @@
           ${sel("smm", "SMM", "g'oya, tekshiruv, topshirish")}
           <div id="kp-al-v">${sel("mobilograf", "Mobilograf", "syomka")}${sel("montajchi", "Montajor", "montaj")}</div>
           <div id="kp-al-d" hidden>${sel("dizayner", "Dizayner", "dizayn")}</div>
-          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-al-ok">Yaratish</button></div>`, "kp-al-mod");
+          <div class="sheet-acts"><button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="btn btn-blue" id="kp-al-ok">Yaratish</button></div>`, "kp-al-mod");
         m.querySelector("#kp-al-b").focus();
         m.querySelectorAll("#kp-al-f button").forEach((b) => (b.onclick = () => {
           st.format = b.dataset.f;
@@ -37536,7 +37304,7 @@
         if (!bekor) return ishla("");
         const m = kpModal("Post bekor qilinsinmi?", `<div style="font-size:var(--fs-13, 13px);color:var(--t5)">Post rejadan chiqadi va sanoqqa kirmaydi. Keyin tiklasa bo'ladi.</div>
           <label class="l">Sabab (ixtiyoriy)</label><input type="text" id="kp-bk-s" placeholder="Masalan: mijoz aksiyani bekor qildi">
-          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Yo'q</button><button class="kp-btn danger" id="kp-bk-ok">Bekor qilish</button></div>`);
+          <div class="sheet-acts"><button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Yo'q</button><button class="btn btn-danger" id="kp-bk-ok">Bekor qilish</button></div>`);
         m.querySelector("#kp-bk-ok").onclick = () => { const s = m.querySelector("#kp-bk-s").value.trim(); m.remove(); ishla(s); };
       }
 
@@ -37556,7 +37324,7 @@
         const kY = p.yol.find((y) => y.bosqich === p.keyingi);
         const hY = p.yol.find((y) => y.bosqich === p.bosqich);
         if (!kY.masul && p.keyingi !== "joylandi") {
-          return kpTasdiq(`${KP_BOSQICH[p.keyingi].nom}ga mas'ul yo'q`, `Bu loyihada ${KP_BOSQICH[p.keyingi].rol.toLowerCase()} biriktirilmagan. Avval kim qilishini tanlang.`, "Tanlash", () => { if (!kpk.d || kpk.d.post.id !== id) kpOchPost(id).then(() => kpMasulOyna(p.keyingi)); else kpMasulOyna(p.keyingi); });
+          return showConfirmModal(`${KP_BOSQICH[p.keyingi].nom}ga mas'ul yo'q`, `Bu loyihada ${KP_BOSQICH[p.keyingi].rol.toLowerCase()} biriktirilmagan. Avval kim qilishini tanlang.`, () => { if (!kpk.d || kpk.d.post.id !== id) kpOchPost(id).then(() => kpMasulOyna(p.keyingi)); else kpMasulOyna(p.keyingi); }, "Tanlash");
         }
         const faylKerak = ["syomka", "montaj", "dizayn"].includes(p.bosqich);
         const shaxs = (o, b, mud) => `<div style="min-width:0"><small>${KP_BOSQICH[b].nom}${mud ? " · " + kpSana(mud) : ""}</small><b>${o ? escHtml(o.ism) : "—"}</b></div>`;
@@ -37565,7 +37333,7 @@
           ${p.keyingi === "joylandi" ? `<div class="kp-pastehint">Post «Joylandi» bo'ladi va loyiha trekerida post katagi o'zi belgilanadi (Ncoin ham shu bilan).</div>` : ""}
           ${faylKerak ? `<label class="l">${p.bosqich === "syomka" ? "Xom material havolasi" : "Tayyor fayl havolasi"}</label><input type="url" id="kp-ot-f" value="${escHtml(p.faylHavola || "")}" placeholder="https://t.me/c/…">` : ""}
           ${p.keyingi !== "joylandi" ? `<label class="l">${escHtml(KP_BOSQICH[p.keyingi].rol)}ga izoh (ixtiyoriy)</label><textarea id="kp-ot-i" placeholder="Nimaga e'tibor bersin"></textarea>` : ""}
-          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-ot-ok">${kpI(KPI.check)}${escHtml(p.keyingiTugma)}</button></div>`);
+          <div class="sheet-acts"><button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="btn btn-blue" id="kp-ot-ok">${kpI(KPI.check)}${escHtml(p.keyingiTugma)}</button></div>`);
         m.querySelector("#kp-ot-ok").onclick = async (e) => {
           // await'dan keyin e.currentTarget null — tugmani ushlab qolamiz.
           const tugma = e.currentTarget;
@@ -37598,7 +37366,7 @@
           refreshMyNcoin?.();
         } catch (e) {
           if (e.code === "KP_HISOB") return kpHisobOyna(p, e.data || {});
-          if (e.code === "KP_MASULSIZ") return kpTasdiq("Mas'ul yo'q", e.message, "Tanlash", () => kpOchPost(p.id).then(() => kpMasulOyna(e.data?.bosqich || p.keyingi)));
+          if (e.code === "KP_MASULSIZ") return showConfirmModal("Mas'ul yo'q", e.message, () => kpOchPost(p.id).then(() => kpMasulOyna(e.data?.bosqich || p.keyingi)), "Tanlash");
           if (e.code === "KP_ESKI") { showToast(e.message); return kpPostQayta(); }
           showToast(e.message);
         }
@@ -37637,7 +37405,7 @@
           } catch (e) { showToast(e.message); }
         };
         if (tezkor) return ish();
-        kpTasdiq("Joylanmagan deb qaytarilsinmi?", "Post «Mijozda» bosqichiga qaytadi, trekerdagi post katagi va Ncoin bekor qilinadi.", "Qaytarish", ish, true);
+        showConfirmModal("Joylanmagan deb qaytarilsinmi?", "Post «Mijozda» bosqichiga qaytadi, trekerdagi post katagi va Ncoin bekor qilinadi.", ish, "Qaytarish", null, true);
       }
 
       // ── Tuzatishga qaytarish ───────────────────────────────────────
@@ -37659,7 +37427,7 @@
           <label class="l">Nima tuzatiladi</label><div class="kp-chips" id="kp-tz-c">${KP_QAYTARISH_SABAB.map((s) => `<button data-v="${escHtml(s)}">${escHtml(s)}</button>`).join("")}</div>
           <label class="l">Batafsil (majburiy)</label><textarea id="kp-tz-t" placeholder="Masalan: musiqa baland, oxirgi kadrda logotip yo'q"></textarea>
           ${joylangan ? `<div class="kp-fv" style="margin-top:10px;color:var(--t2);font-size:var(--fs-12_5,12.5px)">Post joylangan edi — trekerdagi post katagi va Ncoin bekor qilinadi.</div>` : ""}
-          <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" id="kp-tz-ok">${kpI(KPI.undo)}Qaytarish</button></div>`);
+          <div class="sheet-acts"><button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="btn btn-blue" id="kp-tz-ok">${kpI(KPI.undo)}Qaytarish</button></div>`);
         m.querySelector("#kp-tz-b").onclick = (e) => {
           const b = e.target.closest("button");
           if (!b) return;
@@ -37740,7 +37508,7 @@
           </div>
           <div class="kp-ms-h">Yana kim qatnashadi <b id="kp-ms-n"></b><small>ixtiyoriy · istalgan xodim</small></div>
           <div class="kal-chips kp-ms-q" id="kp-ms-q">${qTartib.map((a) => `<button type="button" class="kal-chip${st.q.has(a.username) ? " on" : ""}" data-q="${escHtml(a.username)}">${kpAv(a)}${escHtml(a.ism || a.toliqIsm)}</button>`).join("")}</div>
-          <div class="kp-modal-f">${y?.masul && asl && y.masul.username !== asl.username ? `<button class="kp-btn" id="kp-ms-asl">Jamoadagiga qaytarish</button>` : `<button class="kp-btn" data-yop>Bekor qilish</button>`}<button class="kp-btn blue" id="kp-ms-ok">Saqlash</button></div>`, "kp-ms-mod");
+          <div class="sheet-acts">${y?.masul && asl && y.masul.username !== asl.username ? `<button class="btn btn-soft" id="kp-ms-asl">Jamoadagiga qaytarish</button>` : `<button class="btn btn-soft" data-yop>Bekor qilish</button>`}<button class="btn btn-blue" id="kp-ms-ok">Saqlash</button></div>`, "kp-ms-mod");
         const yangila = () => {
           m.querySelectorAll(".kp-ms-r").forEach((b) => b.classList.toggle("on", b.dataset.u === st.u));
           // Asosiy bo'lgan odam qo'shimchalarda yashiriladi, lekin belgisi
@@ -37829,7 +37597,7 @@
         const m = kpModal(`${KP_BOSQICH[bosqich].nom} bosqichi`, `
           <div class="kp-opt" style="cursor:default">${kpAv(y.masul)}<div><b>${y.masul ? escHtml(y.masul.toliqIsm) : "Mas'ul yo'q"}</b><small>${escHtml(KP_BOSQICH[bosqich].rol)}${y.zamena ? " · zamena" : ""}</small></div><button class="kp-btn" style="margin-left:auto;height:30px" id="kp-bo-m">Almashtirish</button></div>
           <label class="l">Muddat${y.muddatQolda ? " (qo'lda)" : " (joylash sanasidan hisoblangan)"}</label>${renderDateFieldHtml("kp-bo-d", y.muddat || "", "Sana tanlang")}
-          <div class="kp-modal-f">${y.muddatQolda ? `<button class="kp-btn" id="kp-bo-r">Avtomatikka qaytarish</button>` : `<button class="kp-btn" onclick="this.closest('.overlay').remove()">Yopish</button>`}<button class="kp-btn blue" id="kp-bo-ok">Saqlash</button></div>`);
+          <div class="sheet-acts">${y.muddatQolda ? `<button class="btn btn-soft" id="kp-bo-r">Avtomatikka qaytarish</button>` : `<button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Yopish</button>`}<button class="btn btn-blue" id="kp-bo-ok">Saqlash</button></div>`);
         m.querySelector("#kp-bo-m").onclick = () => { m.remove(); kpMasulOyna(bosqich); };
         const mud = { ...(kpk.d.post.muddatlar || {}) };
         m.querySelector("#kp-bo-ok").onclick = () => {
@@ -37920,7 +37688,7 @@
       function kpImport() {
         Object.assign(kpi, { qadam: 1, fayl: null, sarlavha: [], qatorlar: [], map: {}, rejim: "qoshish", davr: kp.davr, xatolar: [], natija: null });
         const m = kpModal("Notion'dan yuklash", `<div id="kpi-b"></div>`, "kpi-modal");
-        m.querySelector(".kp-modal").style.maxWidth = "640px";
+        m.querySelector(".sheet").style.maxWidth = "640px";
         kpImportChiz();
       }
       function kpImportChiz() {
@@ -37932,14 +37700,14 @@
         if (kpi.natija) {
           ichi = `<div style="text-align:center;padding:12px 0"><div style="font:700 18px var(--f-h);margin-bottom:6px">Yuklandi</div>
             <div style="font-size:var(--fs-13, 13px);color:var(--t5)">${kpi.natija.soni} ta post planga qo'shildi${kpi.natija.xato ? ` · ${kpi.natija.xato} tasida sana yoki format tushunilmadi — ularni jadvalda to'g'rilang` : ""}.</div></div>
-            <div class="kp-modal-f"><button class="kp-btn blue" onclick="this.closest('.overlay').remove()">Planni ko'rish</button></div>`;
+            <div class="sheet-acts"><button class="btn btn-blue" onclick="this.closest('.overlay').remove()">Planni ko'rish</button></div>`;
         } else if (kpi.qadam === 1) {
           ichi = `<label class="kp-card" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;border-style:dashed;cursor:pointer;text-align:center">
               ${kpI(KPI.upload, "kp-ico")}<b style="font-size:var(--fs-14, 14px)">${kpi.fayl ? escHtml(kpi.fayl) : "CSV yoki Excel faylni tanlang"}</b>
               <span style="font-size:var(--fs-12, 12px);color:var(--t3)">Notion: ⋯ → Export → Markdown & CSV. Excel: .xlsx (birinchi varaq).</span>
               <input type="file" accept=".csv,.tsv,.txt,.xlsx" style="display:none" onchange="kpImportFayl(this.files[0])"></label>
             ${kpi.qatorlar.length ? `<div class="kp-pastehint">${kpi.qatorlar.length} qator, ${kpi.sarlavha.length} ustun o'qildi.</div>` : ""}
-            <div class="kp-modal-f"><button class="kp-btn" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="kp-btn blue" ${kpi.qatorlar.length ? "" : "disabled"} onclick="kpi.qadam=2;kpImportChiz()">Davom etish</button></div>`;
+            <div class="sheet-acts"><button class="btn btn-soft" onclick="this.closest('.overlay').remove()">Bekor qilish</button><button class="btn btn-blue" ${kpi.qatorlar.length ? "" : "disabled"} onclick="kpi.qadam=2;kpImportChiz()">Davom etish</button></div>`;
         } else if (kpi.qadam === 2) {
           const d = kp.plan.davr;
           const davrlar = [d.oldingi, d.start, d.keyingi].filter(Boolean);
@@ -37949,7 +37717,7 @@
             <label class="l">Planda bor postlar bilan nima qilamiz</label>
             <button class="kp-opt ${kpi.rejim === "qoshish" ? "on" : ""}" data-r="qoshish"><div><b>Qo'shish</b><small>Yangi qatorlar plan oxiriga qo'shiladi</small></div><span class="rd"></span></button>
             <button class="kp-opt ${kpi.rejim === "almashtirish" ? "on" : ""}" data-r="almashtirish"><div><b>Almashtirish</b><small>Hali G'oya bosqichidagi postlar o'chiriladi; ishdagi va joylanganlari qoladi${kpi.davr === d.start && bor ? ` (planda ${bor} post)` : ""}</small></div><span class="rd"></span></button>
-            <div class="kp-modal-f"><button class="kp-btn" onclick="kpi.qadam=1;kpImportChiz()">Orqaga</button><button class="kp-btn blue" onclick="kpi.qadam=3;kpImportChiz()">Davom etish</button></div>`;
+            <div class="sheet-acts"><button class="btn btn-soft" onclick="kpi.qadam=1;kpImportChiz()">Orqaga</button><button class="btn btn-blue" onclick="kpi.qadam=3;kpImportChiz()">Davom etish</button></div>`;
         } else if (kpi.qadam === 3) {
           const opts = (k) => `<option value="">— yo'q —</option>${kpi.sarlavha.map((h, i) => `<option value="${i}" ${kpi.map[k] === i ? "selected" : ""}>${escHtml(h || `${i + 1}-ustun`)}</option>`).join("")}`;
           const namuna = (k) => (kpi.map[k] != null ? escHtml(String(kpi.qatorlar[0]?.[kpi.map[k]] || "").slice(0, 40)) : "");
@@ -37959,7 +37727,7 @@
               <div><select class="kp-ta" style="height:34px;padding:0 8px" onchange="kpi.map['${f.k}']=this.value===''?null:Number(this.value);kpImportChiz()">${opts(f.k)}</select>
               ${namuna(f.k) ? `<div style="font-size:var(--fs-11_5, 11.5px);color:var(--t3);margin-top:3px">Masalan: ${namuna(f.k)}</div>` : ""}</div></div>`).join("")}
             <div class="kp-pastehint">Ssenariy yuklanmaydi — u post kartasida yoziladi.</div>
-            <div class="kp-modal-f"><button class="kp-btn" onclick="kpi.qadam=2;kpImportChiz()">Orqaga</button><button class="kp-btn blue" ${kpi.map.mavzu == null ? "disabled" : ""} onclick="kpImportTekshir()">Tekshirish</button></div>`;
+            <div class="sheet-acts"><button class="btn btn-soft" onclick="kpi.qadam=2;kpImportChiz()">Orqaga</button><button class="btn btn-blue" ${kpi.map.mavzu == null ? "disabled" : ""} onclick="kpImportTekshir()">Tekshirish</button></div>`;
         } else {
           const P = kpImportPostlar();
           const xq = new Map();
@@ -37968,7 +37736,7 @@
             <div class="kp-card" style="max-height:300px;overflow:auto"><table class="kp-tbl" style="table-layout:auto"><thead><tr><th>№</th><th>Sana</th><th>Mavzu</th><th>Format</th><th>Rubrika</th></tr></thead><tbody>
             ${P.map((p, i) => `<tr style="${xq.has(i) ? "background:var(--red-bg)" : ""}"><td class="num">${i + 1}</td><td style="white-space:nowrap">${kpi.tayyor?.[i]?.sana ? kpSana(kpi.tayyor[i].sana) : escHtml(p.sana || "—")}</td><td><div class="cl mv"><b>${escHtml(p.mavzu)}</b>${xq.has(i) ? `<span class="kp-warn">${escHtml(xq.get(i).join(", "))}</span>` : ""}</div></td><td>${escHtml(KP_FORMAT[kpi.tayyor?.[i]?.format] || p.format || "")}</td><td>${escHtml(p.rubrika || "")}</td></tr>`).join("")}
             </tbody></table></div>
-            <div class="kp-modal-f"><button class="kp-btn" onclick="kpi.qadam=3;kpImportChiz()">Orqaga</button><button class="kp-btn blue" id="kpi-ok" onclick="kpImportYukla()">${P.length} ta postni yuklash</button></div>`;
+            <div class="sheet-acts"><button class="btn btn-soft" onclick="kpi.qadam=3;kpImportChiz()">Orqaga</button><button class="btn btn-blue" id="kpi-ok" onclick="kpImportYukla()">${P.length} ta postni yuklash</button></div>`;
         }
         box.innerHTML = top + ichi;
         box.querySelectorAll("#kpi-d button").forEach((b) => (b.onclick = () => { kpi.davr = b.dataset.v; kpImportChiz(); }));
