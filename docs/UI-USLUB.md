@@ -79,8 +79,8 @@ rangidan tanib olinadi.
 
 ## 3. Tipografika
 
-- Shrift: **Sora** (Google Fonts), zaxira `-apple-system, sans-serif`.
-  Kalendar bo'limi tarixan **Onest** ishlatadi — yangi joyda Sora.
+- Shrift: sarlavha va katta raqam **Sora**, qolgan matn **Onest** (`DESIGN.md`,
+  2-bo'lim).
   Raqam/kod: `ui-monospace, SFMono-Regular, Menlo, monospace`.
 - Og'irliklar: 400 / 500 / 600 / 700 (300 yuklanmaydi).
 - O'lchamlar:

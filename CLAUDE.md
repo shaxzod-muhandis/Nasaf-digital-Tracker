@@ -201,7 +201,7 @@ qo'shishdan oldin albatta o'qing. Qisqasi:
 
 - Ranglar faqat CSS o'zgaruvchilari (`var(--brand)`, `var(--t2)`, …).
   Yangi rang qo'shsangiz — `:root` va qorong'i tema blokiga **ikkalasiga**.
-- Shrift Sora. Burchaklar: pill 99px, karta 14px, tugma/maydon 10–12px.
+- Shrift: sarlavha va katta raqam Sora, qolgan matn Onest (`DESIGN.md`). Burchaklar: pill 99px, karta 14px, tugma/maydon 10–12px.
 - Holat ranglari (qizil/sariq/ko'k/yashil) faqat holat uchun, va doim
   matn bilan birga.
 - Telefon (<860px) va kompyuter (≥860px) — ikkalasida tekshiring,

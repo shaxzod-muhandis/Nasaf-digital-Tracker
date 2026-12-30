@@ -59,8 +59,17 @@ avatari `PERSON_COLORS` → `personColor()` (16405), loyiha `PROJECT_PALETTE`
 
 ## 2. Shriftlar
 
-✔ Sarlavha va katta raqam — **Sora**, qolgan hamma matn — **Onest** (ko'pchilik ekranda
-`font-family: Onest`; `body` ning o'zi hali Sora, 320-satr).
+✔ Sarlavha va katta raqam — **Sora**, qolgan hamma matn — **Onest**
+(2026-12-30 dan butun ilovada).
+
+- Tokenlar: `--f-h` (sarlavha, Sora) va `--f-m` (matn, Onest). Yangi joyda
+  shrift nomi qo'lda yozilmaydi.
+- `body` — `--f-m`. Sora oladigan klasslar `app.html` boshidagi bitta
+  ro'yxatda («Shrift qoidasi»); yangi sarlavha klassi o'sha ro'yxatga
+  qo'shiladi.
+- Avatar harfi — matn, ya'ni Onest. «N» belgisi va brend nomi — Sora.
+- Vaqt va telefon raqami maydonida `tabular-nums` ishlatilmaydi: Onest'da
+  «17:00» «1 7:00» bo'lib ochilib qoladi.
 
 | Matn turi | Kompyuter | Telefon |
 |---|---|---|
@@ -107,8 +116,8 @@ o'tkazildi):
 
 | Klass | Satr | Balandlik / burchak | Qayerda | Soni |
 |---|---|---|---|---|
-| `.btn` + `.btn-blue` `.btn-soft` `.btn-danger` `.btn-green` | 8097 | 46 / 12, to'liq kenglik | oyna, forma, pastki panel, kirish | 110 |
-| `.kp-btn` + `.blue` `.ghost` `.danger` | 14097 | 36 / 10 | sahifa, jadval, kartochka | 84 |
+| `.btn` + `.btn-blue` `.btn-soft` `.btn-danger` `.btn-green` | 8116 | 46 / 12, to'liq kenglik | oyna, forma, pastki panel, kirish | 113 |
+| `.kp-btn` + `.blue` `.ghost` `.danger` | 14116 | 36 / 10 | sahifa, jadval, kartochka | 84 |
 
 O'lcham faqat shu qo'shimchalar bilan o'zgaradi:
 
@@ -121,17 +130,17 @@ O'chirish tugmasi hamma joyda och qizil (`.btn-danger`), to'q qizil emas.
 Yonma-yon tugmalar kengligi qatorning o'zida (`.ntf-acts`, `.kal-f-foot`,
 `.np-ov-footer`, `.m5-bar2`, `.nshop5-foot`, `.cf-acts`) beriladi.
 
-Istisno: Guruhlar bo'limidagi `.d4-btn-primary.tgg5-save` (11976) —
+Istisno: Guruhlar bo'limidagi `.d4-btn-primary.tgg5-save` (11995) —
 bo'lim egasi bilan birga ko'rib chiqilguncha tegilmaydi.
 
-Faqat ikonka: `.icon-btn` (3895), `.m5-hbtn` (13222), `.kp-ibtn` (14109).
+Faqat ikonka: `.icon-btn` (3913), `.m5-hbtn` (13241), `.kp-ibtn` (14128).
 
 ### Oyna
 
 | Vazifa | Ishlatiladi | Satr |
 |---|---|---|
-| Oyna, forma ✔ | `makeSheet(title, {wide, drawer})` | 32249 |
-| Tasdiq so'rash ✔ | `showConfirmModal(…)`, Promise ko'rinishi `uiConfirm(…)` | 34607, 34651 |
+| Oyna, forma ✔ | `makeSheet(title, {wide, drawer})` | 32269 |
+| Tasdiq so'rash ✔ | `showConfirmModal(…)`, Promise ko'rinishi `uiConfirm(…)` | 34627, 34671 |
 
 Eski variantlar (`kpModal`, `rbModal`, `kpTasdiq` va boshqalar) yangi joyda
 ishlatilmaydi. Brauzerning `alert`, `confirm`, `prompt` oynalari ishlatilmaydi: Telegram
@@ -141,26 +150,26 @@ WebView'da ochilmaydi.
 
 | Holat | Ishlatiladi | Satr |
 |---|---|---|
-| Natija xabari | `showToast(matn)`: 3 s, «⚠» bilan boshlansa 5 s | 16178 |
-| Qaytarish mumkin bo'lgan amal | `undoToast(matn, fn)`: 6 s, «Qaytarish» | 23502 |
-| Yuklanish (ro'yxat) | `.skel`, `skelRoyxat()` | 342, 16633 |
-| Yuklanish (tugma) | `.spinner` va «Saqlanmoqda…» | 8144 |
-| Bo'sh holat ✔ | `.empty` + `.empty-ico` `.empty-t` `.empty-s` | 2327 |
+| Natija xabari | `showToast(matn)`: 3 s, «⚠» bilan boshlansa 5 s | 16198 |
+| Qaytarish mumkin bo'lgan amal | `undoToast(matn, fn)`: 6 s, «Qaytarish» | 23522 |
+| Yuklanish (ro'yxat) | `.skel`, `skelRoyxat()` | 360, 16653 |
+| Yuklanish (tugma) | `.spinner` va «Saqlanmoqda…» | 8163 |
+| Bo'sh holat ✔ | `.empty` + `.empty-ico` `.empty-t` `.empty-s` | 2345 |
 | Xato | `showToast("⚠ " + sabab)` | |
 
 ### Qolganlari
 
 | Nima | Ishlatiladi | Satr |
 |---|---|---|
-| Karta (ekrandagi mavjudi) | `.list-card`, `.d2-card` (kompyuter), `.m5-card` (telefon), `.kp-card` (Kontent); ko'rinishi bir xil: 14px, `--bd2` | 736, 9641, 13088, 14110 |
-| Holat pill ✔ | `.d4-pill` + `.st-<holat>`: 24px, 8px burchak | 12060, 12278 |
-| Bosqich belgisi | `kpSt(bosqich)` | 14062 |
-| Post / Stories | `.type-pill` | 8536 |
-| Segment ✔ | `.kp-seg` | 14111 |
-| Matn maydoni | `.f-input`: 44px, 11px burchak | 8048 |
-| Sana maydoni | `renderDateFieldHtml()`, `renderDateRangeFieldHtml()` | 15403, 15390 |
-| Avatar rasmi | `avatarImg(url)`, rangi `personColor(username)` | 16323, 16301 |
-| Ikonka | inline SVG, `SVG_ATTRS`: 24×24, chiziq 1.8, `currentColor` | 15622 |
+| Karta (ekrandagi mavjudi) | `.list-card`, `.d2-card` (kompyuter), `.m5-card` (telefon), `.kp-card` (Kontent); ko'rinishi bir xil: 14px, `--bd2` | 754, 9660, 13107, 14129 |
+| Holat pill ✔ | `.d4-pill` + `.st-<holat>`: 24px, 8px burchak | 12079, 12297 |
+| Bosqich belgisi | `kpSt(bosqich)` | 14081 |
+| Post / Stories | `.type-pill` | 8555 |
+| Segment ✔ | `.kp-seg` | 14130 |
+| Matn maydoni | `.f-input`: 44px, 11px burchak | 8067 |
+| Sana maydoni | `renderDateFieldHtml()`, `renderDateRangeFieldHtml()` | 15423, 15410 |
+| Avatar rasmi | `avatarImg(url)`, rangi `personColor(username)` | 16343, 16321 |
+| Ikonka | inline SVG, `SVG_ATTRS`: 24×24, chiziq 1.8, `currentColor` | 15642 |
 | Foydalanuvchi matni | doim `escHtml()`; `onclick` ichida `escArg()` | |
 
 ## 5. Panel matnlari
@@ -230,10 +239,10 @@ Vazifa yoki post nomi
 
 | Tushuncha | Yozuv | Manba |
 |---|---|---|
-| Vazifa holati | Backlog · Boshlanmagan · Jarayonda · Tekshiruvda · Bajarilgan · Bajarilmadi · Bekor qilingan | `app.html:18502`, `api.js:72` |
-| Loyiha holati | Bajarildi · Oldinda · Rejada · Ortda · Jiddiy ortda · Qarz | `app.html:17109`, `api.js:5155`, TV |
-| Kontent bosqichi | G'oya · Ssenariy · Syomka · Montaj · Dizayn · Tekshiruv · Mijozda · Joylandi | `lib/kontent.js:20`, `app.html:35391` |
-| `montajchi` roli ✔ | Montajor (bazadagi kod `montajchi` o'zgarmaydi) | `app.html:15768`, `api.js` `POSITION_LABEL_UZ`, `lib/kontent.js` `ROL_NOMI` |
+| Vazifa holati | Backlog · Boshlanmagan · Jarayonda · Tekshiruvda · Bajarilgan · Bajarilmadi · Bekor qilingan | `app.html:18522`, `api.js:72` |
+| Loyiha holati | Bajarildi · Oldinda · Rejada · Ortda · Jiddiy ortda · Qarz | `app.html:17129`, `api.js:5155`, TV |
+| Kontent bosqichi | G'oya · Ssenariy · Syomka · Montaj · Dizayn · Tekshiruv · Mijozda · Joylandi | `lib/kontent.js:20`, `app.html:35411` |
+| `montajchi` roli ✔ | Montajor (bazadagi kod `montajchi` o'zgarmaydi) | `app.html:15788`, `api.js` `POSITION_LABEL_UZ`, `lib/kontent.js` `ROL_NOMI` |
 | `smm` roli ✔ | SMM (kishining lavozimi erkin matn, unga tegilmaydi) | o'sha joylar |
 | Vazifa muhimligi ✔ | Daraja | `app.html` `TASK_PRIORITY_LABEL`, `api.js` `TG_DARAJA_NOMI` |
 
@@ -247,17 +256,17 @@ Hali tuzatilmagan. Tuzatilgani shu ro'yxatdan o'chiriladi.
 ### A. Bir nechta variant: egasi tanlagan, kod hali o'tkazilmagan
 
 Nomlar va matnlar (Montajor, SMM, Daraja, «Saqlandi», botda ism, «📱 Ilovani
-ochish») 2026-12-29 da, tugmalar (A1) 2026-12-30 da o'tkazildi. Qolgani
+ochish») 2026-12-29 da, tugmalar (A1) va shrift (A2) 2026-12-30 da
+o'tkazildi. Qolgani
 ko'rinishga tegadi.
 
 | № | Nima | Qaror (2026-12-29) | Hozirgi variantlar va joyi |
 |---|---|---|---|
-| A2 | Asosiy shrift | Sora sarlavhada, Onest matnda | Sora: `CLAUDE.md:204`, `docs/UI-USLUB.md`, `app.html:320` · Onest: `app.html:11961`, `:12308`, `:14056` va boshqa ekranlar |
-| A4 | Oyna | `makeSheet` | `makeSheet` `app.html:32249` · `kpModal` `:36610` · `rbModal` `:30999` · `ntfOpenSheet` `:21765` · `.kal-form` `:10973` · `#np-overlay` `:13437` |
-| A5 | Tasdiq so'rash | `showConfirmModal` | `showConfirmModal` `app.html:34607` · `kpTasdiq` `:36618` · `mk-confirm` `:12266` |
-| A11 | Holat pill | `.d4-pill` | `.st-pill` 22px/7 `app.html:8478` · `.d4-pill` 24px/8 `:12060`, `:12278` · `.m5-pill` 24px/8 `:13527` |
-| A12 | Segment | `.kp-seg` | `app.html:2841`, `:7655`, `:9526`, `:10619`, `:14111`, `:6577`, `:1603`, `:13122`, `:12837`, `:12597` (10 xil) |
-| A13 | Bo'sh holat | `.empty` | `app.html:2327`, `:1951`, `:4697`, `:5227`, `:6998`, `:11132`, `:11623`, `:12086`, `:12609`, `:13254`, `:14128` |
+| A4 | Oyna | `makeSheet` | `makeSheet` `app.html:32269` · `kpModal` `:36630` · `rbModal` `:31019` · `ntfOpenSheet` `:21785` · `.kal-form` `:10992` · `#np-overlay` `:13456` |
+| A5 | Tasdiq so'rash | `showConfirmModal` | `showConfirmModal` `app.html:34627` · `kpTasdiq` `:36638` · `mk-confirm` `:12285` |
+| A11 | Holat pill | `.d4-pill` | `.st-pill` 22px/7 `app.html:8497` · `.d4-pill` 24px/8 `:12079`, `:12297` · `.m5-pill` 24px/8 `:13546` |
+| A12 | Segment | `.kp-seg` | `app.html:2859`, `:7674`, `:9545`, `:10638`, `:14130`, `:6596`, `:1621`, `:13141`, `:12856`, `:12616` (10 xil) |
+| A13 | Bo'sh holat | `.empty` | `app.html:2345`, `:1969`, `:4715`, `:5245`, `:7017`, `:11151`, `:11642`, `:12105`, `:12628`, `:13273`, `:14147` |
 
 ### B. Aniq xato: tuzatilmagan qoldiq
 
@@ -274,7 +283,7 @@ ko'rinishga tegadi.
 - `CLAUDE.md`: `app.html` «~27 ming», `api.js` «~8 ming» satr — amalda 38 244
   va 11 249; migratsiyalar «0034» gacha — amalda 0048; «alohida web-login yo'q» —
   2026-12-12 dan telefon va kod bilan kirish bor.
-- `docs/UI-USLUB.md`: shrift faqat Sora deyilgan; Kontent bosqichi ranglari va
+- `docs/UI-USLUB.md`: Kontent bosqichi ranglari va
   1280px+ shkalasi yo'q.
 
 ## 9. Tekshirilmagan

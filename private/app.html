@@ -95,6 +95,9 @@
 
       /* ── DIZAYN TOKENLARI (1b "Ish paneli" — brend ko'ki) ───────── */
       :root {
+        /* Shriftlar: sarlavha va katta raqam / qolgan matn. */
+        --f-h: Sora, system-ui, sans-serif;
+        --f-m: Onest, system-ui, sans-serif;
         --bg: #f7f8fa;
         --surf: #ffffff;
         --logo-bg: #ffffff;
@@ -317,7 +320,7 @@
         -webkit-tap-highlight-color: transparent;
       }
       body {
-        font-family: "Sora", -apple-system, sans-serif;
+        font-family: var(--f-m);
         background: var(--bg);
         color: var(--ink);
         min-height: 100vh;
@@ -330,6 +333,21 @@
       textarea,
       select {
         font-family: inherit;
+      }
+      /* Shrift qoidasi (DESIGN.md, 2-bo'lim): sahifa va oyna sarlavhasi hamda
+         katta raqam — Sora, qolgan hamma matn — Onest. body Onest bo'lgani
+         uchun sarlavhalar shu yerda bitta joyda sanaladi. Ro'yxat ATAYLAB
+         fayl boshida: keyin `font:` bilan oilasini o'zi aytgan qoida ustun. */
+      .ld-mark, .hdr-title, .tempo-pct, .nshop-stats-value, .pf-hdr-title, .pf-name,
+      .pf-ncoin-value, .pf-tasks-stat b, .tb2-h1, .tb2-card-n, .tb2-xpay b, .tb2-panel-t,
+      .tb2-tile b, .fb-kpi-v, .rb-dlg-t, .rb-udet-n, .mini-stat-val, .act-stat-row-val,
+      .trk-name, .np-ov-title, .preview-title, .tm-stat-n, .ntv3-title, .act-h1, .act-dn,
+      .act-wn, .act-pn, .act-mh1, .act-mn, .act-whdr-t, .actu-name, .actu-kpi b, .actu-bign,
+      .actu-pnum, .actu-ptitle, .ntf-h1, .ntf-title-in, .ntf-sheet-t, .tdm-title, .td-title,
+      .sheet-title, .dcard-pct, .pd-top-t, .pd-name, .pd-stat-pct, .pd-stat-v, .d2-stat-n,
+      .stat-val, .kal-title, .kal-pop-t, .kal-f-t, .kal-sd-n, .mk-done-t, .mk-left-v,
+      .mk-det-num, .mk-det-t, .mk-dlg-t, .kr-logo, .kr-h, .kr-codes input {
+        font-family: var(--f-h);
       }
       .num {
         font-variant-numeric: tabular-nums;
@@ -6258,6 +6276,7 @@
         padding: 0;
       }
       .ntf-title-in {
+        font-family: var(--f-h);
         font-size: 24px;
         font-weight: 600;
         line-height: 1.35;
@@ -14524,7 +14543,8 @@
       .kp-sy-f { flex-wrap: wrap; }
       .kal-form .date-field { height: 40px; border-radius: 10px; border-color: var(--bd2); padding: 0 11px; }
       .kal-form .date-field:focus { border-color: var(--brand); outline: none; }
-      .vaqt-sel { font-variant-numeric: tabular-nums; }
+      /* tabular-nums EMAS: Onest'da «17:00» «1 7:00» bo'lib ochilib qoladi. */
+      .vaqt-sel { font-variant-numeric: normal; }
       #kp-sy-del { margin-right: auto; }
       .kal-form .kal-f-sel:disabled { opacity: 1; color: var(--t2); background: var(--chip); }
       .kp-sy-del { color: var(--red); margin-right: auto; }
@@ -16620,7 +16640,7 @@
         return `<div class="rail-card">
           <div class="rail-title">Mening progressim</div>
           <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
-            <span class="num" style="font-weight:600;font-size:22px;color:var(--ink)">${mp.avgPct}%</span>
+            <span class="num" style="font-family:var(--f-h);font-weight:600;font-size:22px;color:var(--ink)">${mp.avgPct}%</span>
             <span class="r-sub">${mp.count} loyihada</span>
           </div>
           <div class="hist-track"><div class="hist-fill" style="width:${mp.avgPct}%"></div></div>
@@ -27522,7 +27542,7 @@
               <span class="cwd-chip">${escHtml(cwd.label)} ${cwd.num}</span>
               <span class="cwd-sub">${escHtml(cwd.projectLabel)}</span>
             </div>
-            <div style="font-size:19px;font-weight:700;color:var(--marker);margin:14px 0 4px">${cwd.type === "k" ? `Post ${cwd.num} — qanday post?` : `Stories ${cwd.num} — qanday stories?`}</div>
+            <div style="font-family:var(--f-h);font-size:19px;font-weight:700;color:var(--marker);margin:14px 0 4px">${cwd.type === "k" ? `Post ${cwd.num} — qanday post?` : `Stories ${cwd.num} — qanday stories?`}</div>
             <div class="mk-hint" style="margin:0 0 16px">Tanlovga qarab keyingi qadamda kimlar so'ralishi o'zgaradi</div>
             ${cwd.type === "k" ? mkKindCardHtml("post") + mkKindCardHtml("design") : mkKindCardHtml("atmospheric") + mkKindCardHtml("info")}`;
           if (foot) foot.innerHTML = `<button type="button" class="ntv3-submit" onclick="mkKindNext()">Davom etish</button>`;
@@ -28143,7 +28163,7 @@
           <div class="sheet" style="max-width:420px">
             <div class="sheet-handle"></div>
             <div style="padding:14px 20px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 0px)))">
-              <div style="font-size:16px;font-weight:600;color:var(--ink);margin-bottom:14px">Shablon sifatida saqlash</div>
+              <div style="font-family:var(--f-h);font-size:16px;font-weight:600;color:var(--ink);margin-bottom:14px">Shablon sifatida saqlash</div>
               <div class="f-group">
                 <label class="f-label">Shablon nomi</label>
                 <input class="f-input" id="np-tpl-name" placeholder="Masalan: Standart (10+15)"/>
@@ -31796,12 +31816,12 @@
         const sumHtml =
           type === "spent"
             ? `<div class="f-hint" style="margin:0">Jami ishlatilgan</div>
-               <div style="font-size:26px;font-weight:700;color:var(--red);margin-top:4px">−${fmtNcoin(spent)} Ncoin</div>`
+               <div style="font-family:var(--f-h);font-size:26px;font-weight:700;color:var(--red);margin-top:4px">−${fmtNcoin(spent)} Ncoin</div>`
             : type === "earned"
               ? `<div class="f-hint" style="margin:0">Jami olingan</div>
-                 <div style="font-size:26px;font-weight:700;color:#16a34a;margin-top:4px">+${fmtNcoin(earned)} Ncoin</div>`
+                 <div style="font-family:var(--f-h);font-size:26px;font-weight:700;color:#16a34a;margin-top:4px">+${fmtNcoin(earned)} Ncoin</div>`
               : `<div class="f-hint" style="margin:0">Jami olingan / ishlatilgan</div>
-                 <div style="font-size:26px;font-weight:700;margin-top:4px"><span style="color:#16a34a">+${fmtNcoin(earned)}</span> <span style="color:var(--t4);font-weight:400">/</span> <span style="color:var(--red)">−${fmtNcoin(spent)}</span></div>
+                 <div style="font-family:var(--f-h);font-size:26px;font-weight:700;margin-top:4px"><span style="color:#16a34a">+${fmtNcoin(earned)}</span> <span style="color:var(--t4);font-weight:400">/</span> <span style="color:var(--red)">−${fmtNcoin(spent)}</span></div>
                  <div class="f-hint" style="margin:4px 0 0">Qoldiq ${fmtNcoin(earned - spent)} Ncoin</div>`;
 
         body.innerHTML = `
@@ -33568,18 +33588,18 @@
         if (filter === "earned") {
           summaryHtml = `<div style="text-align:center;padding:4px 0 20px">
             <div class="f-hint" style="margin:0">Jami ishlab topilgan</div>
-            <div style="font-size:26px;font-weight:700;color:#16a34a;margin-top:4px">+${fmtNcoin(data.earned)} Ncoin</div>
+            <div style="font-family:var(--f-h);font-size:26px;font-weight:700;color:#16a34a;margin-top:4px">+${fmtNcoin(data.earned)} Ncoin</div>
           </div>`;
         } else if (filter === "spent") {
           summaryHtml = `<div style="text-align:center;padding:4px 0 20px">
             <div class="f-hint" style="margin:0">Jami xarajat</div>
-            <div style="font-size:26px;font-weight:700;color:var(--red);margin-top:4px">−${fmtNcoin(data.spent)} Ncoin</div>
+            <div style="font-family:var(--f-h);font-size:26px;font-weight:700;color:var(--red);margin-top:4px">−${fmtNcoin(data.spent)} Ncoin</div>
           </div>`;
         } else {
           summaryHtml = `
             <div style="text-align:center;padding:4px 0 4px">
               <div class="f-hint" style="margin:0">Joriy balans</div>
-              <div style="font-size:26px;font-weight:700;color:var(--ink);margin-top:4px">${fmtNcoin(data.balance)} Ncoin</div>
+              <div style="font-family:var(--f-h);font-size:26px;font-weight:700;color:var(--ink);margin-top:4px">${fmtNcoin(data.balance)} Ncoin</div>
             </div>
             <div class="mini-stat-row" style="margin:14px 0 20px">
               <div class="mini-stat"><div class="mini-stat-val" style="color:#16a34a">${fmtNcoin(data.earned)}</div><div class="mini-stat-lbl">Topilgan</div></div>
@@ -34179,7 +34199,7 @@
               <div style="width:28px;height:28px;border-radius:8px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:var(--fs-11, 11px)">ND</div>
               <span style="font-size:var(--fs-13, 13px);font-weight:600">Nasaf Digital</span>
             </div>
-            <div style="font-size:17px;font-weight:600;margin-bottom:6px">Profilni to'ldiring</div>
+            <div style="font-family:var(--f-h);font-size:17px;font-weight:600;margin-bottom:6px">Profilni to'ldiring</div>
             <div style="font-size:var(--fs-12_5, 12.5px);color:var(--t2);line-height:1.6;margin-bottom:20px">Davom etishdan oldin quyidagi ma'lumotlarni kiriting.</div>
             <div class="f-row f-group">
               <div style="flex:1"><label class="f-label">Ism</label><input class="f-input" id="ob-first" onblur="formatNameInputOnBlur(this)"/></div>
@@ -34733,14 +34753,14 @@
             .kr-field:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 14%,transparent)}
             .kr-field.xato{border-color:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 12%,transparent)}
             .kr-pre{display:flex;align-items:center;gap:7px;padding:0 12px 0 14px;height:100%;border-right:1px solid var(--bd2);background:var(--surf2);font-size:16px;font-weight:500;color:var(--t5);flex:none;user-select:none}
-            .kr-field input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;padding:0 14px;font:inherit;font-size:17px;font-weight:500;color:var(--ink);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+            .kr-field input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;padding:0 14px;font:inherit;font-size:17px;font-weight:500;color:var(--ink);letter-spacing:.02em;font-variant-numeric:normal}
             .kr-field input::placeholder{color:var(--t4);font-weight:400}
             .kr-ok{width:20px;height:20px;margin-right:14px;border-radius:99px;background:var(--green);color:#fff;display:none;align-items:center;justify-content:center;flex:none}
             .kr-field.tayyor .kr-ok{display:flex}
             .kr-msg{min-height:20px;font-size:var(--fs-12_5, 12.5px);line-height:1.5;margin-top:8px;color:var(--t3)}
             .kr-msg.xato{color:var(--red)}
             .kr-codes{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-            .kr-codes input{width:100%;aspect-ratio:1/1.15;max-height:60px;box-sizing:border-box;border:1.5px solid var(--bd4);border-radius:12px;background:var(--surf);text-align:center;font:inherit;font-size:22px;font-weight:600;color:var(--ink);outline:0;transition:border-color .15s,box-shadow .15s;padding:0}
+            .kr-codes input{width:100%;aspect-ratio:1/1.15;max-height:60px;box-sizing:border-box;border:1.5px solid var(--bd4);border-radius:12px;background:var(--surf);text-align:center;font:inherit;font-family:var(--f-h);font-size:22px;font-weight:600;color:var(--ink);outline:0;transition:border-color .15s,box-shadow .15s;padding:0}
             .kr-codes input:focus{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 14%,transparent)}
             .kr-codes input.bor{border-color:var(--bd4);background:var(--surf2)}
             .kr-codes.xato input{border-color:var(--red)}
@@ -35024,7 +35044,7 @@
                 <div style="width:28px;height:28px;border-radius:8px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:var(--fs-11, 11px)">ND</div>
                 <span style="font-size:var(--fs-13, 13px);font-weight:600">Nasaf Digital</span>
               </div>
-              <div style="font-size:17px;font-weight:600;margin-bottom:8px">${escHtml(title)}</div>
+              <div style="font-family:var(--f-h);font-size:17px;font-weight:600;margin-bottom:8px">${escHtml(title)}</div>
               <div style="font-size:var(--fs-12, 12px);color:var(--t2);line-height:1.7;margin-bottom:20px">
                 ${detail}
               </div>
@@ -37910,7 +37930,7 @@
         const top = kpi.natija ? "" : `<div class="kp-chips" style="margin-bottom:14px;pointer-events:none">${qadamlar.map((q, i) => `<button class="${i + 1 === kpi.qadam ? "on" : ""}">${i + 1}. ${q}</button>`).join("")}</div>`;
         let ichi = "";
         if (kpi.natija) {
-          ichi = `<div style="text-align:center;padding:12px 0"><div style="font:700 18px Sora,system-ui;margin-bottom:6px">Yuklandi</div>
+          ichi = `<div style="text-align:center;padding:12px 0"><div style="font:700 18px var(--f-h);margin-bottom:6px">Yuklandi</div>
             <div style="font-size:var(--fs-13, 13px);color:var(--t5)">${kpi.natija.soni} ta post planga qo'shildi${kpi.natija.xato ? ` · ${kpi.natija.xato} tasida sana yoki format tushunilmadi — ularni jadvalda to'g'rilang` : ""}.</div></div>
             <div class="kp-modal-f"><button class="kp-btn blue" onclick="this.closest('.overlay').remove()">Planni ko'rish</button></div>`;
         } else if (kpi.qadam === 1) {
